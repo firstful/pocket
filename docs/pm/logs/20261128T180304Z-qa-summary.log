@@ -1,0 +1,33 @@
+Pocket PM QA summary — TS 20261128T180304Z (verified inline by Rook from raw artifacts)
+Device: Pixel 6a / bluejay, mDNS TLS transport (live rediscovery; pre-run script "unreachable" stale).
+Installed: com.sutliff.pocket vc117 / 1.0.117-72e33fd (matches store tip).
+
+CHECK 1 LAUNCH/NO-CRASH: PASS
+  ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +264ms
+  0 FATAL EXCEPTION / has crashed / ANR in com.sutliff.pocket
+  Evidence: docs/pm/logs/20261128T180304Z-launch.log (219527 B), docs/pm/screenshots/20261128T180304Z-launch.png (241331 B, 1080x2400 RGBA)
+CHECK 2 HELLO STREAM: PASS
+  PocketNet: streamChat: response code=200 content-type=text/event-stream
+  PocketNet: streamChat: first data ... "model":"ocg:hy4-flash-free"
+  PocketNet: streamChat: [DONE] after 33 lines (16 data)
+  PocketNet: streamChat: loop done, lines=33 data=16
+  0 gateway error / tool_call_id errors
+  Evidence: docs/pm/logs/20261128T180304Z-hello.log (3177 B), docs/pm/logs/20261128T180304Z-hello-full.log (253535 B), docs/pm/screenshots/20261128T180304Z-hello.png (219378 B, 1080x2400 RGBA)
+CHECK 3 WEB SEARCH: PASS
+  WebSearchTool: start query_len=17 max_results=8
+  WebSearchTool: response code=200 html_len=28707 duration_ms=1018
+  WebSearchTool: parsed titles=10 snippets=10
+  WebSearchTool: done result_count=8 duration_ms=1018
+  0 NetworkOnMainThread / timed out / No results found
+  Evidence: docs/pm/logs/20261128T180304Z-websearch.log (551 B), docs/pm/logs/20261128T180304Z-websearch-full.log (100433 B), docs/pm/screenshots/20261128T180304Z-websearch.png (219838 B, 1080x2400 RGBA)
+CHECK 4 SETTINGS/REMOTE-AGENT UI: PASS
+  Settings + Remote Agents screens captured (valid PNG).
+  Evidence: docs/pm/screenshots/20261128T180304Z-settings.png (133364 B, 1080x2400 RGBA), docs/pm/screenshots/20261128T180304Z-remote-agents.png (193689 B, 1080x2400 RGBA)
+CHECK 5 PERMISSIONS: PASS
+  0 EnhancedConfirmationDialog / GrantPermissionsActivity / RuntimePermission; mCurrentFocus=com.sutliff.pocket/com.sutliff.pocket.MainActivity; no new system dialog tapped past.
+  Evidence: docs/pm/logs/20261128T180304Z-permission.log (191 B)
+CHECK 6 CRYPTO REGRESSION WATCH: PASS
+  0 matches for caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal
+  Evidence: docs/pm/logs/20261128T180304Z-crypto.log (159 B)
+
+ALL SIX CHECKS PASS. Raw evidence verified byte-level inline by Rook; subagent delegation id deleg_5e22efe8.
