@@ -1166,3 +1166,36 @@ Timestamp: 20261127T181137Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` 403 from some sites is site-side (not a bug).
 - Scheduler pre-run script's "device unreachable"/"store_fetch_failed" status remains unreliable — PM's live mDNS rediscovery + in-pod origin read is ground truth.
+
+## Run 2026-11-28T12:02Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean and proven; all QA PASS
+Timestamp: 20261128T121013Z
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc22595040598268e08d7760a07efad888` completed/success (push); runs 1710/1702 also success. HEAD=origin_main=`08b01d0` (docs-only ahead of built SHA 72e33fdc: `git diff --name-only 72e33fdc..HEAD` = only `docs/pm/**`). drift=no. No Pocket code changes needed.
+- Store health verified BYTE-LEVEL this run (flannel outage stays resolved): `apps.ffilt.us/apps.json` HTTP 200 (0.07s) with correct no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`). Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK download = 13,521,036 B, sha256 == catalog (APK_VERIFY=PASS). `/version/com.sutliff.pocket.json` HTTP 200. `telemetry.ffilt.us` 405 (up, ingest-only).
+- Device: live at freshly-discovered mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, vc117). Pre-run script device status unreliable as usual; live rediscovery is ground truth.
+
+### Todo board
+- Homelab MCP todo board: 180 open, 0 claimed at run start; 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/web_fetch/sms/otel/telemetry/android/keystore/config-import/remote-agent → only tangential #39 apps.ffilt.us web frontend, #54 Jellyfin APK, #107 dash, #180 outage hardening, #264 HA companion fork, #355 os-keystore, #380 lifecycle tags). Created + claimed tracking todo #1261 (gitea issue 1485).
+
+### QA Outcomes (delegated subagent `deleg_57e4d9ed`, ts 20261128T120231Z; evidence paths + byte contents verified inline by Rook)
+- Identity: Pixel 6a / bluejay, serial 27271JEGR25574, versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd`. Device initially ROTATION_90, rotated to portrait for UI automation.
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity for user 0: +335ms`; 0 `FATAL EXCEPTION`/`has crashed`/`ANR in com.sutliff.pocket` in launch log (266,927 B). Evidence: `docs/pm/logs/20261128T120231Z-launch.log`, `docs/pm/screenshots/20261128T120231Z-launch.png` (valid PNG 2400x1080).
+- Hello stream PASS (clean New chat): `streamChat: response code=200 content-type=text/event-stream`, model `ocg:hy4-flash-free`, `[DONE] after 29 lines (14 data)`, `loop done, lines=29 data=14`, 0 gateway errors; assistant reply visible "Hello! 👋 How can I help you today?". Evidence: `docs/pm/logs/20261128T120231Z-hello-clean.log`, `docs/pm/screenshots/20261128T120231Z-hello-clean.png`. (Initial hello.log = pre-existing session, retained for provenance.)
+- Web search PASS: sent "search for the capital of France"; `WebSearchTool: start query_len=17 max_results=8 … response code=200 html_len=28707 duration_ms=883 … parsed titles=10 snippets=10 … done result_count=8 duration_ms=883`; screenshot shows "1. Paris - Wikipedia" with URL + TIER: ddg. No timeout/NetworkOnMainThread/No-results. Evidence: `docs/pm/logs/20261128T120231Z-websearch.log` (177,071 B), `docs/pm/screenshots/20261128T120231Z-websearch.png` (valid PNG).
+- Settings/remote-agent UI PASS: Settings screen reachable; "Remote Agents" section renders with `remote_rook` Enabled. Evidence: `docs/pm/logs/20261128T120231Z-settings.log`, `docs/pm/screenshots/20261128T120231Z-settings.png`, `...settings-scrolled.png` (all valid PNG).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|self-heal|SecretWrapException` across all this-run logs.
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity`; no new system dialog tapped past. `docs/pm/logs/20261128T120231Z-qa-summary.log` records all six PASS verdicts.
+- All nine 120231Z screenshots verified valid PNG via `file` (2400x1080 or 1080x2400 RGBA).
+
+### Shipped
+- No Pocket code changes this run. Clean and proven at vc117/72e33fd. All this-run evidence committed with this update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (pocket-cfg pod Up; IV bug fixed in vc117; needs a real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; re-verify ingest landing when convenient.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook (deterministic QA) — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` 403 from some sites is site-side (not a bug).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + in-pod origin is ground truth.

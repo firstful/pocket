@@ -1,0 +1,299 @@
+--------- beginning of main
+11-28 07:09:00.584  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:uiautomator dump /sdcard/ui.xml'
+11-28 07:09:00.598  1876  1876 I pixel-thermal: VIRTUAL-SKIN:29.3156 raw data: VIRTUAL-NEUTRAL:29315.6 VIRTUAL-NEUTRAL-SKIN2:29030.2 VIRTUAL-QUIET-NEUTRAL:27393 VIRTUAL-SKIN:29315.6 disp_therm:26705 gnss_tcxo_therm:30147 neutral_therm:28723 quiet_therm:26823 skin_therm1:30503 skin_therm2:29747 
+11-28 07:09:00.600  2362  3768 D ImpulseStateSource: Notify clients: 180278
+11-28 07:09:00.725 28684 28684 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-28 07:09:00.729 28684 28684 I AndroidRuntime: Using default boot image
+11-28 07:09:00.729 28684 28684 I AndroidRuntime: Leaving lock profiling enabled
+11-28 07:09:00.731 28684 28684 I app_process: Core platform API enforcement disabled by runtime option
+11-28 07:09:00.731 28684 28684 I app_process: Using generational CollectorTypeCMC GC.
+11-28 07:09:00.774 28684 28684 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+11-28 07:09:00.782 28684 28684 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-28 07:09:00.782 28684 28684 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/10/icu") succeeded. 
+11-28 07:09:00.782 28684 28684 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt78l.dat
+11-28 07:09:00.782 28684 28684 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-28 07:09:00.783 28684 28684 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+11-28 07:09:00.783 28684 28684 I app_process: Priority-to-niceness mapping: 19, 16, 13, 10, 0, -2, -4, -5, -6, -8
+11-28 07:09:00.804 28684 28684 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-28 07:09:00.804 28684 28684 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+11-28 07:09:00.808 28684 28684 I AconfigPackage: com.android.devicelock.flags is mapped to com.android.devicelock
+11-28 07:09:00.808 28684 28684 I AconfigPackage: android.os.profiling is mapped to com.android.profiling
+11-28 07:09:00.808 28684 28684 I AconfigPackage: android.os.profiling.anomaly.beta.flags is mapped to com.android.profiling
+11-28 07:09:00.808 28684 28684 I AconfigPackage: android.os.profiling.anomaly.flags is mapped to com.android.profiling
+11-28 07:09:00.808 28684 28684 I AconfigPackage: android.provider.flags is mapped to com.android.configinfrastructure
+11-28 07:09:00.808 28684 28684 I AconfigPackage: com.android.server.deviceconfig is mapped to com.android.configinfrastructure
+11-28 07:09:00.808 28684 28684 I AconfigPackage: com.android.uwb.flags is mapped to com.android.uwb
+11-28 07:09:00.808 28684 28684 I AconfigPackage: com.android.ranging.flags is mapped to com.android.uwb
+11-28 07:09:00.808 28684 28684 I AconfigPackage: android.media.swcodec.flags is mapped to com.android.media.swcodec
+11-28 07:09:00.808 28684 28684 I AconfigPackage: com.android.ipsec.flags is mapped to com.android.ipsec
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.icu is mapped to com.android.i18n
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.adservices.ondevicepersonalization.flags is mapped to com.android.ondevicepersonalization
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.google.android.widevine.flags is mapped to com.google.android.widevine
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.healthfitness.flags is mapped to com.android.healthfitness
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.healthfitness.beta is mapped to com.android.healthfitness
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.wifi.flags is mapped to com.android.wifi
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.compos.flags is mapped to com.android.compos
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.bluetooth.beta.flags is mapped to com.android.bt
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.bluetooth.flags is mapped to com.android.bt
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.webapp.flags is mapped to com.android.webapp
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.cellbroadcastreceiver.flags is mapped to com.android.cellbroadcast
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.permission.flags is mapped to com.android.permission
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.nfc.module.flags is mapped to com.android.nfcservices
+11-28 07:09:00.809 28684 28684 I AconfigPackage: com.android.nfc.module.nonexported.flags is mapped to com.android.nfcservices
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.tethering.mainline.beta is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: android.net.http is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.tethering.readonly.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: android.net.vcn is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.net.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.tethering.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.tethering.beta.test is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.nearby.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.net.thread.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: android.net.http.flags is mapped to com.android.tethering
+11-28 07:09:00.810 28684 28684 I AconfigPackage: android.telecom.flags is mapped to com.android.telephonycore
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.internal.telecom.flags is mapped to com.android.telephonycore
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.telephony.flags is mapped to com.android.telephonycore
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.crashrecovery.flags is mapped to com.android.crashrecovery
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.org.conscrypt.flags is mapped to com.android.conscrypt
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.org.conscrypt.net.flags is mapped to com.android.conscrypt
+11-28 07:09:00.810 28684 28684 I AconfigPackage: com.android.npumanager is mapped to com.android.npumanager
+11-28 07:09:00.810 28684 28684 D nativeloader: Load libstats_jni.so using APEX ns com_android_os_statsd for caller /apex/com.android.os.statsd/javalib/framework-statsd.jar: ok
+11-28 07:09:00.811 28684 28684 W AconfigPackage: failed to map some package from com.android.btservices.package.map: android.os.flagging.AconfigStorageReadException: ERROR_CANNOT_READ_STORAGE_FILE: Fail to mmap storage
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.signature.flags is mapped to com.android.mediaprovider
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.providers.media.flags is mapped to com.android.mediaprovider
+11-28 07:09:00.811 28684 28684 I AconfigPackage: android.graphics.pdf.flags is mapped to com.android.mediaprovider
+11-28 07:09:00.811 28684 28684 I AconfigPackage: android.graphics.pdf.flags.readonly is mapped to com.android.mediaprovider
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.adservices.flags is mapped to com.android.adservices
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.sdksandbox.flags is mapped to com.android.adservices
+11-28 07:09:00.811 28684 28684 I AconfigPackage: android.app.sdksandbox.flags is mapped to com.android.adservices
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.uprobestats.flags is mapped to com.android.uprobestats
+11-28 07:09:00.811 28684 28684 I AconfigPackage: android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.rkpd.flags is mapped to com.android.rkpd
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.os.statsd.flags is mapped to com.android.os.statsd
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.scheduling.flags is mapped to com.android.scheduling
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.art.flags is mapped to com.android.art
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.art.rw.flags is mapped to com.android.art
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.libcore is mapped to com.android.art
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.appsearch.flags is mapped to com.android.appsearch
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.media.extractor.flags is mapped to com.android.media
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.media.metrics.flags is mapped to com.android.media
+11-28 07:09:00.811 28684 28684 I AconfigPackage: com.android.media.mainline.flags is mapped to com.android.media
+11-28 07:09:00.812 28684 28684 I AconfigPackage: com.android.system.virtualmachine.flags is mapped to com.android.virt
+11-28 07:09:00.812 28684 28684 I AconfigPackage: com.android.adbd.flags is mapped to com.android.adbd
+11-28 07:09:00.812 28684 28684 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+11-28 07:09:00.813 28684 28684 D UiAutomationConnection: Created on user UserHandle{0}
+11-28 07:09:00.813 28684 28684 I UiAutomation: Initialized for user 0 on display 0
+11-28 07:09:00.813 28684 28684 W UiAutomation: Created with deprecatead constructor, assumes DEFAULT_DISPLAY
+--------- beginning of system
+11-28 07:09:00.814  1701  2463 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+11-28 07:09:00.814  1701  2463 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation, flags=0x0) when called by user 0
+11-28 07:09:00.815  1701  2463 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ReduceBrightColors}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+11-28 07:09:00.815  1701  2463 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-28 07:09:00.816 31621 31660 I AiAiEcho: (REDACTED) Settings changed for uri: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.817 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.817 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.818  1701  2463 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+11-28 07:09:00.818  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+11-28 07:09:00.818  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+11-28 07:09:00.818  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+11-28 07:09:00.818  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ReduceBrightColors}
+11-28 07:09:00.818  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+11-28 07:09:00.819  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+11-28 07:09:00.819  1701  2463 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+11-28 07:09:00.819  1701  2463 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-28 07:09:00.819 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.819 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.819 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.819 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.819 31621 31649 I AiAiSmartspace: #weatherSecondaryCardTwiddler: don't change weather for the dream surface
+11-28 07:09:00.819 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.820 31621 31660 I AiAiEcho: (REDACTED) Settings changed for uri: %s
+11-28 07:09:00.820 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.820 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.820 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.820 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.821 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.821 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.821 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.822  2199  2239 I AmbientCueRepository: Receiving SmartSpace targets # 0
+11-28 07:09:00.822 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.822 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.822 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.823 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.823 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.823 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.823 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.824 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.824  1701  1701 D BatterySaverPolicy: accessibility changed to true, updating policy.
+11-28 07:09:00.824 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.824 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.824 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.824  1701  3316 D AccessibilityManagerService: .getAccessibilityShortcutTargets {shortcutType=0, userId=0}
+11-28 07:09:00.825 31621 31649 I AiAiSmartspace: #weatherSecondaryCardTwiddler: don't change weather for the dream surface
+11-28 07:09:00.825 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.825 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:00.825 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:00.825 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:00.825 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:00.825 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.826 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.826  2199  2239 I AmbientCueRepository: Receiving SmartSpace targets # 0
+11-28 07:09:00.826 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.826 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:00.826 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:01.191  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+11-28 07:09:01.302  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+11-28 07:09:01.303  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+11-28 07:09:01.303  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+11-28 07:09:01.838 28684 28684 W libc    : Access denied finding property "qemu.sf.lcd_density"
+11-28 07:09:01.838 28684 28684 W libc    : Access denied finding property "qemu.sf.lcd_density"
+11-28 07:09:01.835 28684 28684 W uiautomator: type=1400 audit(0.0:18166): avc:  denied  { read } for  name="u:object_r:qemu_sf_lcd_density_prop:s0" dev="tmpfs" ino=349 scontext=u:r:shell:s0 tcontext=u:object_r:qemu_sf_lcd_density_prop:s0 tclass=file permissive=0 bug=b/481140519
+11-28 07:09:01.835 28684 28684 W uiautomator: type=1400 audit(0.0:18167): avc:  denied  { read } for  name="u:object_r:qemu_sf_lcd_density_prop:s0" dev="tmpfs" ino=349 scontext=u:r:shell:s0 tcontext=u:object_r:qemu_sf_lcd_density_prop:s0 tclass=file permissive=0 bug=b/481140519
+11-28 07:09:01.873 28684 28684 W AccessibilityNodeInfoDumper: Fetch time: 33ms
+11-28 07:09:01.874  1701  3316 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+11-28 07:09:01.875  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_shortcut_target_service, current:{}, new:{}
+11-28 07:09:01.875  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:{}
+11-28 07:09:01.875  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_gesture_targets, current:{}, new:{}
+11-28 07:09:01.875  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_qs_targets, current:{com.android.server.accessibility/ReduceBrightColors}, new:{com.android.server.accessibility/ReduceBrightColors}
+11-28 07:09:01.876  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_key_gesture_targets, current:{}, new:{}
+11-28 07:09:01.876  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_top_row_key_targets, current:{}, new:{}
+11-28 07:09:01.876  1701  3316 V AccessibilityUserState: updateShortcutTargets: type:accessibility_quick_access_targets, current:{}, new:{}
+11-28 07:09:01.876  1701  3316 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+11-28 07:09:01.876  1701  3316 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+11-28 07:09:01.879 31621 31660 I AiAiEcho: (REDACTED) Settings changed for uri: %s
+11-28 07:09:01.880 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:01.880 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:01.880 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:01.881 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:01.881 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:01.881 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:01.881 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:01.883 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:01.883 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:01.883 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:01.883 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:01.884 31621 31649 I AiAiSmartspace: #weatherSecondaryCardTwiddler: don't change weather for the dream surface
+11-28 07:09:01.884 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:01.885 31621 31649 I AiAiEcho: (REDACTED) Predicting[%d]: %s
+11-28 07:09:01.885 31621 31649 I AiAiEcho: (REDACTED) EchoTargets: %s
+11-28 07:09:01.885 31621 31649 I AiAiEcho: Filtered by AiAi flag check: %s
+11-28 07:09:01.885 28684 28698 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+11-28 07:09:01.885 28684 28696 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+11-28 07:09:01.885 28684 28693 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+11-28 07:09:01.886 28684 28684 D AndroidRuntime: Shutting down VM
+11-28 07:09:01.886 31621 31649 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+11-28 07:09:01.887  1701  1701 D BatterySaverPolicy: accessibility changed to false, updating policy.
+11-28 07:09:01.889 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:01.890 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:01.890 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:01.891 31621 31649 I AiAiEcho: (REDACTED) #postPredictionTargets: Sending updates to UISurface %s with targets# %s (types=[%s])
+11-28 07:09:01.891  2199  2239 I AmbientCueRepository: Receiving SmartSpace targets # 0
+11-28 07:09:02.917  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/ui.xml'
+11-28 07:09:02.955  1300 28700 E adbd    : error reading output FD 41: Connection reset by peer
+11-28 07:09:02.977  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input tap 1822 158'
+11-28 07:09:03.065 27825 27825 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+11-28 07:09:03.065 27825 27825 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+11-28 07:09:03.079   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000a
+11-28 07:09:03.126   557 22497 D libnos_datagram: App 0x02 returning 0x0
+11-28 07:09:03.126   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+11-28 07:09:03.126   557 22497 I citadeld: Recorded atom for RPC call
+11-28 07:09:03.128   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000c
+11-28 07:09:03.134   557 22497 D libnos_datagram: App 0x02 returning 0x0
+11-28 07:09:03.134   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+11-28 07:09:03.134   557 22497 I citadeld: Recorded atom for RPC call
+11-28 07:09:03.137   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000a
+11-28 07:09:03.150   557 22497 D libnos_datagram: App 0x02 returning 0x0
+11-28 07:09:03.150   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+11-28 07:09:03.150   557 22497 I citadeld: Recorded atom for RPC call
+11-28 07:09:03.152   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000b
+11-28 07:09:03.156   557 22497 D libnos_datagram: App 0x02 returning 0x0
+11-28 07:09:03.157   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 11 app_status = 0
+11-28 07:09:03.157   557 22497 I citadeld: Recorded atom for RPC call
+11-28 07:09:03.158   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000c
+11-28 07:09:03.162   557 22497 D libnos_datagram: App 0x02 returning 0x0
+11-28 07:09:03.162   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+11-28 07:09:03.162   557 22497 I citadeld: Recorded atom for RPC call
+11-28 07:09:03.638 12498 28680 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+11-28 07:09:03.638 12498 28680 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+11-28 07:09:03.662   557   575 D libnos_datagram: Calling App 0x00 with params 0x0200
+11-28 07:09:03.695   557   575 D libnos_datagram: App 0x00 returning 0x0
+11-28 07:09:04.031  1701  1800 D ActivityManager: sync unfroze 24774 com.google.android.googlequicksearchbox:googleapp for 3
+11-28 07:09:04.032  1701  1800 D ActivityManager: sync unfroze 25758 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 3
+11-28 07:09:04.100  1701  1997 D ActivityManager: sync unfroze 24822 com.google.android.googlequicksearchbox:search for 6
+11-28 07:09:04.100 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.101 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.101 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.101 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.101 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.102 24822 24861 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+11-28 07:09:04.117 24822 24822 I gnhc    : (REDACTED) Created gRPC endpoint for service %s
+11-28 07:09:04.126 24774 24818 D WM-RemoteWorkManagerCli: Creating a new session
+11-28 07:09:04.141 24822 24822 I WM-RemoteWorkManagerSer: Binding to RemoteWorkManager
+11-28 07:09:04.142 24774 24774 D WM-RemoteWMgr.Connectio: Service connected
+11-28 07:09:04.217 24822 24846 W JobInfo : Requested important-while-foreground flag for job87285 is ignored and takes no effect
+11-28 07:09:04.218 24822 24846 D WM-SystemJobScheduler: Scheduling work ID f844586b-45ba-4863-b906-2da05cc2e78e (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 87285
+11-28 07:09:04.227 24822 24822 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=f844586b-45ba-4863-b906-2da05cc2e78e, generation=0)
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b754cea-46a0-41f4-b374-e348de019df5}. Requires device idle.
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: cf521de6-6d03-42b7-b3fd-11820544c21e}. Requires device idle.
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: 315f9d4e-e21f-46a9-8f5f-139b62a3ed5e}. Requires device idle.
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: 1f08669b-f963-4d01-b5a6-d3f223a309ad}. Requires device idle.
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: 41602831-5b23-43c5-bfed-082b1eae3cbd}. Requires device idle.
+11-28 07:09:04.234 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b4ec33e-4504-4836-8def-819f659c9d1c}. Requires device idle.
+11-28 07:09:04.235 24822 24846 D WM-GreedyScheduler: Ignoring {WorkSpec: b3456671-aef3-4b8d-a351-5307eae31181}. Requires ContentUri triggers.
+11-28 07:09:04.235 24822 24846 D WM-GreedyScheduler: Starting work for f844586b-45ba-4863-b906-2da05cc2e78e
+11-28 07:09:04.235 24822 24846 D WM-GreedyScheduler: Starting tracking for 5cadb9d0-cb5c-4a47-896f-4e236a034c54,1df177be-c6b6-4d59-8448-b8f46fe53e74,2740386e-8c5d-452a-b05b-cfe526f17f44,93532f6f-80ab-462b-80ab-171fc5c16d88,34ad15ef-3b39-42aa-9079-ab4acb496151,4db7d6b7-7e21-4cc3-a7bb-339d4f9c3330,4a944b00-d687-4f3a-998e-fcc249d60fb6,84f4247c-031a-46ad-9b52-0137a0038a22,9f0e4170-d774-443e-9235-3b7d2eb9d8c0,1fbb06aa-4891-4d3b-8e67-c891d7457153,de0a1a5f-49ca-422d-840a-b8e62dd89842,7ab094c2-066e-496b-9989-960436997da9,ced41150-8123-4a7a-a057-b93e474e64b7,cf3be372-3451-486d-81d7-d4b4c16a2b47
+11-28 07:09:04.238 24822 24846 D WM-Processor: sfn: processing WorkGenerationalId(workSpecId=f844586b-45ba-4863-b906-2da05cc2e78e, generation=0)
+11-28 07:09:04.238 24822 24846 D WM-Processor: Work WorkGenerationalId(workSpecId=f844586b-45ba-4863-b906-2da05cc2e78e, generation=0) is already enqueued for processing
+11-28 07:09:04.307  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+11-28 07:09:04.357 24822 24822 D WM-WorkerWrapper: Starting work for androidx.work.multiprocess.RemoteListenableDelegatingWorker
+11-28 07:09:04.357 24822 24822 D WM-ListenableWorkerImpl: Binding to com.google.android.googlequicksearchbox, com.google.android.libraries.search.integrations.tiktok.RemoteWorkerService_googleapp
+11-28 07:09:04.367 24774 24774 I WM-RemoteWorkerService: Binding to RemoteWorkerService
+11-28 07:09:04.368 24822 24822 D WM-ListenableWorkerImpl: Service connected
+11-28 07:09:04.368 24774 24782 D WM-ListenableWorkerImpl: Executing work request (f844586b-45ba-4863-b906-2da05cc2e78e, androidx.glance.appwidget.multiprocess.RemoteSessionWorker)
+11-28 07:09:04.381 24822 24846 D WM-EnqueueRunnable: WorkSpec 489301c2-51f0-432f-b18a-b1a89e3f44ff with unique name "sessionWorkerKeepEnabled" is already in state ENQUEUED. Ignoring enqueue with ExistingWorkPolicy.KEEP for: [0ad3cb18-89e5-496e-bab8-7b7f37b5a588]
+11-28 07:09:04.389  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+11-28 07:09:04.389  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+11-28 07:09:04.389  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+11-28 07:09:04.484  1701  3316 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+11-28 07:09:04.508 24774 24863 I dczc    : #provideGlance
+11-28 07:09:04.530 24774 24864 W gsdn    : (REDACTED) Product id propagation is missing (traffic tag: %s).
+11-28 07:09:05.263  1701  3316 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+11-28 07:09:05.305 24774 24782 V ClearcutMetricXmitter: Transmission is done.
+11-28 07:09:05.361  1701  3316 D CompatChangeReporter: Compat change id reported: 328003429; UID 10166; state: ENABLED
+11-28 07:09:05.637  2362  3768 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+11-28 07:09:05.637  2362  3768 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+11-28 07:09:05.686  1876  1881 I pixel-thermal: VIRTUAL-USB-UI:0 raw data: USB2-MINUS-CHG:-3563 VIRTUAL-USB-UI:0 charger_skin_therm:30058 usb_pwr_therm2:26495 
+11-28 07:09:05.687  1876  1881 I pixel-thermal: VIRTUAL-USB-THROTTLING:0 raw data: USB2-MINUS-CHG:-3563 VIRTUAL-USB-THROTTLING:0 usb_pwr_therm2:26495 
+11-28 07:09:05.687  1876  1881 I pixel-thermal: Power rails total power: 350.04 mW for 60061 ms
+11-28 07:09:05.687  1876  1881 I pixel-thermal: Power rails [L8S_UFS_VCCQ: 22.42 mW] [S2S_VDD_G3D: 4.81 mW] [S10S_VDD2L: 13.09 mW] [S5S_VDDQ_MEM: 6.71 mW] [S4S_VDD2H_MEM: 20.70 mW] [S9S_VDD_AOC: 16.92 mW] 
+11-28 07:09:05.687  1876  1881 I pixel-thermal: Power rails [S10M_VDD_TPU: 13.19 mW] [L2S_VDD_AOC_RET: 7.27 mW] [L9S_GNSS_CORE: 5.22 mW] [S1M_VDD_MIF: 28.38 mW] [S5M_VDD_INT: 24.94 mW] [S4M_VDD_CPUCL0: 41.46 mW] 
+11-28 07:09:05.687  1876  1881 I pixel-thermal: Power rails [S2M_VDD_CPUCL2: 33.12 mW] [S3M_VDD_CPUCL1: 20.64 mW] [L15M_VDD_SLC_M: 16.28 mW] [VSYS_PWR_DISPLAY: 74.91 mW] 
+11-28 07:09:05.687  1876  1881 I pixel-thermal: CDEV log usbc-port state:0 fcc state:0 thermal-cpufreq-1 state:0 tpu_cooling state:0 thermal-gpufreq-0 state:0 thermal-cpufreq-2 state:0 thermal-cpufreq-0 state:0 
+11-28 07:09:06.191  1300  1300 I adbd    : adbd service requested 'exec:screencap '-p''
+11-28 07:09:06.276 28719 28719 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+11-28 07:09:06.277 28719 28719 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+11-28 07:09:06.277 28719 28719 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-28 07:09:06.343 24822 24855 D WM-DelayedWorkTracker: Scheduling work bb658236-50fc-4d6c-bb70-029956f30100
+11-28 07:09:06.343 24822 24855 D WM-GreedyScheduler: Starting tracking for bb658236-50fc-4d6c-bb70-029956f30100
+11-28 07:09:06.344 24822 24844 D WM-WorkConstraintsTrack: NetworkRequestConstraintController send initial capabilities
+11-28 07:09:06.345 24822 24847 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=bb658236-50fc-4d6c-bb70-029956f30100, generation=0)
+11-28 07:09:06.347 24822 24847 D WM-Processor: sfn: processing WorkGenerationalId(workSpecId=bb658236-50fc-4d6c-bb70-029956f30100, generation=0)
+11-28 07:09:06.355 24822 24822 D WM-WorkerWrapper: Starting work for androidx.work.multiprocess.RemoteListenableDelegatingWorker
+11-28 07:09:06.355 24822 24822 D WM-ListenableWorkerImpl: Binding to com.google.android.googlequicksearchbox, com.google.android.libraries.search.integrations.tiktok.RemoteWorkerService_search
+11-28 07:09:06.371 24822 24822 I WM-RemoteWorkerService: Binding to RemoteWorkerService
+11-28 07:09:06.376 24822 24822 D WM-ListenableWorkerImpl: Service connected
+11-28 07:09:06.378 24822 24847 D WM-ListenableWorkerImpl: Executing work request (bb658236-50fc-4d6c-bb70-029956f30100, com.google.apps.tiktok.contrib.work.TikTokListenableWorker)
+11-28 07:09:06.458  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

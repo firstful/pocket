@@ -1,0 +1,31 @@
+Pocket Android QA spot-check summary (2026-11-28)
+Device transport: adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp (Pixel 6a, model=Pixel 6a, ro.serialno=27271JEGR25574)
+App: com.sutliff.pocket | versionCode=117 (expected 117) | versionName=1.0.117-72e33fd (expected 1.0.117-72e33fd)
+
+[PASS] Identity/version: versionCode=117 confirmed; versionName=1.0.117-72e33fd; device verified Pixel 6a / 27271JEGR25574.
+[PASS] Launch + no crash: force-stop, logcat -c, monkey LAUNCHER, screenshot + log saved. No FATAL EXCEPTION / AndroidRuntime app crash.
+[PASS] hello streams: clean chat via New chat; sent "hello" via UI tap on dump-derived Send bounds; streamed HTTP 200; assistant reply visible: "Hello! 👋 How can I help you today?"
+[PASS] web_search: sent "search for the capital of France"; WebSearchTool parsed titles=10/snippets=10, result_count=8; screenshot shows "1. Paris - Wikipedia" with "URL: https://en.wikipedia.org/wiki/Paris" and "TIER: ddg". No timeout / No results found.
+[PASS] Settings / remote-agent UI: Settings screen reachable; "Remote Agents" section renders with remote_rook Enabled and OpenAI-shaped backend description.
+[PASS] No new permission dialogs: UI dumps and screenshot OCR show no SMS/notification/location system permission prompt; log lines mentioning permissioncontroller are only AconfigPackage flag mappings, not dialogs.
+
+Notes: Device was initially in ROTATION_90; rotated to portrait (ROTATION_0). First hello attempt landed in a pre-existing session due to orientation/coordinate mismatch; re-ran in a fresh New chat session for valid evidence. Input text must be typed word-by-word (input text does not interpret %20 as space). No app code modified; no builds performed.
+
+Evidence files:
+Screenshots:
+/root/pocket/docs/pm/screenshots/20261128T120231Z-launch.png
+/root/pocket/docs/pm/screenshots/20261128T120231Z-hello.png (initial attempt, pre-existing session)
+/root/pocket/docs/pm/screenshots/20261128T120231Z-hello-clean.png (verified clean-chat reply)
+/root/pocket/docs/pm/screenshots/20261128T120231Z-websearch.png
+/root/pocket/docs/pm/screenshots/20261128T120231Z-settings.png
+/root/pocket/docs/pm/screenshots/20261128T120231Z-settings-scrolled.png (Remote Agents section)
+/root/pocket/docs/pm/screenshots/20261128T120231Z-portrait-check.png (orientation debug)
+/root/pocket/docs/pm/screenshots/20261128T120231Z-portrait-check2.png (orientation debug)
+/root/pocket/docs/pm/screenshots/20261128T120231Z-portrait-check3.png (orientation debug)
+Logs:
+/root/pocket/docs/pm/logs/20261128T120231Z-launch.log
+/root/pocket/docs/pm/logs/20261128T120231Z-hello.log (initial attempt)
+/root/pocket/docs/pm/logs/20261128T120231Z-hello-clean.log (verified clean-chat stream)
+/root/pocket/docs/pm/logs/20261128T120231Z-websearch.log
+/root/pocket/docs/pm/logs/20261128T120231Z-settings.log
+/root/pocket/docs/pm/logs/20261128T120231Z-qa-summary.log
