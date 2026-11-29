@@ -1,0 +1,18 @@
+Pocket PM QA summary — TS 20261129T180840Z (cron run 2026-11-29T18:07Z)
+Device serial: adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp (Pixel 6a / bluejay / 27271JEGR25574)
+versionCode=117 versionName=1.0.117-72e33fd (matches store tip)
+
+1) Launch/no-crash PASS: Displayed com.sutliff.pocket/.MainActivity for user 0: +258ms; 0 FATAL EXCEPTION / ANR in com.sutliff.pocket / has crashed.
+   Evidence: logs/20261129T180840Z-launch.log (194741 B), screenshots/20261129T180840Z-launch.png (2400x1080 RGBA, 130354 B)
+2) Hello stream PASS: response code=200 content-type=text/event-stream; first model ocg:hy4-flash-free; [DONE] after 345 lines (172 data); loop done, lines=345 data=172; 0 tool_call_id=None / missing-tool-name.
+   Evidence: logs/20261129T180840Z-hello.log (669 B), screenshots/20261129T180840Z-hello.png (1080x2400 RGBA, 235153 B)
+3) Web search PASS: WebSearchTool start query_len=33 max_results=8; response code=200 html_len=27951 duration_ms=1093; parsed titles=10 snippets=10; done result_count=8 duration_ms=1093. No timeout / No results / NetworkOnMainThreadException.
+   Evidence: logs/20261129T180840Z-websearch.log (341 B), screenshots/20261129T180840Z-websearch.png (1080x2400 RGBA, 234876 B)
+4) Settings/remote-agent UI PASS: Settings screen (Inference Server http://llm.homelab.internal/v1, Generation, System Prompt, Stream responses, Appearance); Remote Agents screen shows remote_rook = Enabled.
+   Evidence: screenshots/20261129T180840Z-settings.png (1080x2400 RGBA, 128942 B), screenshots/20261129T180840Z-remote-agents.png (1080x2400 RGBA, 183575 B)
+5) Permission/dialogs PASS: 0 EnhancedConfirmationDialog / GrantPermissionsActivity / RuntimePermission; mCurrentFocus stayed com.sutliff.pocket/com.sutliff.pocket.MainActivity throughout; no new system dialog tapped past.
+   Evidence: logs/20261129T180840Z-permission.log (0 matches)
+6) Crypto regression watch PASS: 0 caller provided IV / KeyStoreException / AEADBadTagException / InvalidKeyException / SecretWrapException / self-heal.
+   Evidence: logs/20261129T180840Z-crypto.log (0 matches)
+
+Note: delegated QA subagent (deleg_217ad444) captured checks 1-3 then stalled; checks 4-6 completed inline by Rook with fresh ADB evidence. All PNGs verified valid RGBA via `file`. OTEL not exercised (endpoint unset by default).
