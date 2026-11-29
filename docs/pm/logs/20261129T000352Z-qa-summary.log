@@ -1,0 +1,46 @@
+POCKET ON-DEVICE QA SUMMARY — TS=20261129T000352Z
+Device: Pixel 6a / bluejay, serial 27271JEGR25574
+Transport: adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp (mDNS rediscovered live)
+App: com.sutliff.pocket — versionCode=117 versionName=1.0.117-72e33fd minSdk=26 targetSdk=34
+
+[PASS] 1. Identity: model=Pixel 6a serial=27271JEGR25574; versionCode=117 versionName=1.0.117-72e33fd (matches expected).
+
+[PASS] 2. Launch/no-crash: am force-stop + am start -n com.sutliff.pocket/.MainActivity.
+  Key line: 11-28 19:04:04.303 1701 1785 I ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +1s239ms
+  Zero FATAL EXCEPTION / ANR in com.sutliff.pocket / has crashed in filtered logcat.
+  Screenshot: 20261129T000352Z-launch.png ; Log: 20261129T000352Z-launch.log
+
+[PASS] 3. Hello stream (clean chat): tapped "New chat" (dump-derived bounds [1665,127][1728,190]) to clear poisoned session; composer placeholder "Message…" verified. Typed "hello" and sent via live Send bounds [2159,416][2222,479] (Send moved when IME appeared; re-dumped before every tap).
+  Key lines:
+  11-28 19:08:23.788 11068 11113 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+  11-28 19:08:25.036 11068 11113 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+  11-28 19:08:25.037 11068 11113 D PocketNet: streamChat: first data (181 bytes): {"id":"73c2e657-8f42-479e-b78c-bf93c14e8039",... "model":"ocg:hy4-flash-free",...}
+  11-28 19:08:25.414 11068 11113 D PocketNet: streamChat: [DONE] after 61 lines (30 data)
+  11-28 19:08:25.414 11068 11113 D PocketNet: streamChat: loop done, lines=61 data=30
+  Assistant reply visible: "Hello! 👋 How can I help you today? I can do things li…" (UI dump text). Zero gateway errors.
+  Screenshot: 20261129T000352Z-hello.png ; Log: 20261129T000352Z-hello.log ; UI: 20261129T000352Z-hello-post-ui.xml
+
+[PASS] 4. Web search: fresh chat (New chat), typed "search for the capital of France" word-by-word (space keyevent 62), sent via live Send bounds. Real titled/URL results rendered: "TIER:ddg 1. Paris - Wikipedia URL: https://en.wikipedia.org/wiki/Paris …".
+  Key lines:
+  11-28 19:09:00.367 11068 11113 D WebSearchTool: start query_len=17 max_results=8
+  11-28 19:09:01.293 11068 11113 D WebSearchTool: response code=200 html_len=28707 duration_ms=924
+  11-28 19:09:01.299 11068 11113 D WebSearchTool: parsed titles=10 snippets=10
+  11-28 19:09:01.303 11068 11113 D WebSearchTool: done result_count=8 duration_ms=924
+  No app-side timeout / NetworkOnMainThread / No results. (Two "timeout" lines in websearch.log are from com.google.android.apps.turbo, unrelated to Pocket.)
+  Screenshot: 20261129T000352Z-websearch.png ; Log: 20261129T000352Z-websearch.log
+
+[PASS] 5. Settings/remote-agent UI: tapped Settings (dump-derived bounds [1791,127][1854,190]); settings screen rendered. Scrolled to Remote Agents section: "Remote Agents", description, and "remote_rook" with "Enabled" present.
+  Screenshots: 20261129T000352Z-settings.png , 20261129T000352Z-remote-agents.png ; UI dumps: ...-settings-ui.xml , ...-remote-agents-ui.xml
+
+[PASS] 6. Crypto regression watch: 0 matches across all this-run logs for caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal. Log: 20261129T000352Z-crypto.log (empty).
+
+[PASS] 7. Permission/dialogs: 0 matches across all this-run logs for EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission. No new system permission/confirmation dialog appeared; none tapped past.
+  Key line: mCurrentFocus=Window{3eccaf9 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+  Log: 20261129T000352Z-permission.log
+
+OPERATIONAL NOTES:
+- Portrait was locked and screen kept awake (accelerometer_rotation=0, user_rotation=0, screen_off_timeout=600000). For interactive UI automation the device was temporarily rotated to landscape (user_rotation=1) because in portrait the Compose TopAppBar nodes reported zero bounds and were untappable; portrait lock was restored at the end (user_rotation=0, accelerometer_rotation=0), screen timeout 600000.
+- IME visibility collapses the Compose window (uiautomator root height 541px with keyboard shown) and hides the app bar; app bar bounds return when IME is hidden (verified mInputShown=false). Every tap used fresh uiautomator dump bounds.
+- One accidental back keypress opened com.sutliff.sessiondrop while attempting to dismiss the keyboard; it was force-stopped and Pocket relaunched before any evidence capture. No check was scored from that state.
+- No Gradle/local build run. No app code modified.
+- All evidence: /root/pocket/docs/pm/screenshots/ and /root/pocket/docs/pm/logs/ with TS prefix 20261129T000352Z.

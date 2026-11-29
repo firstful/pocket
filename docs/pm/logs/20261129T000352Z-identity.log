@@ -1,0 +1,14 @@
+TS=20261129T000352Z
+ADB_SERIAL=adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp
+adb devices -l:
+adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp device product:bluejay model:Pixel_6a device:bluejay transport_id:1
+
+ro.product.model=Pixel 6a
+ro.serialno=27271JEGR25574
+dumpsys package com.sutliff.pocket | grep -E 'versionCode|versionName|minSdk|targetSdk':
+    versionCode=117 minSdk=26 targetSdk=34
+    versionName=1.0.117-72e33fd
+
+Expected: versionCode=117, versionName=1.0.117-72e33fd -> MATCH
+Portrait lock: accelerometer_rotation=0, user_rotation=0
+Screen off timeout: 600000 ms
