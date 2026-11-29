@@ -1300,3 +1300,38 @@ Timestamp: 20261129T000352Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` 403 from some sites is site-side (not a bug).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + in-pod origin is ground truth.
+
+
+## Run 2026-11-29T12:08Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean and proven; all QA PASS
+Timestamp: 20261129T120827Z
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); runs 1710/1702/1698 success (1697 older failure, superseded). HEAD=origin_main=`17796cb` (docs-only ahead of built SHA 72e33fdc: `git diff --name-only 72e33fdc..HEAD` = only `docs/pm/**`). drift=no. No Pocket code changes needed.
+- Store health BYTE-LEVEL verified: `apps.ffilt.us/apps.json` HTTP/2 200 with correct no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`) on both `/apps.json` and `/version/com.sutliff.pocket.json`. Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK from exact catalog path `apk/Pocket/app-release.apk` = 13,521,036 B, sha256 == catalog (APK_VERIFY=PASS). Version endpoint payload same values. `telemetry.ffilt.us` 405 in 0.088s (up, ingest-only).
+- Cluster: 3 homelab nodes Ready (sutliffserver cp, reed-a320ms2h, wyse5070); `hub` tailnet worker Unknown (expected offline, not a workload node). No flannel regression.
+- Device: live at freshly-discovered mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574). Verified inline via `dumpsys package`: versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store tip). Pre-run script device status unreliable as usual; live rediscovery is ground truth.
+
+### Todo board
+- Homelab MCP todo board: 183 open, keyword scan (pocket/web_search/sms/otel/telemetry/android/agent-runtime/keystore/config-import/session) → 16 tangential hits (#54 Jellyfin APK, #96 Fuse auth, #107 dash, #180 outage hardening, #264 HA companion fork, #311 profile reorg, #340/#351/#352 rayobrowse, #348 MCP OOM, #355 os-keystore, #380 lifecycle tags, #386 Hermes M3, #421 OOB cron, #1268 goal-seek). 0 open Pocket-actionable todos. Created + claimed tracking todo #1311 (gitea issue 1535).
+
+### QA Outcomes (delegated subagent ts 20261129T120827Z; all evidence paths + raw logcat lines verified inline by Rook)
+- Identity PASS: Pixel 6a / bluejay, serial 27271JEGR25574, versionCode=117 / versionName 1.0.117-72e33fd. Evidence: `docs/pm/logs/20261129T120827Z-identity.log`.
+- Launch/no-crash PASS: 0 `FATAL EXCEPTION`/`ANR in com.sutliff.pocket`/`has crashed` across all this-run logs. Evidence: `docs/pm/logs/20261129T120827Z-launch.log`, `docs/pm/screenshots/20261129T120827Z-launch.png` (valid PNG 1080x2400 RGBA).
+- Hello stream PASS (clean): `streamChat: response code=200 content-type=text/event-stream`, first model `ocg:hy4-flash-free`, `[DONE] after 19 lines (9 data)`, `loop done, lines=19 data=9`, 0 gateway errors (no `tool_call_id=None`/missing tool name). Evidence: `docs/pm/logs/20261129T120827Z-hello.log`, `docs/pm/screenshots/20261129T120827Z-hello.png` (valid PNG).
+- Web search PASS: `WebSearchTool: start query_len=61 max_results=6 … response code=200 html_len=27550 duration_ms=704 … parsed titles=10 snippets=10 … done result_count=6 duration_ms=704` (LLM asked for 6). Real titled/URL results, not a timeout. Agent also used web_fetch (openchronicle 200, thehindu 200). Two WebFetch errors are SITE-SIDE and gracefully handled: `StreamResetException: stream was reset: PROTOCOL_ERROR` from elkgrovelagunanews (low-quality site), `fetch HTTP 401` from reuters.com — subsequent fetches 200; no app crash. Evidence: `docs/pm/logs/20261129T120827Z-websearch.log`, `docs/pm/screenshots/20261129T120827Z-websearch.png` (valid PNG).
+- Settings/remote-agent UI PASS: Settings screen reachable (valid PNG). Evidence: `docs/pm/screenshots/20261129T120827Z-settings.png` (1080x2400 RGBA).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal` across all this-run logs.
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`; `mCurrentFocus=com.sutliff.pocket/com.sutliff.pocket.MainActivity` at every step; no new system dialog tapped past. Evidence: `docs/pm/logs/20261129T120827Z-permission.log`.
+- All four PNGs verified valid 1080x2400 RGBA via `file`. OTEL not exercised (endpoint unset by default).
+
+### Shipped
+- No Pocket code changes this run. Clean and proven at vc117/72e33fd. All this-run evidence committed with this update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (pocket-cfg pod Up; IV bug fixed in vc117; needs a real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + in-pod origin is ground truth.

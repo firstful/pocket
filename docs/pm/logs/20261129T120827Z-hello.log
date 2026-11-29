@@ -1,0 +1,11 @@
+=== hello stream 2026-11-29T12:09:43Z ===
+--- mCurrentFocus ---
+  mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+--- streamChat: lines ---
+11-29 07:09:27.239 31588 31608 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+11-29 07:09:30.508 31588 31608 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+11-29 07:09:30.508 31588 31608 D PocketNet: streamChat: first data (181 bytes): {"id":"efe97889-71f0-4d63-8a27-7f14ce1f3f4b","object":"chat.completion.chunk","created":1795954167,"model":"ocg:hy4-flash-free","choices":[{"index":0,"delta":{"role":"assistant"}}]}
+11-29 07:09:30.577 31588 31608 D PocketNet: streamChat: [DONE] after 19 lines (9 data)
+11-29 07:09:30.577 31588 31608 D PocketNet: streamChat: loop done, lines=19 data=9
+--- gateway error scan (tool_call_id=None / missing tool name / FATAL) ---
+(none)

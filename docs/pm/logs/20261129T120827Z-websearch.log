@@ -1,0 +1,57 @@
+=== web_search 2026-11-29T12:10:49Z ===
+--- mCurrentFocus ---
+  mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+--- WebSearchTool / WebFetchTool lines ---
+11-29 07:10:24.545 31588   657 D WebSearchTool: start query_len=39 max_results=8
+11-29 07:10:25.457 31588   657 D WebSearchTool: response code=200 html_len=30978 duration_ms=909
+11-29 07:10:25.466 31588   657 D WebSearchTool: parsed titles=10 snippets=10
+11-29 07:10:25.477 31588   657 D WebSearchTool: done result_count=8 duration_ms=909
+11-29 07:10:29.588 31588 31609 D WebFetchTool: start url=https://elkgrovelagunanews.com/2026/11/28/todays-top-stories-in-the-us-november-28-2026/ max_chars=6000
+11-29 07:10:30.350 31588 31609 E WebFetchTool: exception: stream was reset: PROTOCOL_ERROR
+11-29 07:10:30.350 31588 31609 E WebFetchTool: okhttp3.internal.http2.StreamResetException: stream was reset: PROTOCOL_ERROR
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http2.Http2Stream.takeHeaders(Http2Stream.kt:148)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http2.Http2ExchangeCodec.readResponseHeaders(Http2ExchangeCodec.kt:97)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.connection.Exchange.readResponseHeaders(Exchange.kt:110)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.CallServerInterceptor.intercept(CallServerInterceptor.kt:93)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:109)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.connection.ConnectInterceptor.intercept(ConnectInterceptor.kt:34)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:109)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.cache.CacheInterceptor.intercept(CacheInterceptor.kt:95)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:109)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.BridgeInterceptor.intercept(BridgeInterceptor.kt:83)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:109)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(RetryAndFollowUpInterceptor.kt:76)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.http.RealInterceptorChain.proceed(RealInterceptorChain.kt:109)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp(RealCall.kt:201)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at okhttp3.internal.connection.RealCall.execute(RealCall.kt:154)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at com.sutliff.pocket.tools.WebFetchTool.execute(WebTools.kt:204)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at com.sutliff.pocket.agent.AgentSessionManager$run$result$1.invokeSuspend(AgentSessionManager.kt:304)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:113)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:823)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+11-29 07:10:30.350 31588 31609 E WebFetchTool: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+11-29 07:10:30.353 31588   657 D WebFetchTool: start url=https://openchronicle.org/2026/11/28/global-news-brief-key-developments-around-the-world-november-28-2026/ max_chars=6000
+11-29 07:10:31.844 31588   657 D WebFetchTool: response code=200 html_len=351723 duration_ms=1322
+11-29 07:10:32.002 31588   657 D WebFetchTool: done cleaned_len=25923 duration_ms=1322
+11-29 07:10:34.597 31588 31609 D WebFetchTool: start url=https://www.thehindu.com/news/top-news-of-the-day-november-28-2026/article71754286.ece max_chars=4000
+11-29 07:10:35.009 31588 31609 D WebFetchTool: response code=200 html_len=261177 duration_ms=399
+11-29 07:10:35.089 31588 31609 D WebFetchTool: done cleaned_len=19059 duration_ms=399
+11-29 07:10:37.445 31588 31610 D WebSearchTool: start query_len=61 max_results=6
+11-29 07:10:38.151 31588 31610 D WebSearchTool: response code=200 html_len=27550 duration_ms=704
+11-29 07:10:38.159 31588 31610 D WebSearchTool: parsed titles=10 snippets=10
+11-29 07:10:38.162 31588 31610 D WebSearchTool: done result_count=6 duration_ms=704
+11-29 07:10:40.098 31588 31610 D WebFetchTool: start url=https://www.reuters.com/world/us/ max_chars=4000
+11-29 07:10:40.513 31588 31610 E WebFetchTool: Error: fetch HTTP 401 for: https://www.reuters.com/world/us/
+--- streamChat loop lines ---
+11-29 07:10:24.535 31588   657 D PocketNet: streamChat: loop done, lines=17 data=8
+11-29 07:10:29.585 31588 31609 D PocketNet: streamChat: loop done, lines=69 data=34
+11-29 07:10:34.595 31588 31609 D PocketNet: streamChat: loop done, lines=45 data=22
+11-29 07:10:37.443 31588 31610 D PocketNet: streamChat: loop done, lines=49 data=24
+11-29 07:10:40.097 31588 31610 D PocketNet: streamChat: loop done, lines=17 data=8
+11-29 07:10:43.690 31588 31610 D PocketNet: streamChat: loop done, lines=27 data=13
+--- No results / timeout scan ---
+(none)

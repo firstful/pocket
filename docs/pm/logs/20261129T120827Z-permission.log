@@ -1,0 +1,22 @@
+=== permission dialog check 2026-11-29T12:11:43Z ===
+--- final mCurrentFocus ---
+  mCurrentFocus=Window{a2c9ca3 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+--- focus check after each step (recorded during run) ---
+launch:        mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+hello pre-send:mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+hello post-send:mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+websearch pre: mCurrentFocus=Window{7e6e41c u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+websearch post:mCurrentFocus=Window{a2c9ca3 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+settings:      mCurrentFocus=Window{a2c9ca3 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+--- permissioncontroller / dialog scan ---
+11-29 07:10:42.322 22511 22511 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+11-29 07:10:51.866 23262 23262 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+11-29 07:11:00.987 23627 23627 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+11-29 07:11:27.234 23736 23736 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+11-29 07:11:36.898 23783 23783 I AconfigPackage: com.android.permissioncontroller.flags is mapped to com.android.permission
+--- NEW system permission dialogs observed: NONE (all focus stayed in com.sutliff.pocket) ---
+
+=== OTEL (Step 7) ===
+Settings shows OTEL ingest endpoint field populated: https://telemetry.ffilt.us/
+Format shown: otlp_json (OTEL Logs). Endpoint is SET (not unset) — but no telemetry POST was triggered or verified in this QA run; no settings were changed.
+Note: per task rule, endpoint left untouched; OTEL delivery itself not exercised.
