@@ -1,0 +1,46 @@
+=== POCKET PM QA SUMMARY 20261130T060604Z ===
+Device: Pixel 6a / bluejay / serial 27271JEGR25574 / Android 17
+Transport: adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp (mDNS 192.168.1.147:43219)
+Package: com.sutliff.pocket  versionCode=117  versionName=1.0.117-72e33fd
+Execution: delegated subagent deleg_81f2f45a captured identity/launch/hello then stalled; web_search + Settings/remote-agent + crypto + permission checks completed inline by Rook.
+
+[1] LAUNCH / NO-CRASH: PASS
+  ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +562ms
+  0 x FATAL EXCEPTION / ANR in com.sutliff.pocket / has crashed
+  evidence: logs/20261130T060604Z-launch.log, screenshots/20261130T060604Z-launch.png
+
+[2] HELLO STREAM: PASS
+  PocketNet: streamChat: response code=200 content-type=text/event-stream
+  PocketNet: streamChat: [DONE] after 17 lines (8 data)
+  PocketNet: streamChat: loop done, lines=17 data=8
+  0 x tool_call_id=None / missing tool name / gateway error
+  evidence: logs/20261130T060604Z-hello.log, screenshots/20261130T060604Z-hello.png
+
+[3] WEB SEARCH (real titled+URL results): PASS
+  WebSearchTool: start query_len=20 max_results=8
+  WebSearchTool: response code=200 html_len=31225 duration_ms=886
+  WebSearchTool: parsed titles=10 snippets=10
+  WebSearchTool: done result_count=8 duration_ms=886
+  On-screen: "TIER:ddg / 1. Google Pixel 6a: Ultimate Buyers Guide - May 2026 - Android Headlines / URL: https://www.androidheadlines.com/google-pixel-6a"
+  0 x timeout / No results found / NetworkOnMainThreadException
+  evidence: logs/20261130T060604Z-websearch.log, screenshots/20261130T060604Z-websearch.png
+
+[4] SETTINGS / REMOTE-AGENT UI: PASS
+  Settings rendered (Inference Server http://llm.homelab.internal/v1, Generation, System Prompt, Stream responses, Appearance)
+  Remote Agents section rendered with configured entry "hermes-agent" (Model + API Key stored on-device only) + Add remote agent
+  Permission toggles all "State: Disabled" (SMS / Location / Notification listener)
+  evidence: screenshots/20261130T060604Z-settings.png, screenshots/20261130T060604Z-settings-remote.png, screenshots/20261130T060604Z-remote-agents.png
+  note: on-device remote entry is user-named "hermes-agent" (prior PC runs logged "remote_rook") - configurable name, not a regression.
+
+[5] CRYPTO REGRESSION WATCH (vc117 key): PASS
+  0 x caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal
+  evidence: logs/20261130T060604Z-crypto.log (0 bytes)
+
+[6] PERMISSION / DIALOG REGRESSION: PASS
+  0 x EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission
+  mCurrentFocus=com.sutliff.pocket/com.sutliff.pocket.MainActivity at every step
+  no new system dialog tapped past
+  evidence: logs/20261130T060604Z-permission.log (0 bytes)
+
+OTEL: not exercised this run (endpoint unset by default; prior 2026-11-16 E2E proof stands; service up telemetry.ffilt.us 405).
+VERDICT: ALL SIX CHECKS PASS. No product regression. No code changes needed.
