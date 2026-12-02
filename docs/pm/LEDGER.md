@@ -1437,3 +1437,30 @@ Timestamp: 20261130T180358Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+## Run 2026-12-02T00:02Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — device unreachable; bookkeeping/artifact verification only
+Timestamp: 20261202T000235Z
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702/1698 green; 1697 older failure superseded; 1684 in_progress (stale, old SHA f4b1161d). HEAD=`c5e03a1` == origin_main (docs-only ahead of built SHA 72e33fdc: no non-docs/pm diff). No code drift.
+- Store (per pre-run script, not re-fetched byte-level this run): `1.0.117-72e33fd` vc=117 sha=`1d9900e14631` size 13,521,036. Last byte-level verification 2026-11-30T18:03Z PASS.
+- Device: **unreachable this run**. `adb devices -l` returned no devices; pre-run script also reported `device=unreachable(no live Pixel 6a transport found)`. No fresh on-device QA possible; SILENT condition not met.
+- Homelab MCP todo board: `todo_list(status=open)` returned large result (314KB); grep scan for pocket/web_search/web_render/otel/sms in open items returned no direct Pocket-actionable hits. No Pocket todos actioned this run (board scan best-effort; large board).
+
+### Artifact verification (untracked/staged evidence reconciled this run)
+- `20261201T0610Z` (untracked, verified inline): identity Pixel 6a/27271JEGR25574 vc117 `1.0.117-72e33fd` (`docs/pm/logs/20261201T0610Z-identity.log`). Launch `Displayed com.sutliff.pocket/.MainActivity for user 0: +139ms` (`docs/pm/logs/20261201T0610Z-launch.log`, `docs/pm/screenshots/20261201T0610Z-launch.png`). Hello PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 23 lines (11 data)`, `loop done, lines=23 data=11` (`docs/pm/logs/20261201T0610Z-hello.log`, `docs/pm/screenshots/20261201T0610Z-hello.png`). Web search PASS: `WebSearchTool: start query_len=20 max_results=8 ... response code=200 html_len=31225 duration_ms=796 ... parsed titles=10 snippets=10 ... done result_count=8 duration_ms=796`, follow-up `loop done, lines=129 data=64` (`docs/pm/logs/20261201T0610Z-websearch.log`, `docs/pm/screenshots/20261201T0610Z-websearch.png`). Scan log reports crypto/perm 0 matches (`docs/pm/logs/20261201T0610Z-scan.log`).
+- `20261201T121232Z` (untracked, verified inline): identity vc117 (`docs/pm/logs/20261201T121232Z-identity.log`). Launch crashscan empty/0 bytes (`docs/pm/logs/20261201T121232Z-launch-crashscan.log`), launch screenshot present (`docs/pm/screenshots/20261201T121232Z-launch.png`). Hello PASS: `response code=200 ... [DONE] after 15 lines (7 data), loop done, lines=15 data=7` (`docs/pm/logs/20261201T121232Z-hello-full.logcat.txt`, `docs/pm/screenshots/20261201T121232Z-hello.png`). Web search PASS: `WebSearchTool: start query_len=20 max_results=8 ... response code=200 html_len=30234 duration_ms=924 ... parsed titles=10 snippets=10 ... done result_count=8 duration_ms=924`, follow-up `loop done, lines=113 data=56` (`docs/pm/logs/20261201T121232Z-websearch-full.logcat.txt`, `docs/pm/screenshots/20261201T121232Z-websearch.png`). Settings screenshot present (`docs/pm/screenshots/20261201T121232Z-settings.png`).
+- `20261201T000558Z` (staged, verified inline): identity Pixel 6a/27271JEGR25574 vc117 (`docs/pm/logs/20261201T000558Z-identity.log`), launch focus `com.sutliff.pocket/.MainActivity` (`docs/pm/logs/20261201T000558Z-launch.log`), hello PASS `[DONE] after 19 lines (9 data), loop done, lines=19 data=9` (`docs/pm/logs/20261201T000558Z-hello.log`), web search PASS `done result_count=8 duration_ms=1020` (`docs/pm/logs/20261201T000558Z-websearch.log`), screenshots present.
+- `20261130T1203Z` (staged, partially verified): hello PASS `[DONE] after 17 lines (8 data), loop done, lines=17 data=8` (`docs/pm/logs/20261130T1203Z-hello.log`); websearch log has no `WebSearchTool`/`result_count` markers — **incomplete capture, not claimed as PASS**. Artifacts committed for traceability.
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping only: reconciled/committed stranded QA artifacts and updated ledger.
+
+### Open / Next (carried, none newly actionable this run)
+- Fresh on-device QA blocked this run (device unreachable); rerun QA on next run when Pixel 6a mDNS transport is discoverable.
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source. Recurring pattern: delegated QA subagent stalls; inline completion is the reliable fallback.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.

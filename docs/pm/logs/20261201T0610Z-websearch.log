@@ -1,0 +1,1257 @@
+--------- beginning of main
+12-01 01:12:29.310 20303  4469 I NearbyMediums: Found Fast Ble Advertisements :
+12-01 01:12:29.310 20303  4469 I NearbyMediums: BleAdvertisement { version=2, socketVersion=2, isFast=true, serviceIdHash=null, data=[ 0x23 0x5a 0x54 0x51 0x58 0x11 0x32 0x89 0xf7 0xa4 0x1d 0xc9 0x09 0x80 0x6e 0x21 0x64 0xfc 0xb7 0xb0 0x27 0x88 0xf5 ], deviceToken=[ 0x15 0x0e ], rxAdvertisement=[ 0xa0 0x17 0x83 0x21 0x94 0xe9 0xf8 0x00 0x69 0x4f 0x3d 0xc9 0xc3 0x1d 0x51 0xef 0x75 0x3e 0x64 0x78 0xdd 0x0f 0xa8 0xe7 0x53 0x44 0x9a 0x93 0x6e 0xf0 0x82 0xf8 0xdf 0x39 0x84 0x15 0x05 0x3f 0x00 0x00 0x84 0x15 0x06 0x21 0x00 0x00 0x84 0x15 0x04 0x7f 0xff 0x1f 0x84 0x15 0x07 0x21 0xff 0x1f 0x83 0x15 0x01 0x09 0x9e ] } : 8 times.
+12-01 01:12:29.310 20303  4469 I NearbyMediums: Total 8 fast advertisements from 1 unique advertisers.
+12-01 01:12:29.314 20303  4469 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-01 01:12:29.402  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input tap 996 1281'
+12-01 01:12:29.463   557   557 D libnos_datagram: Calling App 0x02 with params 0x000a
+12-01 01:12:29.512   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-01 01:12:29.512   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+12-01 01:12:29.512   557   557 I citadeld: Recorded atom for RPC call
+12-01 01:12:29.516   557   557 D libnos_datagram: Calling App 0x02 with params 0x000b
+12-01 01:12:29.521   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-01 01:12:29.521   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 11 app_status = 0
+12-01 01:12:29.521   557   557 I citadeld: Recorded atom for RPC call
+12-01 01:12:29.523   557   557 D libnos_datagram: Calling App 0x02 with params 0x000c
+12-01 01:12:29.527   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-01 01:12:29.527   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+12-01 01:12:29.527   557   557 I citadeld: Recorded atom for RPC call
+--------- beginning of system
+12-01 01:12:29.540  1701  2064 I ImeTracker: com.sutliff.pocket:4060bca9: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+12-01 01:12:29.541  1701  2064 W InputChannel-JNI: Channel already disposed.
+12-01 01:12:29.542  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[mParcelledData.dataSize=404], hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-01 01:12:29.542  2882  2882 W SessionManager: SessionManager.beginSession():73 Try to begin an already begun session [INPUT_SESSION], end it first
+12-01 01:12:29.542  2882  2882 W SessionManager: SessionManager.endSession():121 Child session [INPUT_VIEW_SESSION] is not ended while ending session [{INPUT_SESSION=1796105528670, INPUT_VIEW_SESSION=1796105528675, IME_SESSION=1796105528681, TRAINING_CACHE_SESSION=1796105528681}], ending it now.
+12-01 01:12:29.542  2882  2882 W SessionManager: SessionManager.endSession():121 Child session [IME_SESSION] is not ended while ending session [{INPUT_SESSION=1796105528670, INPUT_VIEW_SESSION=1796105528675, IME_SESSION=1796105528681, TRAINING_CACHE_SESSION=1796105528681}], ending it now.
+12-01 01:12:29.543  2882  2882 I LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():364 Update input view padding, isNavbarOverInputWindow=true, bottom inset=126
+12-01 01:12:29.544  1701  3322 W PackageConfigPersister: App-specific configuration not found for packageName: com.sutliff.pocket and userId: 0
+12-01 01:12:29.544  2882  4131 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-01 01:12:29.544  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1700 onStartInputView(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-01 01:12:29.545  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-01 01:12:29.545 21956 21972 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-01 01:12:29.546  2882  2882 I AbstractIme: AbstractIme.onDeactivate():229 LatinIme.onDeactivate()
+12-01 01:12:29.547  2882  2882 W SessionManager: SessionManager.endSession():113 Try to end a not begun session [IME_SESSION].
+12-01 01:12:29.547  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-01 01:12:29.547  2882  2882 I KeyboardHeightUtil: KeyboardHeightUtil.getOemKeyboardHeightRatio():81 systemKeyboardHeightRatio:1.000000.
+12-01 01:12:29.551  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():751 End training cache session: /
+12-01 01:12:29.554  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=124 dst=[192.168.1.2]:80 latencyMs=3 err=0
+12-01 01:12:29.554  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.logInputActionCollection():929 logInputActionCollection: 207
+12-01 01:12:29.555  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.resolveConversationId():1273 Use dominating conversation id:  with count 205 / 205, all conversation ids: []
+12-01 01:12:29.559  2882  3214 E UserFeatureCache: UserFeatureCache.getStore():769 Wrong feature id provided -1 for protobuf rwh.
+12-01 01:12:29.559  2882  3214 E UserFeatureCache: UserFeatureCache.getProto():691 Feature not enabled should not called: 19
+12-01 01:12:29.562  2882  3214 I OnDeviceWmrCalculator: OnDeviceWmrCalculator.calculateWmr():94 WMR: 0.0000 (0 / 12)
+12-01 01:12:29.574 21956 21956 D InsetsController: hide(ime())
+12-01 01:12:29.574 21956 21956 I ImeTracker: com.sutliff.pocket:aafd76fa: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false userId 0 displayId 0
+12-01 01:12:29.575 21956 21956 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@8203e9b
+12-01 01:12:29.575 21956 21956 D InsetsController: Setting requestedVisibleTypes to 503 (was 511)
+12-01 01:12:29.575 21956 21994 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.view.ViewRootImpl$$ExternalSyntheticLambda14@8203e9b
+12-01 01:12:29.575  1701  3322 D CoreBackPreview: Window{fa0a0c9 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@de798a4, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-01 01:12:29.575 21956 21956 D VRI[MainActivity]: WindowInsets changed: ime:null 
+12-01 01:12:29.576  1701  3322 I ImeTracker: system_server:bf83b5ec: onRequestShow at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-01 01:12:29.577  2035  2185 I twoshay.TouchContextService: Got new packet! ContextPacket{orientation: PORTRAIT, audioMode: 7, adaptiveTouchSensitivity: OFF, screenProtectorMode: OFF, imeState: ImeState{displayId: 0, visible: false, top: 0, left: 0, bottom: 0, right: 0}, audioDeviceInfo: TYPE_UNKNOWN}
+12-01 01:12:29.577 21956 21956 W RemoteInputConnectionImpl: getSurroundingText on inactive InputConnection
+12-01 01:12:29.578  2882  2882 I InputBundleManager: InputBundleManager.startInput():356 startInput2 restarting=true
+12-01 01:12:29.578  2882  2882 I InputBundleManager: InputBundleManager.loadActiveInputBundleId():552 loadActiveInputBundleId: en-US, ime_english_united_states
+12-01 01:12:29.578  2882  2882 I InputBundle: InputBundle.activateIme():605 activateIme: INACTIVE, keyboardType=prime
+12-01 01:12:29.578  2882  2882 I AbstractIme: AbstractIme.onActivate():111 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=1}, IncognitoMode = false, DeviceLocked = false
+12-01 01:12:29.579  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processBeginSession():292 Begin training cache session: /
+12-01 01:12:29.579  2882  2882 I Delight5Facilitator: Delight5Facilitator.initializeForIme():748 initializeForIme() : Locale = [en_US], layout = qwerty
+12-01 01:12:29.579  2882  2882 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1331 inline flag updated to:false
+12-01 01:12:29.580  2882  2882 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1331 inline flag updated to:false
+12-01 01:12:29.582  1701  2064 W InputChannel-JNI: Channel already disposed.
+12-01 01:12:29.582  1701  1788 I ImeTracker: system_server:bf83b5ec: onCancelled at PHASE_SERVER_ALREADY_VISIBLE
+12-01 01:12:29.583  2882  2882 I LatinIme: LatinIme.resetInputContext():2700 resetInputContext(): reason=1, externalEditsInfo=ExternalEditsInfo{action=0, offset=-1, textLength=0, originalTextLength=0, hasEdits=false}
+12-01 01:12:29.583  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-01 01:12:29.584  2882  2882 I InputBundle: InputBundle.activateKeyboard():668 activateKeyboard: ACTIVE, type=KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-01 01:12:29.584  2882  2882 I KeyboardWrapper: KeyboardWrapper.activateKeyboard():593 activateKeyboard(): type=prime, status=INACTIVE, imeDef=ImeDef{stringId=ime_english_united_states, language=en-US, languageTag=en-US, processedConditions={device=phone, enable_pk_simulator=false, true=true, writing_helper_enable_by_word_revert=false, enable_number_row=false}, className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, label=0, keyEventInterpreter=null, inlineComposing=true, autoCapital=true, announceAutoSelectedCandidate=true, statusIcon=0, indicatorIcon=0, indicatorLabel=US, displayAppCompletions=true, extraValues=pun{#0x7f0b02e7=TypedValue{t=0x3/d=0x0 "com.google.android.apps.inputmethod.libs.latin5.LatinIme"}}, processors=com.google.android.libraries.inputmethod.metadata.ProcessorsDef@3c9301, unacceptableMetaKeys=4098, languageSpecificSettings=0, asciiCapable=true, alwaysShowSuggestions=false, useAsciiPasswordKeyboard=false, keyboardGroupDef=KeyboardGroupDef(variant=qwerty, variantLabel=0, pkLanguageTag=, pkLayoutType=, dynamicLayout=null, layoutSpecificSettings=[], layoutSpecificTheme=0, order=0, supportsSplitMode=true, supportsOneHandedMode=true, isVariantNameMandatory=false, keyboardDefInfos={prime=KeyboardDefInfo(kbType=prime, initialStates=0, keyboardSources=[Xml(resId=2132215125), Xml(resId=2132215787)], extraValues=pun{}), digit=KeyboardDefInfo(kbType=digit, initialStates=0, keyboardSources=[Xml(resId=2132215748)], extraValues=pun{}), symbol=KeyboardDefInfo(kbType=symbol, initialStates=0, keyboardSources=[Xml(resId=2132215928)], extraValues=pun{})}, overrideKeyboardXmlConditions=com.google.android.libraries.inputmethod.metadata.OverrideKeyboardXmlConditionsDef@1), phenotypeFlagId=0, localizationLanguageTag=null, supportsInlineSuggestion=true}
+12-01 01:12:29.584  2882  2882 I KeyboardManager: KeyboardManager.requestKeyboard():250 Creating keyboard prime, imeId=ime_english_united_states, cacheKey=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup
+12-01 01:12:29.585  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():143 requestKeyboardDef(): type=prime, info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-01 01:12:29.585  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():232 requestKeyboardDef(): getOrCreate from cache, info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-01 01:12:29.585  2882  2882 I KeyboardDefManager: KeyboardDefManager$Companion$addFutureCallbackForKeyboardDefReceiver$<anonymous>.onSuccess():524 requestKeyboardDef onSuccess(): info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-01 01:12:29.585  2882  2882 I KeyboardWrapper: KeyboardWrapper.onKeyboardReady():226 onKeyboardReady(): type=prime(prime), kb=com.google.android.apps.inputmethod.latin.keyboard.LatinPrimeKeyboard@52ca347
+12-01 01:12:29.585  2882  2882 I KeyboardWrapper: KeyboardWrapper.doActivateKeyboard():625 doActivateKeyboard(): prime
+12-01 01:12:29.586  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.587  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-01 01:12:29.587  2882  2882 W Keyboard: Keyboard.getKeyboardViewHelper():622 null helper is returned: keyboardDef=KeyboardDef{processedConditions={device=phone, enable_pk_simulator=false, free_cursor_del_swipe_delete=false, android_software_xr_api_spatial=false, free_cursor=false, enable_free_cursor_by_long_press_space=true, enable_scrub_move=true, layout_9key_split=false, expressions=normal, language=en-US, variant=qwerty, free_cursor_in_split_keyboard_gap=false, show_comma_key=true, show_period_key=true, keyboard_mode=normal, pref_enable_flick_symbols=false, show_secondary_digits=true, enable_secondary_symbols=false, enable_number_row=false}, globalConditions={global_theme_key=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup, global_locale=en_US, global_density_dpi=420, global_orientation=1}, className=.latin.keyboard.LatinPrimeKeyboard, sources=[Xml(resId=2132215125), Xml(resId=2132215787)], initialStates=0, keyboardViewDefs=[KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=true, layoutId=#0x7f0e03a5, type=BODY, touchable=true, defaultShow=true}, KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e0239, type=FLOATING_CANDIDATES, touchable=false, defaultShow=false}, KeyboardViewDef{direction=LOCALE, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e053f, type=HEADER, touchable=true, defaultShow=true}], persistentStates=0, persistentStatesPrefKey=null, popupBubbleLayoutId=#0x7f0e0627, recentKeyLayoutId=#0x0, recentKeyPopupLayoutId=#0x0, recentKeyType=null, rememberRecentKey=NONE, sessionStates=6597069766656}, type=WIDGET, helpersCreated={HEADER=pfv@da5a154, BODY=pfv@1a578fd, FLOATING_CANDIDATES=pfv@effc9f2}, context.getResources().getConfiguration(): {1.0 ?mcc0mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded hdr widecg port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.9 s.21430 fontWeightAdjustment=0}
+12-01 01:12:29.587  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.588  2882  2882 I InputBundleManager: InputBundleManager.startInput():371 startInput() with KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-01 01:12:29.588  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():153 
+12-01 01:12:29.588  2882  2882 I NgaExtension: NgaExtension.onDeactivate():702 NgaExtension#onDeactivate [SDG]
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@f22ebc2, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@fbfadd3, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@1f9cad3, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@559d610, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@fc57d10, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@d915009, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.589  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@6d93509, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.592  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@69a830e, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.592  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.592  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener ilk@d2a32fb was not registered for notification class oxq
+12-01 01:12:29.592  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():349 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-01 01:12:29.592  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener qbb@50cdf77 was not registered for notification class qbc
+12-01 01:12:29.592  2882  2882 W SmartEdit: SmartEdit.setGenAiVoiceEditManager():827 Cannot set LC UI delegate: promotionManager is null
+12-01 01:12:29.592  2882  2882 I NgaInputManager: NgaInputManager.onDeactivate():483 SmartEdit: unloading models false [SDG]
+12-01 01:12:29.592  2882  4132 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-01 01:12:29.593  2882  2882 I PkModeUpdater: PkModeUpdater.onActivate():95 End PK mode: disablePkMode=false, entry=oyz{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_android_software_xr_api_spatial=false_device=phone_device_size=default_enable_free_cursor_by_long_press_space=true_enable_number_row=false_enable_number_row_in_password=true_enable_pk_simulator=false_enable_pk_simulator_setting=false_enable_scrub_move=true_enable_secondary_digits=true_enable_secondary_symbols=false_enable_simplified_expression_keyboard=false_expressions=normal_four_or_more_letter_rows=false_free_cursor=false_free_cursor_del_swipe_delete=false_free_cursor_in_split_keyboard_gap=false_keyboard_font_size_setting=_keyboard_mode=normal_language=en-US_layout_9key_split=false_orientation=portrait_physical_keyboard=nokeys_pk_simulator_vk_ready=false_pref_enable_flick_symbols=false_rtl_layout=false_show_comma_key=true_show_period_key=true_show_secondary_digits=true_show_suggestion_strip=true_show_suggestions=true_split_with_duplicate_keys=true_true=true_variant=qwerty_writing_helper_enable_by_word_revert=false, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}, editorInfo=android.view.inputmethod.EditorInfo@16db344
+12-01 01:12:29.593  2882  2882 I AccessoryInputModeManager: AccessoryInputModeManager.onModeStarted():331 Accessory input mode started: null
+12-01 01:12:29.593  2882  2882 W SupplementaryKeyboardsWrapper: SupplementaryKeyboardsWrapper.deactivateKeyboard():162 keyboard accessory_candidates_consumer is not activated before!
+12-01 01:12:29.593  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onActivate():146 
+12-01 01:12:29.593  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.593  2882  2882 W ExtensionWrapper: ExtensionWrapper.setExtensionViewVisibility():956 interface pjr is not activate
+12-01 01:12:29.593  2882  2882 I NgaExtension: NgaExtension.onActivate():660 NgaExtension#onActivate [SDG]
+12-01 01:12:29.593  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-01 01:12:29.593  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.maybeCreateInputManager():261 VoiceInputHandler:activating [SDG]
+12-01 01:12:29.593  2882  2882 I ModelessCommandDetector: ModelessCommandDetector.<init>():86 Created modeless command detector with language code en [SDG]
+12-01 01:12:29.593  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@1f9cad3, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.593  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@559d610, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.593  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@3ffc21a, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.593  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@b25c14b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.594  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@6d93509, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.594  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@69a830e, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.594  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@afa5728, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.594  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@4157c41, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.594  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.594  2882  2882 I NgaExtension: NgaExtension.onActivate():687 NgaExtension: interaction type=4 [SDG]
+12-01 01:12:29.594  2882  4131 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_OPENED [SD]
+12-01 01:12:29.594  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.594  2882  2882 I VoiceImeUtils: VoiceImeUtils.shouldStartVoiceInputAutomaticallyInCurrentInputBox():152 No private IME option set to start voice input. [RD]
+12-01 01:12:29.594  2882  4127 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-01 01:12:29.594  2882  4132 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-01 01:12:29.595  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onWindowShown():2629 
+12-01 01:12:29.595  2882  4130 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-01 01:12:29.595  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1614 onStartInput(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-01 01:12:29.595  2882  2882 W SessionManager: SessionManager.beginSession():73 Try to begin an already begun session [INPUT_SESSION], end it first
+12-01 01:12:29.595  2882  2882 W SessionManager: SessionManager.endSession():121 Child session [INPUT_VIEW_SESSION] is not ended while ending session [{INPUT_SESSION=1796105549543, INPUT_VIEW_SESSION=1796105549547, IME_SESSION=1796105549578, TRAINING_CACHE_SESSION=1796105549578}], ending it now.
+12-01 01:12:29.595  2882  2882 W SessionManager: SessionManager.endSession():121 Child session [IME_SESSION] is not ended while ending session [{INPUT_SESSION=1796105549543, INPUT_VIEW_SESSION=1796105549547, IME_SESSION=1796105549578, TRAINING_CACHE_SESSION=1796105549578}], ending it now.
+12-01 01:12:29.595  2882  2882 I LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():364 Update input view padding, isNavbarOverInputWindow=true, bottom inset=126
+12-01 01:12:29.595  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020435, callback=ggc@7a48e9b, lastModifier=2, keyCodes=[56], actions=[0]}
+12-01 01:12:29.596  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020435, callback=ggc@b662238, lastModifier=0, keyCodes=[317], actions=[0]}
+12-01 01:12:29.596  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020435, callback=ggc@d31bdd4, lastModifier=2, keyCodes=[56], actions=[0]}
+12-01 01:12:29.596  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020435, callback=ggc@bfc9b7d, lastModifier=0, keyCodes=[317], actions=[0]}
+12-01 01:12:29.596  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1700 onStartInputView(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-01 01:12:29.596  2882  4133 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-01 01:12:29.596  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-01 01:12:29.597  2882  2882 I AbstractIme: AbstractIme.onDeactivate():229 LatinIme.onDeactivate()
+12-01 01:12:29.597  2882  2882 W SessionManager: SessionManager.endSession():113 Try to end a not begun session [IME_SESSION].
+12-01 01:12:29.597  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1715 onStartInputView() : Dummy InputConnection bound
+12-01 01:12:29.597  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-01 01:12:29.597  2882  2882 I KeyboardHeightUtil: KeyboardHeightUtil.getOemKeyboardHeightRatio():81 systemKeyboardHeightRatio:1.000000.
+12-01 01:12:29.597  2882  4127 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-01 01:12:29.597  2882  4127 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-01 01:12:29.597  2882  4127 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-01 01:12:29.597  2882  4127 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-01 01:12:29.598  2882  4133 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-01 01:12:29.598  2882  4133 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-01 01:12:29.599  2882  4133 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-01 01:12:29.599  2882  4133 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():170 #onKeyboardShownAgain scheduled [SD]
+12-01 01:12:29.599  2882  4127 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():173 #onKeyboardShownAgain [SD]
+12-01 01:12:29.599  2882  4133 I KeyboardEventHandler: KeyboardEventHandler.handleFieldChangedEvent():464 Handling FieldChangedEvent: fgPkg=com.sutliff.pocket, fieldType=1.6e+05, interactionType=FIELD_CHANGE [SD]
+12-01 01:12:29.599 21956 21956 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+12-01 01:12:29.599 21956 21956 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+12-01 01:12:29.600  2882  4130 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-01 01:12:29.601  2882  4130 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-01 01:12:29.601  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():751 End training cache session: /
+12-01 01:12:29.601  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.checkInputActions():1123 checkInputActions: no text change
+12-01 01:12:29.601  2882  3214 W NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.logInputActionCollection():913 checkInputActions failed
+12-01 01:12:29.601  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.resolveConversationId():1273 Use dominating conversation id:  with count 3 / 3, all conversation ids: []
+12-01 01:12:29.601  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():804 No input action collection / expression events / mozc commands in this session, skip logging.
+12-01 01:12:29.603  2882  4133 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-01 01:12:29.603  2882  4133 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-01 01:12:29.603  2882  4133 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-01 01:12:29.603  2882  2882 I InputContextChangeTracker: InputContextChangeTracker.fixLyingSelectionRangeFromSurroundingText():1683 fixLyingSelectionRangeFromSurroundingText(): [-1, -1]([-1, -1]) -> [0, 0]([0, 0])
+12-01 01:12:29.603  2882  4133 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-01 01:12:29.603  2882  2882 I InputBundleManager: InputBundleManager.startInput():356 startInput2 restarting=true
+12-01 01:12:29.603  2882  2882 I InputBundleManager: InputBundleManager.loadActiveInputBundleId():552 loadActiveInputBundleId: und-Latn-x-password, password
+12-01 01:12:29.603  2882  2882 I InputBundle: InputBundle.activateIme():605 activateIme: INACTIVE, keyboardType=prime
+12-01 01:12:29.603  2882  2882 I AbstractIme: AbstractIme.onActivate():111 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}, IncognitoMode = false, DeviceLocked = false
+12-01 01:12:29.603  2882  2882 I InputBundle: InputBundle.activateKeyboard():668 activateKeyboard: ACTIVE, type=KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-01 01:12:29.604  2882  2882 I KeyboardWrapper: KeyboardWrapper.activateKeyboard():593 activateKeyboard(): type=prime, status=INACTIVE, imeDef=ImeDef{stringId=password, language=und-Latn-x-password, languageTag=und-Latn-x-password, processedConditions={language=en-US, variant=qwerty, enable_number_row=true, device=phone, enable_pk_simulator=false, true=true, writing_helper_enable_by_word_revert=false, enable_number_row_in_password=true}, className=com.google.android.libraries.inputmethod.ime.password.PasswordIme, label=2132019290, keyEventInterpreter=null, inlineComposing=true, autoCapital=true, announceAutoSelectedCandidate=true, statusIcon=0, indicatorIcon=0, indicatorLabel=null, displayAppCompletions=false, extraValues=pun{}, processors=com.google.android.libraries.inputmethod.metadata.ProcessorsDef@3c9301, unacceptableMetaKeys=4098, languageSpecificSettings=0, asciiCapable=false, alwaysShowSuggestions=false, useAsciiPasswordKeyboard=false, keyboardGroupDef=KeyboardGroupDef(variant=qwerty, variantLabel=0, pkLanguageTag=, pkLayoutType=, dynamicLayout=null, layoutSpecificSettings=[], layoutSpecificTheme=2132083600, order=0, supportsSplitMode=true, supportsOneHandedMode=true, isVariantNameMandatory=false, keyboardDefInfos={prime=KeyboardDefInfo(kbType=prime, initialStates=0, keyboardSources=[Xml(resId=2132215125), Xml(resId=2132215787), Xml(resId=2132215317)], extraValues=pun{}), digit=KeyboardDefInfo(kbType=digit, initialStates=0, keyboardSources=[Xml(resId=2132215748)], extraValues=pun{}), symbol=KeyboardDefInfo(kbType=symbol, initialStates=0, keyboardSources=[Xml(resId=2132215928)], extraValues=pun{})}, overrideKeyboardXmlConditions=com.google.android.libraries.inputmethod.metadata.OverrideKeyboardXmlConditionsDef@e0cd7d5a), phenotypeFlagId=0, localizationLanguageTag=null, supportsInlineSuggestion=false}
+12-01 01:12:29.604  2882  2882 I KeyboardManager: KeyboardManager.requestKeyboard():250 Creating keyboard prime, imeId=password, cacheKey=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup
+12-01 01:12:29.604  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():143 requestKeyboardDef(): type=prime, info=pvy{defIds=[#0x7f170555, #0x7f1707eb, #0x7f170615], defIdsCacheKey=2132215125,2132215787,2132215317}
+12-01 01:12:29.604  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():232 requestKeyboardDef(): getOrCreate from cache, info=pvy{defIds=[#0x7f170555, #0x7f1707eb, #0x7f170615], defIdsCacheKey=2132215125,2132215787,2132215317}
+12-01 01:12:29.604  2882  2882 I KeyboardDefManager: KeyboardDefManager$Companion$addFutureCallbackForKeyboardDefReceiver$<anonymous>.onSuccess():524 requestKeyboardDef onSuccess(): info=pvy{defIds=[#0x7f170555, #0x7f1707eb, #0x7f170615], defIdsCacheKey=2132215125,2132215787,2132215317}
+12-01 01:12:29.604  2882  2882 I KeyboardWrapper: KeyboardWrapper.onKeyboardReady():226 onKeyboardReady(): type=prime(prime), kb=com.google.android.apps.inputmethod.latin.keyboard.LatinPasswordKeyboard@3157d5c
+12-01 01:12:29.604  2882  2882 I KeyboardWrapper: KeyboardWrapper.doActivateKeyboard():625 doActivateKeyboard(): prime
+12-01 01:12:29.604  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=HEADER keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{a374b4b V.E...... ......ID 0,0-1080,116}
+12-01 01:12:29.604  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.604  2882  4132 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-01 01:12:29.604  2882  4132 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-01 01:12:29.605  2882  4132 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-01 01:12:29.606  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.606  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=BODY keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{37e0e2c V.E...... ......I. 0,0-1080,725}
+12-01 01:12:29.606  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.607  2882  2882 I NewLanguagePromptExtension: NewLanguagePromptExtension$1.onKeyboardViewShown():98 Not show new language banner: no change in enabled input method entries
+12-01 01:12:29.607  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-01 01:12:29.607  2882  3214 E UserFeatureCache: UserFeatureCache.getStore():769 Wrong feature id provided -1 for protobuf rwh.
+12-01 01:12:29.607  2882  3214 E UserFeatureCache: UserFeatureCache.getProto():691 Feature not enabled should not called: 19
+12-01 01:12:29.607  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 W Keyboard: Keyboard.getKeyboardViewHelper():622 null helper is returned: keyboardDef=KeyboardDef{processedConditions={device=phone, enable_pk_simulator=false, free_cursor_del_swipe_delete=false, android_software_xr_api_spatial=false, free_cursor=false, enable_free_cursor_by_long_press_space=false, layout_9key_split=false, expressions=normal, language=en-US, variant=qwerty, free_cursor_in_split_keyboard_gap=false, show_comma_key=true, show_period_key=true, keyboard_mode=normal, pref_enable_flick_symbols=false, show_secondary_digits=false, enable_secondary_symbols=false, enable_number_row=true, show_suggestion_strip=true}, globalConditions={global_theme_key=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup, global_locale=en_US, global_density_dpi=420, global_orientation=1}, className=.latin.keyboard.LatinPasswordKeyboard, sources=[Xml(resId=2132215125), Xml(resId=2132215787), Xml(resId=2132215317)], initialStates=0, keyboardViewDefs=[KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=true, layoutId=#0x7f0e02df, type=BODY, touchable=true, defaultShow=true}, KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e0239, type=FLOATING_CANDIDATES, touchable=false, defaultShow=false}, KeyboardViewDef{direction=LOCALE, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e053f, type=HEADER, touchable=true, defaultShow=true}], persistentStates=0, persistentStatesPrefKey=null, popupBubbleLayoutId=#0x7f0e0627, recentKeyLayoutId=#0x0, recentKeyPopupLayoutId=#0x0, recentKeyType=null, rememberRecentKey=NONE, sessionStates=6597069766656}, type=WIDGET, helpersCreated={HEADER=pfv@203bf28, BODY=pfv@c6c441, FLOATING_CANDIDATES=pfv@fb38de6}, context.getResources().getConfiguration(): {1.0 ?mcc0mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded hdr widecg port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.9 s.21430 fontWeightAdjustment=0}
+12-01 01:12:29.608  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.608  2882  2882 I InputBundleManager: InputBundleManager.startInput():371 startInput() with KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-01 01:12:29.609  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():153 
+12-01 01:12:29.609  2882  2882 I NgaExtension: NgaExtension.onDeactivate():702 NgaExtension#onDeactivate [SDG]
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@3ffc21a, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@b25c14b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@1e2557a, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@9c5c12b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@afa5728, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@4157c41, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@c508988, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.609  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@f622f21, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.609  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.609  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener ilk@d2a32fb was not registered for notification class oxq
+12-01 01:12:29.609  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():349 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-01 01:12:29.610  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener qbb@50cdf77 was not registered for notification class qbc
+12-01 01:12:29.610  2882  2882 W SmartEdit: SmartEdit.setGenAiVoiceEditManager():827 Cannot set LC UI delegate: promotionManager is null
+12-01 01:12:29.610  2882  2882 I NgaInputManager: NgaInputManager.onDeactivate():483 SmartEdit: unloading models false [SDG]
+12-01 01:12:29.610  2882  4132 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-01 01:12:29.614  2882  2882 I PkModeUpdater: PkModeUpdater.onActivate():95 End PK mode: disablePkMode=false, entry=oyz{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_android_software_xr_api_spatial=false_device=phone_device_size=default_enable_free_cursor_by_long_press_space=true_enable_number_row=false_enable_number_row_in_password=true_enable_pk_simulator=false_enable_pk_simulator_setting=false_enable_scrub_move=true_enable_secondary_digits=true_enable_secondary_symbols=false_enable_simplified_expression_keyboard=false_expressions=normal_four_or_more_letter_rows=false_free_cursor=false_free_cursor_del_swipe_delete=false_free_cursor_in_split_keyboard_gap=false_keyboard_font_size_setting=_keyboard_mode=normal_language=en-US_layout_9key_split=false_orientation=portrait_physical_keyboard=nokeys_pk_simulator_vk_ready=false_pref_enable_flick_symbols=false_rtl_layout=false_show_comma_key=true_show_period_key=true_show_secondary_digits=true_show_suggestion_strip=true_show_suggestions=true_split_with_duplicate_keys=true_true=true_variant=qwerty_writing_helper_enable_by_word_revert=false, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}, editorInfo=android.view.inputmethod.EditorInfo@35ce5ca
+12-01 01:12:29.614  2882  2882 I AccessoryInputModeManager: AccessoryInputModeManager.onModeStarted():331 Accessory input mode started: null
+12-01 01:12:29.614  2882  2882 W SupplementaryKeyboardsWrapper: SupplementaryKeyboardsWrapper.deactivateKeyboard():162 keyboard accessory_candidates_consumer is not activated before!
+12-01 01:12:29.614  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onActivate():146 
+12-01 01:12:29.615  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.615  2882  2882 W ExtensionWrapper: ExtensionWrapper.setExtensionViewVisibility():956 interface pjr is not activate
+12-01 01:12:29.615 21956 21956 I ImeTracker: com.sutliff.pocket:4060bca9: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-01 01:12:29.615  2882  2882 I NewLanguagePromptExtension: NewLanguagePromptExtension.onActivate():189 Not activated NewLanguagePromptExtension: not a normal text input box.
+12-01 01:12:29.615  2882  2882 I NgaExtension: NgaExtension.onActivate():660 NgaExtension#onActivate [SDG]
+12-01 01:12:29.615  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-01 01:12:29.615  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.maybeCreateInputManager():261 VoiceInputHandler:activating [SDG]
+12-01 01:12:29.615  2882  2882 I ModelessCommandDetector: ModelessCommandDetector.<init>():86 Created modeless command detector with language code en [SDG]
+12-01 01:12:29.615  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@1e2557a, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.615  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@9c5c12b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.615  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@9ff2aa3, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.615  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@db501a0, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.618  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@c508988, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.618  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@f622f21, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.618  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@e50a159, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.619  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@d54011e, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.619  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.620  2882  2882 I NgaExtension: NgaExtension.onActivate():687 NgaExtension: interaction type=4 [SDG]
+12-01 01:12:29.620  2882  4133 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_OPENED [SD]
+12-01 01:12:29.621  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020435, callback=ggc@a254dba, lastModifier=2, keyCodes=[56], actions=[0]}
+12-01 01:12:29.621  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020435, callback=ggc@76cf46b, lastModifier=0, keyCodes=[317], actions=[0]}
+12-01 01:12:29.621  2882  4122 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-01 01:12:29.621  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020435, callback=ggc@4fcdff, lastModifier=2, keyCodes=[56], actions=[0]}
+12-01 01:12:29.621  2882  4133 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-01 01:12:29.621  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020435, callback=ggc@4f897cc, lastModifier=0, keyCodes=[317], actions=[0]}
+12-01 01:12:29.621  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.622  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.622  2882  2882 I VoiceImeUtils: VoiceImeUtils.shouldStartVoiceInputAutomaticallyInCurrentInputBox():152 No private IME option set to start voice input. [RD]
+12-01 01:12:29.623  2882  4132 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-01 01:12:29.623  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 33846<33847, inputStateId=13024, lastInputStateId=13025
+12-01 01:12:29.624  2882  4133 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-01 01:12:29.624  2882  4133 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-01 01:12:29.624  2882  4133 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-01 01:12:29.625  2882  4133 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-01 01:12:29.625  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.625  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.625  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.625  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.628  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 1 [SDG]
+12-01 01:12:29.628  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-01 01:12:29.628  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-01 01:12:29.628  2882  2882 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():138 restoring primary [SDG]
+12-01 01:12:29.628  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-01 01:12:29.628  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.628  2882  2882 I NgaExtension: NgaExtension.onDictatingStateChanged():976 Dictating state changed: dictating=false, status=0 [SDG]
+12-01 01:12:29.629  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.629  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 1 [SDG]
+12-01 01:12:29.629  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-01 01:12:29.629  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-01 01:12:29.629  2882  2882 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():138 restoring primary [SDG]
+12-01 01:12:29.629  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-01 01:12:29.629  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.629  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=HEADER keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{de321af V.E...... ........ 0,0-1080,116}
+12-01 01:12:29.629  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.629  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=BODY keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{f5ec514 V.E...... ........ 0,0-1080,826}
+12-01 01:12:29.629  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.629  2882  2882 I NewLanguagePromptExtension: NewLanguagePromptExtension$1.onKeyboardViewShown():88 Not show new language banner: not prime keyboard, or the extension not activated.
+12-01 01:12:29.630  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.630  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.630  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.630  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.632  2882  4130 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-01 01:12:29.633  2882  4130 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-01 01:12:29.633  2882  4130 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-01 01:12:29.633  2882  4130 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-01 01:12:29.633  2882  4130 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=NON_ELIGIBLE_UNSUPPORTED_INPUT_FIELD [SD]
+12-01 01:12:29.633  2882  4130 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():170 #onKeyboardShownAgain scheduled [SD]
+12-01 01:12:29.634  2882  4122 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():173 #onKeyboardShownAgain [SD]
+12-01 01:12:29.634  2882  4130 I KeyboardEventHandler: KeyboardEventHandler.handleFieldChangedEvent():464 Handling FieldChangedEvent: fgPkg=com.sutliff.pocket, fieldType=0, interactionType=FIELD_CHANGE [SD]
+12-01 01:12:29.634  2882  4132 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-01 01:12:29.635  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.635  2882  4130 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-01 01:12:29.635  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 10 [SDG]
+12-01 01:12:29.635  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-01 01:12:29.635  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 10 [SDG]
+12-01 01:12:29.635  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@9ff2aa3, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.635  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@db501a0, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.635  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@c801464, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.635  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@21756cd, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.636  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@e50a159, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.636  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@d54011e, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.636  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@87e34ef, lastModifier=2, keyCodes=[32], actions=[0]}
+12-01 01:12:29.636  2882  4127 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-01 01:12:29.636  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@1b78bfc, lastModifier=0, keyCodes=[319], actions=[0]}
+12-01 01:12:29.636  2882  4127 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-01 01:12:29.637  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.637  2882  4127 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-01 01:12:29.637  2882  2882 I NgaExtension: NgaExtension.onDictatingStateChanged():976 Dictating state changed: dictating=false, status=0 [SDG]
+12-01 01:12:29.637  2882  4127 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-01 01:12:29.637  2882  2882 W NgaExtension: NgaExtension.handleUiCommand():1116 cannot update UI in state NgaState{connected=true, keyboardVisible=true, dictationEligible=false, currentFieldEligibilityUpToDate=true, dictating=false, languageIndicatorVisible=false, keyboardTypeSupported=true, config=# kqj@adbafd8a, clientType=1, eligibilityByLanguageTag={}, currentEligibility=10, autoStarted=false} [SDG]
+12-01 01:12:29.637  2882  4122 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-01 01:12:29.637  2882  4122 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-01 01:12:29.637  2882  4122 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-01 01:12:29.637  2882  4122 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-01 01:12:29.638  2882  4122 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=NON_ELIGIBLE_UNSUPPORTED_INPUT_FIELD [SD]
+12-01 01:12:29.646  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.646  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.646  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.646  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.647  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 10 [SDG]
+12-01 01:12:29.647  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-01 01:12:29.647  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 10 [SDG]
+12-01 01:12:29.647  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.647  1701  1789 I ImeTracker: system_server:eccc22f8: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+12-01 01:12:29.665 21956 21956 I ImeTracker: system_server:eccc22f8: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-01 01:12:29.670  1701  1999 D AccessibilityManagerService: .getAccessibilityShortcutTargets {shortcutType=1, userId=0}
+12-01 01:12:29.670  1701  1999 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:[]
+12-01 01:12:29.800  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onFinishInputView():1857 onFinishInputView(false)
+12-01 01:12:29.802  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():153 
+12-01 01:12:29.802  2882  2882 I NgaExtension: NgaExtension.onDeactivate():702 NgaExtension#onDeactivate [SDG]
+12-01 01:12:29.802  1701  1785 D HintManagerService: Sent cleanup message for uid 10192
+12-01 01:12:29.802  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-01 01:12:29.802  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener ilk@d2a32fb was not registered for notification class oxq
+12-01 01:12:29.803  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id spell_check_add_to_dictionary not found in tooltipManager.
+12-01 01:12:29.803  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():349 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-01 01:12:29.803  2882  4131 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-01 01:12:29.803  2882  2882 W NotificationCenter: NotificationCenter.unregisterListener():474 Listener qbb@50cdf77 was not registered for notification class qbc
+12-01 01:12:29.803  2882  2882 W SmartEdit: SmartEdit.setGenAiVoiceEditManager():827 Cannot set LC UI delegate: promotionManager is null
+12-01 01:12:29.803  2882  2882 I NgaInputManager: NgaInputManager.onDeactivate():483 SmartEdit: unloading models false [SDG]
+12-01 01:12:29.803  2882  2882 I UniversalDictationUiProvider: UniversalDictationUiProvider.onDeactivate():69 onDeactivate() [UD]
+12-01 01:12:29.804  2882  2882 I AbstractIme: AbstractIme.onDeactivate():229 PasswordIme.onDeactivate()
+12-01 01:12:29.805  2882  2882 I PrimesLoggerHolder: FrameMetricServiceImpl.stopAsFuture():215 Measurement not found: OnConfigurationChanged
+12-01 01:12:29.805  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-01 01:12:29.805  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onWindowHidden():2621 
+12-01 01:12:29.806  2882  2882 D ImeBackCallbackSender: Unregister OnBackInvokedCallback at app window (packageName=com.sutliff.pocket)
+12-01 01:12:29.807  2882  2882 I ImeTracker: com.sutliff.pocket:aafd76fa: onHidden
+12-01 01:12:29.813  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-01 01:12:29.820  2882  2882 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():450 inch: 0.000000 ydpi: 429.295013 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-01 01:12:29.820  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.821  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-01 01:12:29.821  2882  2882 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-01 01:12:29.821  1701  1999 I ImeTracker: system_server:c3270166: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-01 01:12:29.821  1701  1788 I ImeTracker: system_server:c3270166: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-01 01:12:30.028   557   575 D libnos_datagram: Calling App 0x00 with params 0x0200
+12-01 01:12:30.061   557   575 D libnos_datagram: App 0x00 returning 0x0
+12-01 01:12:30.404  2882  4131 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardHidden():289 Keyboard closed, ending dictation. [SD]
+12-01 01:12:30.805  2882  4126 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager.closeStream():110 Closing stream. [SDG]
+12-01 01:12:30.806 32265 32274 I fjaa    : (REDACTED) HDM. appOpsListener %s %s
+12-01 01:12:30.806 32265 32274 I fjaa    : (REDACTED) HDM. Ignoring irrelevant audio permission changes for package %s
+12-01 01:12:30.806  2882  4126 I Interaction: Interaction$KeyboardEventStreamObserver.onCompleted():143 Interaction#312 completed by the client [SD]
+12-01 01:12:30.807  1701  2013 D HintManagerService: Starts cleaning for 10192
+12-01 01:12:30.807  2882  4130 I Interaction: Interaction.shutdownAndForget():91 Shutting down Interaction#312 [SD]
+12-01 01:12:30.808  2882  4130 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager$AssistantEventObserver.onCompleted():240 Assistant event stream completed. [SDG]
+12-01 01:12:30.808  2882  4130 I InteractionManager: InteractionManager.forgetInteraction$<anonymous>():50 Forgetting Interaction#312 [SD]
+12-01 01:12:30.933 21956 21972 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-01 01:12:30.933 21956 21972 D PocketNet: streamChat: first data (219 bytes): {"id":"chatcmpl-1d454cf8-54d3-4fb8-b10a-58a5dd7acb31","object":"chat.completion.chunk","created":1796105548,"model":"ocg:beam-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant"}}],"usage":null}
+12-01 01:12:30.942  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-01 01:12:31.006  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-01 01:12:31.007  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-01 01:12:31.007  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-01 01:12:31.471 21956 21972 D PocketNet: streamChat: [DONE] after 33 lines (16 data)
+12-01 01:12:31.471 21956 21972 D PocketNet: streamChat: loop done, lines=33 data=16
+12-01 01:12:31.473 21956 21972 D WebSearchTool: start query_len=20 max_results=8
+12-01 01:12:31.598  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=124 dst=[52.149.246.39]:443 latencyMs=49 err=0
+12-01 01:12:32.272 21956 21972 D WebSearchTool: response code=200 html_len=31225 duration_ms=796
+12-01 01:12:32.289 21956 21972 D WebSearchTool: parsed titles=10 snippets=10
+12-01 01:12:32.301 21956 21972 D WebSearchTool: done result_count=8 duration_ms=796
+12-01 01:12:32.327 21956 21972 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-01 01:12:32.351  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=124 dst=[192.168.1.2]:80 latencyMs=16 err=0
+12-01 01:12:33.289 21956 21972 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-01 01:12:33.290 21956 21972 D PocketNet: streamChat: first data (219 bytes): {"id":"chatcmpl-56730c9b-cdd5-4225-a4b0-a53134d4463e","object":"chat.completion.chunk","created":1796105550,"model":"ocg:beam-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant"}}],"usage":null}
+12-01 01:12:33.321 20303  4469 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-01 01:12:33.321 20303  4469 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-01 01:12:33.322 20303  4469 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-01 01:12:33.322 20303  4469 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-01 01:12:33.327 17186 17186 D WM-DelayedWorkTracker: Scheduling work d7bd9c85-2748-4487-96a3-e0d883ee5ceb
+12-01 01:12:33.327 17186 17186 D WM-GreedyScheduler: Starting work for d7bd9c85-2748-4487-96a3-e0d883ee5ceb
+12-01 01:12:33.330  1701  1800 D ActivityManager: sync unfroze 17186 io.homeassistant.companion.android for 3
+12-01 01:12:33.333 17186 17218 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=d7bd9c85-2748-4487-96a3-e0d883ee5ceb, generation=0)
+12-01 01:12:33.335  1701  1800 D ActivityManager: sync unfroze 17321 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 3
+12-01 01:12:33.337 17186 17186 D WM-WorkerWrapper: Starting work for io.homeassistant.companion.android.websocket.WebsocketManager
+12-01 01:12:33.340 17186 17186 D LocationSensorManager: Received location update.
+12-01 01:12:33.343 17186 17186 D ForegroundServiceLauncher: Check if service HighAccuracyLocationService is running. Service running = false
+12-01 01:12:33.343 17186 13078 D LocationSensorManager: Last Location: 
+12-01 01:12:33.343 17186 13078 D LocationSensorManager: Coords:(39.9199817, -82.775746)
+12-01 01:12:33.343 17186 13078 D LocationSensorManager: Accuracy: 100.0
+12-01 01:12:33.343 17186 13078 D LocationSensorManager: Bearing: 0.0
+12-01 01:12:33.347 17186 13078 D LocationSensorManager: Begin evaluating if location update should be skipped
+12-01 01:12:33.349 17186 13078 D LocationSensorManager: Received location that is 36 milliseconds old, 1796105553311 compared to 1796105553347 with source fused
+12-01 01:12:33.349 17186 17224 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=d7bd9c85-2748-4487-96a3-e0d883ee5ceb, tags={ io.homeassistant.companion.android.websocket.WebsocketManager } ]
+12-01 01:12:33.351 17186 17186 D WM-Processor: Processor d7bd9c85-2748-4487-96a3-e0d883ee5ceb executed; reschedule = false
+12-01 01:12:33.351  1701  1807 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10312, 17321, 1)
+12-01 01:12:33.354 17186 17186 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=d7bd9c85-2748-4487-96a3-e0d883ee5ceb, generation=0)
+12-01 01:12:33.355  1701  1807 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10312, 17321, 1)
+12-01 01:12:33.357 17186 17186 D WM-SystemJobService: onStopJob for WorkGenerationalId(workSpecId=d7bd9c85-2748-4487-96a3-e0d883ee5ceb, generation=0)
+12-01 01:12:33.358  1701  1999 W JobScheduler: Job didn't exist in JobStore: 6d9b5fc {androidx.work.systemjobscheduler} #u0a312/40184 #WebsocketManager#@androidx.work.systemjobscheduler@io.homeassistant.companion.android/androidx.work.impl.background.systemjob.SystemJobService
+12-01 01:12:33.362 17186 17224 D WM-GreedyScheduler: Cancelling work ID d7bd9c85-2748-4487-96a3-e0d883ee5ceb
+12-01 01:12:33.365 20303  5151 W Auth    : [RequestTokenManager] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=343 ]
+12-01 01:12:33.365 20303  5151 W Auth    : bsjy: Long live credential not available.
+12-01 01:12:33.365 20303  5151 W Auth    : 	at anec.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1132)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at anej.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):26)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at aneh.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):128)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.365 20303  5151 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.365 20303  5151 W Auth    : [RequestTokenManager] Message is Long live credential not available. [CONTEXT service_id=343 ]
+12-01 01:12:33.366 17186 17224 D WM-SystemJobScheduler: Scheduling work ID d7bd9c85-2748-4487-96a3-e0d883ee5cebJob ID 40186
+12-01 01:12:33.368  1701  2098 D TcpMetricsLogger: connect: uid=10312 netId=124 dst=[192.168.1.2]:443 latencyMs=7 err=0
+12-01 01:12:33.368 17186 17224 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=d7bd9c85-2748-4487-96a3-e0d883ee5ceb, generation=0)
+12-01 01:12:33.368 17186 17224 D WM-Processor: WorkerWrapper interrupted for d7bd9c85-2748-4487-96a3-e0d883ee5ceb
+12-01 01:12:33.368 17186 17224 D WM-StopWorkRunnable: StopWorkRunnable for d7bd9c85-2748-4487-96a3-e0d883ee5ceb; Processor.stopWork = true
+12-01 01:12:33.369 17186 17224 D WM-WorkerWrapper: Status for d7bd9c85-2748-4487-96a3-e0d883ee5ceb is ENQUEUED; not doing any work and rescheduling for later execution
+12-01 01:12:33.370 17186 17186 D WM-Processor: Processor d7bd9c85-2748-4487-96a3-e0d883ee5ceb executed; reschedule = true
+12-01 01:12:33.371 20303  5151 I Auth    : (REDACTED) [GetToken] GetToken failed for app=%s with userRecoverable status: %s 
+12-01 01:12:33.372 20303  5151 W Auth    : [ChimeraGetToken] exception while trying to fetch auth tokens for app=com.google.android.gsf, scope=oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=153 ]
+12-01 01:12:33.372 20303  5151 W Auth    : aneb: GetToken failed with status code and recovery intent: BadAuthentication
+12-01 01:12:33.372 20303  5151 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):313)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.372 20303  5151 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.372 20303  5151 W Auth    : [GoogleAuthUtil] [GoogleAuthUtil] error status:BAD_AUTHENTICATION with method:getTokenWithDetails
+12-01 01:12:33.372 20303  5151 W SemanticLocation: [Geller] getToken fails - recoverable auth exception [CONTEXT service_id=173 ]
+12-01 01:12:33.372 20303  5151 W SemanticLocation: com.google.android.gms.auth.UserRecoverableAuthException: BadAuthentication
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amdb.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):126)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.372 20303  5151 W SemanticLocation: 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.373 17186 17224 D WM-GreedyScheduler: Cancelling work ID d7bd9c85-2748-4487-96a3-e0d883ee5ceb
+12-01 01:12:33.375 17186 17224 D WM-SystemJobScheduler: Scheduling work ID d7bd9c85-2748-4487-96a3-e0d883ee5cebJob ID 40187
+12-01 01:12:33.378  6495  6517 D WM-DelayedWorkTracker: Scheduling work 0904688e-653d-44c0-9a73-646e1afefda9
+12-01 01:12:33.378  6495  6517 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-01 01:12:33.378  6495  6517 D WM-DelayedWorkTracker: Scheduling work 7b733832-f823-4ddc-89ac-dce84a849eef
+12-01 01:12:33.378  6495  6517 D WM-GreedyScheduler: Starting tracking for 7b733832-f823-4ddc-89ac-dce84a849eef
+12-01 01:12:33.378  1701  2004 D ActivityManager: sync unfroze 6495 com.google.android.apps.weather for 6
+12-01 01:12:33.381  6495  6514 D WM-WorkConstraintsTrack: NetworkRequestConstraintController register shared callback
+12-01 01:12:33.381  1701  3314 D ConnectivityService: requestNetwork for uid/pid:10113/6495 activeRequest: null callbackRequest: 58062 [NetworkRequest [ TRACK_DEFAULT id=58063, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ], NetworkRequest [ REQUEST id=58064, [ Transports: SATELLITE Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
+12-01 01:12:33.383  1701  2098 D ConnectivityService: NetReassign [58063 : null → 124] [c 0] [a 1] [i 0]
+12-01 01:12:33.384  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.384  6495 13525 D WM-WorkConstraintsTrack: Not dispatching constraint state yet: isBlocked=null, capabilitiesInitialized=true
+12-01 01:12:33.384  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback false
+12-01 01:12:33.385 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386  1701  2004 D ActivityManager: sync unfroze 24132 com.google.android.googlequicksearchbox:search for 6
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.386 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.387 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.387 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.387 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:33.388  6495  6495 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19146)
+12-01 01:12:33.388 24132 24173 D WM-DelayedWorkTracker: Scheduling work 29031417-0a5d-4aa0-a38c-4de67cbbc1fd
+12-01 01:12:33.388 24132 24173 D WM-GreedyScheduler: Starting tracking for 29031417-0a5d-4aa0-a38c-4de67cbbc1fd
+12-01 01:12:33.389  6495  6511 D WM-GreedyScheduler: Constraints not met: Cancelling work ID WorkGenerationalId(workSpecId=0904688e-653d-44c0-9a73-646e1afefda9, generation=19143)
+12-01 01:12:33.389  1701  1999 W ProcessStats: Tracking association SourceState{4b184c3 system/1000 ImpBg #1525536} whose proc state 6 is better than process ProcessState{23efbe5 com.google.android.apps.weather/10113 pkg=com.google.android.apps.weather} proc state 14 (0 skipped)
+12-01 01:12:33.390  6495  6495 W JobService: onNetworkChanged() not implemented in androidx.work.impl.background.systemjob.SystemJobService. Must override in a subclass.
+12-01 01:12:33.391  6495  6511 D WM-Processor: p: processing WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19146)
+12-01 01:12:33.392  6495  6511 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19146)
+12-01 01:12:33.396 24132 24132 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923)
+12-01 01:12:33.399 24132 24159 D WM-WorkConstraintsTrack: NetworkRequestConstraintController send initial capabilities
+12-01 01:12:33.400  6495  6495 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-01 01:12:33.401  6495  6495 I SyncManagerImpl: #sync(). Running Synclets and scheduling next sync.
+12-01 01:12:33.401 20303  5151 I GoogleSignatureVerifier: package info is not set correctly
+12-01 01:12:33.401  6495  6511 D WM-Processor: Work WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19146) is already enqueued for processing
+12-01 01:12:33.402 24132 24158 D WM-Processor: sfn: processing WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923)
+12-01 01:12:33.403 20303  5151 I TFLite-in-PlayServices: Created interpreter.
+12-01 01:12:33.405  6495  6514 I SyncManagerImpl: Running synclets: [RegisteredLocationsSynclet]
+12-01 01:12:33.405 24132 24132 D WM-WorkerWrapper: Starting work for androidx.work.multiprocess.RemoteListenableDelegatingWorker
+12-01 01:12:33.405 24132 24132 D WM-ListenableWorkerImpl: Binding to com.google.android.googlequicksearchbox, com.google.android.libraries.search.integrations.tiktok.RemoteWorkerService_googleapp
+12-01 01:12:33.406 24132 24158 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923)
+12-01 01:12:33.406  6495  6520 I SyncManagerImpl: Starting synclet: RegisteredLocationsSynclet
+12-01 01:12:33.407  1701  1999 D ActivityManager: sync unfroze 30492 com.google.android.googlequicksearchbox:googleapp for 6
+12-01 01:12:33.414 20303  5151 I GoogleSignatureVerifier: package info is not set correctly
+12-01 01:12:33.415 20303  5151 I TFLite-in-PlayServices: Created interpreter.
+12-01 01:12:33.417 30492 30492 I WM-RemoteWorkerService: Binding to RemoteWorkerService
+12-01 01:12:33.418 24132 24132 D WM-ListenableWorkerImpl: Service connected
+12-01 01:12:33.418 30492 30500 D WM-ListenableWorkerImpl: Executing work request (29031417-0a5d-4aa0-a38c-4de67cbbc1fd, com.google.apps.tiktok.contrib.work.TikTokListenableWorker)
+12-01 01:12:33.422 24132 24158 D WM-Processor: Work WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923) is already enqueued for processing
+12-01 01:12:33.423 30492 30492 I gaoq    : #sync(). Running Synclets and scheduling next sync.
+12-01 01:12:33.423 20303  5151 I SemanticLocation: (REDACTED) [Inferrer] %s%s
+12-01 01:12:33.429 30492 30514 I gaoq    : (REDACTED) Running synclets: %s
+12-01 01:12:33.437  6495  6577 I RegisteredLocationsSync: No air quality registrations found
+12-01 01:12:33.438 30492 30524 I gaoq    : (REDACTED) Starting synclet: %s
+12-01 01:12:33.439 30492 30521 I gaoq    : (REDACTED) Starting synclet: %s
+12-01 01:12:33.448  6495  6499 W id.apps.weather: Reducing the number of considered missed Gc histogram windows from 237 to 100
+12-01 01:12:33.450  6495  6520 I RegisteredLocationsSync: No essentials weather registrations found
+12-01 01:12:33.463  6495  6682 V ClearcutMetricXmitter: Transmission is done.
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: Failed webhook on HIDDEN
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: io.homeassistant.companion.android.common.data.integration.IntegrationException: Error calling webhook, httpCode: 503, errorBody: no available server
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at io.homeassistant.companion.android.common.data.integration.impl.IntegrationRepositoryImpl$callWebhookOnUrls$response$1.invokeSuspend(IntegrationRepositoryImpl.kt:698)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:798)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-01 01:12:33.465 17186 13078 W ServerConnectionStateProviderKt: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: Could not update location for 1.
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: io.homeassistant.companion.android.common.data.integration.IntegrationException: All URLs failed for webhook
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at io.homeassistant.companion.android.common.data.servers.ServerConnectionStateProviderKt.tryOnUrls(ServerConnectionStateProvider.kt:63)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at io.homeassistant.companion.android.common.data.servers.ServerConnectionStateProviderKt$tryOnUrls$1.invokeSuspend(ServerConnectionStateProvider.kt:12)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:798)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: Caused by: io.homeassistant.companion.android.common.data.integration.IntegrationException: Error calling webhook, httpCode: 503, errorBody: no available server
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	at io.homeassistant.companion.android.common.data.integration.impl.IntegrationRepositoryImpl$callWebhookOnUrls$response$1.invokeSuspend(IntegrationRepositoryImpl.kt:698)
+12-01 01:12:33.465 17186 13078 E LocationSensorManager$sendLocationUpdate: 	... 8 more
+12-01 01:12:33.469 30492 30521 I fcoo    : #fetchAndCacheConfiguration
+12-01 01:12:33.476  6495  6577 I RegisteredLocationsSync: Found 2 current location registrations, 1 request current condition, 0 request hourly forecast, 1 request daily forecast, 0 request alert, 0 request air quality
+12-01 01:12:33.476  6495  6577 I LocalWeatherCacheAccess: Loading local weather from cache
+12-01 01:12:33.482 30492 30521 I cvij    : #downloadAndHandleDoodleSchedule
+12-01 01:12:33.486  6495  6577 I LocationProviderImpl: Returning cached location (error=0), age=PT40M0.237S
+12-01 01:12:33.487  6495  6577 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-01 01:12:33.510 20303  5151 W Auth    : [RequestTokenManager] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=343 ]
+12-01 01:12:33.510 20303  5151 W Auth    : bsjy: Long live credential not available.
+12-01 01:12:33.510 20303  5151 W Auth    : 	at anec.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1132)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at anej.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):26)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at aneh.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):128)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.510 20303  5151 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.510 20303  5151 W Auth    : [RequestTokenManager] Message is Long live credential not available. [CONTEXT service_id=343 ]
+12-01 01:12:33.515 20303  5151 I Auth    : (REDACTED) [GetToken] GetToken failed for app=%s with userRecoverable status: %s 
+12-01 01:12:33.515 20303  5151 W Auth    : [ChimeraGetToken] exception while trying to fetch auth tokens for app=com.google.android.gsf, scope=oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=153 ]
+12-01 01:12:33.515 20303  5151 W Auth    : aneb: GetToken failed with status code and recovery intent: BadAuthentication
+12-01 01:12:33.515 20303  5151 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):313)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.515 20303  5151 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.515 20303  5151 W Auth    : [GoogleAuthUtil] [GoogleAuthUtil] error status:BAD_AUTHENTICATION with method:getTokenWithDetails
+12-01 01:12:33.516 20303  5151 W SemanticLocation: [Geller] getToken fails - recoverable auth exception [CONTEXT service_id=173 ]
+12-01 01:12:33.516 20303  5151 W SemanticLocation: com.google.android.gms.auth.UserRecoverableAuthException: BadAuthentication
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amdb.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):126)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-01 01:12:33.516 20303  5151 W SemanticLocation: 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.532  6495  6577 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT39M34.79618S
+12-01 01:12:33.533  6495  6577 I LocalWeatherCacheAccess: Returning local weather as cache hit
+12-01 01:12:33.536  6495  6516 I SyncManagerImpl: #sync() complete
+12-01 01:12:33.536  6495  6516 I SyncManagerImpl: Completed sync. Scheduling next wakeup
+12-01 01:12:33.536  6495  6516 I SyncWorkManagerPeriodic: Scheduling next periodic WorkManager workers
+12-01 01:12:33.538  6495  6511 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=7b733832-f823-4ddc-89ac-dce84a849eef, class=com.google.apps.tiktok.contrib.work.TikTokListenableWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker,sync_constraint:connected,TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker } ]
+12-01 01:12:33.543  6495  6495 D WM-Processor: p 7b733832-f823-4ddc-89ac-dce84a849eef executed; reschedule = false
+12-01 01:12:33.543  6495  6495 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19146)
+12-01 01:12:33.543  6495  6495 D WM-SystemJobService: 7b733832-f823-4ddc-89ac-dce84a849eef executed on JobScheduler
+12-01 01:12:33.548  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551, Job ID 101792
+12-01 01:12:33.554  6495  6511 D WM-GreedyScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551
+12-01 01:12:33.566 20303  5151 I GoogleSignatureVerifier: package info is not set correctly
+12-01 01:12:33.569 20303  5151 I TFLite-in-PlayServices: Created interpreter.
+12-01 01:12:33.570  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 31945722-4526-4141-ae2d-0843314fa551 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 101797
+12-01 01:12:33.580 20303  5151 I GoogleSignatureVerifier: package info is not set correctly
+12-01 01:12:33.581 20303  5151 I TFLite-in-PlayServices: Created interpreter.
+12-01 01:12:33.592  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 101794
+12-01 01:12:33.593 20303  5151 I SemanticLocation: (REDACTED) [Inferrer] %s%s
+12-01 01:12:33.598  6495  6511 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-01 01:12:33.601  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9, Job ID 101793
+12-01 01:12:33.604  6495  6511 D WM-GreedyScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9
+12-01 01:12:33.612  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 0904688e-653d-44c0-9a73-646e1afefda9 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 101798
+12-01 01:12:33.622  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef, Job ID 101794
+12-01 01:12:33.627  6495  6511 D WM-GreedyScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef
+12-01 01:12:33.639  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 101799
+12-01 01:12:33.644  6495  6577 I SyncWorkManagerPeriodic: Successfully scheduled next periodic workers
+12-01 01:12:33.644  6495  6511 D WM-WorkConstraintsTrack: NetworkRequestConstraintController unregister shared callback
+12-01 01:12:33.649  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1796039003389
+12-01 01:12:33.650 30492 30517 I cvij    : #handleDoodleScheduleResponse
+12-01 01:12:33.650 30492 30517 I cvin    : (REDACTED) %s
+12-01 01:12:33.651 30492 30517 I cvin    : (REDACTED) Updating network time, deviceStartupTimeFromNetworkTime: %s, deviceStartupTimeFromClock: %s
+12-01 01:12:33.656 30492 30517 I cvij    : #mergeAndPruneDoodleSchedule
+12-01 01:12:33.659 30492 30517 I cvij    : #scheduleDoodleDownload
+12-01 01:12:33.664 30492 30538 I cvij    : #scheduleDoodleDownload::schedule
+12-01 01:12:33.664 30492 30538 I cvij    : (REDACTED) #scheduleDoodleDownload, workDelay: %s
+12-01 01:12:33.667 30492 30517 D WM-Processor: Processor cancelling 6cfdc59f-26b8-4413-9fe0-79420c252244
+12-01 01:12:33.667 30492 30517 D WM-Processor: WorkerWrapper could not be found for 6cfdc59f-26b8-4413-9fe0-79420c252244
+12-01 01:12:33.670 30492 30517 D WM-SystemJobScheduler: Cancelling work ID 6cfdc59f-26b8-4413-9fe0-79420c252244, Job ID 88316
+12-01 01:12:33.675 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:33.695 30492 30517 W JobInfo : Requested important-while-foreground flag for job88650 is ignored and takes no effect
+12-01 01:12:33.695 30492 30517 D WM-SystemJobScheduler: Scheduling work ID 1ba31378-d6e2-498a-8da4-407941d77877 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 88650
+12-01 01:12:33.702 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:33.703 24132 24132 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=1ba31378-d6e2-498a-8da4-407941d77877, generation=0)
+12-01 01:12:33.705 24132 24152 D WM-Processor: sfn: processing WorkGenerationalId(workSpecId=1ba31378-d6e2-498a-8da4-407941d77877, generation=0)
+12-01 01:12:33.707 30492 30538 W yfn     : No EventLoggerStore set on EventLogger, event will be ignored.Initialize EventLogger in your Application#onCreate method
+12-01 01:12:33.707 30492 30538 W yfn     : gjrg: SMALL
+12-01 01:12:33.707 30492 30538 W yfn     : 	at yfn.c(PG:27)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at ejvr.apply(PG:78)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at gaxn.apply(PG:17)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at glmr.c(PG:3)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at glms.run(PG:45)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at dqkg.run(PG:5)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at gkik.run(PG:46)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at dqjs.run(PG:81)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.707 30492 30538 W yfn     : 	at dqli.run(PG:62)
+12-01 01:12:33.708 24132 24132 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-01 01:12:33.708 24132 24132 D WM-ListenableWorkerImpl: Binding to com.google.android.googlequicksearchbox, com.google.android.libraries.search.integrations.tiktok.RemoteWorkerService_googleapp
+12-01 01:12:33.709 24132 24132 D WM-ListenableWorkerImpl: Service connected
+12-01 01:12:33.710 30492 30500 D WM-ListenableWorkerImpl: Executing work request (1ba31378-d6e2-498a-8da4-407941d77877, com.google.apps.tiktok.contrib.work.TikTokListenableWorker)
+12-01 01:12:33.746  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.772  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.784  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.788  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.791  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.795  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.801  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.804  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.807 30492 30525 I cvew    : SearchWidgetProvider#onUpdateInternal
+12-01 01:12:33.808 30492 30515 I cvlz    : onUpdate
+12-01 01:12:33.808  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.810 30492 30508 D WM-Processor: Processor cancelling 1ba31378-d6e2-498a-8da4-407941d77877
+12-01 01:12:33.811 30492 30508 D WM-Processor: WorkerWrapper could not be found for 1ba31378-d6e2-498a-8da4-407941d77877
+12-01 01:12:33.812 30492 30517 I cvlz    : onUpdateStarted
+12-01 01:12:33.813  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.814 30492 30508 D WM-SystemJobScheduler: Cancelling work ID 1ba31378-d6e2-498a-8da4-407941d77877, Job ID 88650
+12-01 01:12:33.816 30492 30508 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:33.817 24132 24132 D WM-SystemJobService: onStopJob for WorkGenerationalId(workSpecId=1ba31378-d6e2-498a-8da4-407941d77877, generation=0)
+12-01 01:12:33.818 24132 24157 D WM-Processor: WorkerWrapper interrupted for 1ba31378-d6e2-498a-8da4-407941d77877 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), reason: 1
+12-01 01:12:33.818  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.818 24132 24157 D WM-StopWorkRunnable: StopWorkRunnable for 1ba31378-d6e2-498a-8da4-407941d77877; Processor.stopWork = true, reason: 1
+12-01 01:12:33.818 24132 24157 D RemoteListenableDelegatingWorker: Cleaning up
+12-01 01:12:33.818 30492 30500 D WM-ListenableWorkerImpl: Interrupting work with id (1ba31378-d6e2-498a-8da4-407941d77877)
+12-01 01:12:33.822  1701  1889 W JobScheduler: Job didn't exist in JobStore: c780a0b {androidx.work.systemjobscheduler} #u0a166/88650 #TikTokWorker#com.google.android.apps.search.googleapp.searchwidget.doodle.SearchWidgetDoodleContentDownloadWorker#@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+12-01 01:12:33.822  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: Work [ id=1ba31378-d6e2-498a-8da4-407941d77877, class=com.google.apps.tiktok.contrib.work.TikTokListenableWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,TikTokWorker#com.google.android.apps.search.googleapp.searchwidget.doodle.SearchWidgetDoodleContentDownloadWorker } ] was cancelled
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: sgx
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at sfn.e(PG:5)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at smi.run(PG:92)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at smc.run(PG:3)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at dqkg.run(PG:5)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at gkik.run(PG:46)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at dqjs.run(PG:81)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:33.823 24132 24157 I WM-WorkerWrapper: 	at dqli.run(PG:62)
+12-01 01:12:33.826 30492 30521 I cviz    : Started updating all Glance search widgets
+12-01 01:12:33.827  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.832  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.837  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.841  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.842 30492 30508 D WM-SystemJobScheduler: Scheduling work ID fe15e537-6f62-4343-ad96-06414b4ece07 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 88651
+12-01 01:12:33.844 30492 30508 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:33.844 30492 30521 D WM-RemoteWorkManagerCli: Creating a new session
+12-01 01:12:33.845  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.847 24132 24132 I WM-RemoteWorkManagerSer: Binding to RemoteWorkManager
+12-01 01:12:33.848 30492 30492 D WM-RemoteWMgr.Connectio: Service connected
+12-01 01:12:33.850  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.854  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.858  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.858 24132 24157 D WM-WorkerWrapper: Status for 1ba31378-d6e2-498a-8da4-407941d77877 is null ; not doing any work
+12-01 01:12:33.859 24132 24132 D WM-Processor: sfn 1ba31378-d6e2-498a-8da4-407941d77877 executed; reschedule = false
+12-01 01:12:33.861  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.864 24132 24157 D WM-GreedyScheduler: Cancelling work ID 1ba31378-d6e2-498a-8da4-407941d77877
+12-01 01:12:33.867  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b754cea-46a0-41f4-b374-e348de019df5}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: cf521de6-6d03-42b7-b3fd-11820544c21e}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 315f9d4e-e21f-46a9-8f5f-139b62a3ed5e}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 1f08669b-f963-4d01-b5a6-d3f223a309ad}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 41602831-5b23-43c5-bfed-082b1eae3cbd}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b4ec33e-4504-4836-8def-819f659c9d1c}. Requires device idle.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: ae006cd3-85d4-4b58-93a6-b014bc90981b}. Requires ContentUri triggers.
+12-01 01:12:33.870 24132 24157 D WM-GreedyScheduler: Starting tracking for 1df177be-c6b6-4d59-8448-b8f46fe53e74,5cadb9d0-cb5c-4a47-896f-4e236a034c54,2740386e-8c5d-452a-b05b-cfe526f17f44,93532f6f-80ab-462b-80ab-171fc5c16d88,34ad15ef-3b39-42aa-9079-ab4acb496151,4db7d6b7-7e21-4cc3-a7bb-339d4f9c3330,4a944b00-d687-4f3a-998e-fcc249d60fb6,84f4247c-031a-46ad-9b52-0137a0038a22,9f0e4170-d774-443e-9235-3b7d2eb9d8c0,1fbb06aa-4891-4d3b-8e67-c891d7457153,de0a1a5f-49ca-422d-840a-b8e62dd89842,ced41150-8123-4a7a-a057-b93e474e64b7,cf3be372-3451-486d-81d7-d4b4c16a2b47
+12-01 01:12:33.871  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.874  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.878  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.883  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.886  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.889  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.892  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.896  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.898 24132 24159 W JobInfo : Requested important-while-foreground flag for job88652 is ignored and takes no effect
+12-01 01:12:33.898 24132 24159 D WM-SystemJobScheduler: Scheduling work ID e35def18-d9ce-4003-97f4-5592bde9f905 (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88652
+12-01 01:12:33.901  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b754cea-46a0-41f4-b374-e348de019df5}. Requires device idle.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: cf521de6-6d03-42b7-b3fd-11820544c21e}. Requires device idle.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: 315f9d4e-e21f-46a9-8f5f-139b62a3ed5e}. Requires device idle.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: 1f08669b-f963-4d01-b5a6-d3f223a309ad}. Requires device idle.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: 41602831-5b23-43c5-bfed-082b1eae3cbd}. Requires device idle.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b4ec33e-4504-4836-8def-819f659c9d1c}. Requires device idle.
+12-01 01:12:33.902 24132 24132 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=e35def18-d9ce-4003-97f4-5592bde9f905, generation=0)
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Ignoring {WorkSpec: ae006cd3-85d4-4b58-93a6-b014bc90981b}. Requires ContentUri triggers.
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Starting work for e35def18-d9ce-4003-97f4-5592bde9f905
+12-01 01:12:33.902 24132 24159 D WM-GreedyScheduler: Starting tracking for 1df177be-c6b6-4d59-8448-b8f46fe53e74,5cadb9d0-cb5c-4a47-896f-4e236a034c54,2740386e-8c5d-452a-b05b-cfe526f17f44,93532f6f-80ab-462b-80ab-171fc5c16d88,34ad15ef-3b39-42aa-9079-ab4acb496151,4db7d6b7-7e21-4cc3-a7bb-339d4f9c3330,4a944b00-d687-4f3a-998e-fcc249d60fb6,84f4247c-031a-46ad-9b52-0137a0038a22,9f0e4170-d774-443e-9235-3b7d2eb9d8c0,1fbb06aa-4891-4d3b-8e67-c891d7457153,de0a1a5f-49ca-422d-840a-b8e62dd89842,ced41150-8123-4a7a-a057-b93e474e64b7,cf3be372-3451-486d-81d7-d4b4c16a2b47
+12-01 01:12:33.904 24132 24159 D WM-Processor: sfn: processing WorkGenerationalId(workSpecId=e35def18-d9ce-4003-97f4-5592bde9f905, generation=0)
+12-01 01:12:33.905 24132 24159 D WM-Processor: Work WorkGenerationalId(workSpecId=e35def18-d9ce-4003-97f4-5592bde9f905, generation=0) is already enqueued for processing
+12-01 01:12:33.905  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.907 24132 24132 D WM-WorkerWrapper: Starting work for androidx.work.multiprocess.RemoteListenableDelegatingWorker
+12-01 01:12:33.907 24132 24132 D WM-ListenableWorkerImpl: Binding to com.google.android.googlequicksearchbox, com.google.android.libraries.search.integrations.tiktok.RemoteWorkerService_googleapp
+12-01 01:12:33.908  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.909 24132 24159 D WM-EnqueueRunnable: WorkSpec 489301c2-51f0-432f-b18a-b1a89e3f44ff with unique name "sessionWorkerKeepEnabled" is already in state ENQUEUED. Ignoring enqueue with ExistingWorkPolicy.KEEP for: [a3b17a79-0bb5-4a4e-901a-aa57cd407ead]
+12-01 01:12:33.909 24132 24132 D WM-ListenableWorkerImpl: Service connected
+12-01 01:12:33.910 30492 30521 I cviz    : Finished updating all Glance search widgets
+12-01 01:12:33.911 30492 30500 D WM-ListenableWorkerImpl: Executing work request (e35def18-d9ce-4003-97f4-5592bde9f905, androidx.glance.appwidget.multiprocess.RemoteSessionWorker)
+12-01 01:12:33.911  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.916  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.918  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.919 30492 30515 D AppWidgetLogger: Logging Widget event to Clearcut: WIDGET_UPDATED
+12-01 01:12:33.920 30492 30515 D LoggingAppWdgtPrvdrDlgt: Not adding widget ID 12. ID already exists.
+12-01 01:12:33.920 30492 30515 I cvlz    : onUpdateCompleted
+12-01 01:12:33.921 30492 30515 I cvlp    : #logWidgetLayoutStateUpdatedAfterInitial
+12-01 01:12:33.921  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.929  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.934  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.938  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.942  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.945  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.950  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.954  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.957  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.961  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.966  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.970  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.973  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.978  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.984  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:33.991  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.002  1701  3314 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.002  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.1187 raw data: VIRTUAL-NEUTRAL:24118.6 VIRTUAL-NEUTRAL-SKIN2:23827.1 VIRTUAL-QUIET-NEUTRAL:23167 VIRTUAL-SKIN:24118.6 disp_therm:23239 gnss_tcxo_therm:24691 neutral_therm:23216 quiet_therm:23146 skin_therm1:24715 skin_therm2:25253 
+12-01 01:12:34.003  2362  2675 D ImpulseStateSource: Notify clients: 204039
+12-01 01:12:34.007  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.008  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-01 01:12:34.011  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.015  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.019  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.022  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.026  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.031  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.034  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.037  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.039  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.042  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.045  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.048  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.073  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-01 01:12:34.073  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-01 01:12:34.073  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-01 01:12:34.073  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-01 01:12:34.073  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-01 01:12:34.076  2764  2803 D IwlanDataService: onCapabilitiesChanged: 124 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=21148Kbps LinkDnBandwidth>=44753Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: be:fb:e4:f5:82:ea, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ac, RSSI: -70, Link speed: 117Mbps, Tx Link speed: 117Mbps, Max Supported Tx Link speed: 866Mbps, Calculated Tx : 128Mbps, Rx Link speed: 263Mbps, Max Supported Rx Link speed: 866Mbps, Calculated Rx : 247Mbps, Frequency: 5220MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -70 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-01 01:12:34.076  2764  2803 D IwlanDataService: Network 124 connected using transport WIFI
+12-01 01:12:34.077  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 124
+12-01 01:12:34.083 24132 24182 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-01 01:12:34.086  1023  1085 D CHRE    : @ 2042039.107: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x4a msgType 112 payload size 14
+12-01 01:12:34.086  1023  1085 I CHRE    : @ 2042039.107: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-01 01:12:34.086  1023  1085 I CHRE    : @ 2042039.107: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-01 01:12:34.089 20303 20684 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-01 01:12:34.089 20303 20684 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-01 01:12:34.089 24132 24132 W JobService: onNetworkChanged() not implemented in androidx.work.impl.background.systemjob.SystemJobService. Must override in a subclass.
+12-01 01:12:34.089 20303 20303 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-01 01:12:34.089 20303 20303 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-01 01:12:34.090 20303  4204 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-01 01:12:34.090  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 3]
+12-01 01:12:34.091 20303  5159 I NearbyMediums: Wifi changed new SSID: "SutliffIOT"
+12-01 01:12:34.091 20303  5159 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-01 01:12:34.090 20303  4204 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-01 01:12:34.093 20303  4204 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-01 01:12:34.093 20303  4204 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-01 01:12:34.096 20303 20303 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-01 01:12:34.096 20303 20303 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-01 01:12:34.096 20303 20303 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-01 01:12:34.096 20303 20303 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-01 01:12:34.096 20303 20303 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-01 01:12:34.096 20303 20303 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-01 01:12:34.097 20303 20303 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-01 01:12:34.097 20303 20303 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-01 01:12:34.097 20303 20303 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-01 01:12:34.097 20303 20303 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-01 01:12:34.097 20303 20303 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-01 01:12:34.097 20303 20303 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-01 01:12:34.117  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.120  1701  2137 D AppWidgetServiceImpl: Trying to notify widget update for package com.google.android.googlequicksearchbox with widget id: 12
+12-01 01:12:34.123 26846 26846 I OseWidgetView: updateAppWidget view=android.widget.RemoteViews@e019de6
+12-01 01:12:34.128 30492 30525 I cviz    : (REDACTED) Finished building widget UI model for widget ID: %d
+12-01 01:12:34.237 30492 30508 E fzab    : (REDACTED) Future Monitor failed
+12-01 01:12:34.237 30492 30508 E fzab    : java.lang.IllegalStateException: Room cannot verify the data integrity. Looks like you've changed schema but forgot to update the version number. You can simply fix this by increasing the version number. Expected identity hash: 9c4eda4e81021ecdb487965477e19017, found: ebf2b5d7d34e9c66dab22c6d16796d4a
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rjx.onOpen(PG:118)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:446)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java:334)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rjx.b(PG:85)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rjy.b(PG:5)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at gamu.b(PG:9)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at reg.a(PG:46)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at reg.b(PG:1)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rep.b(PG:11)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rdr.invoke(PG:96)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at hgyb.a(PG:21)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rca.w(PG:45)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rez.invokeSuspend(PG:84)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at hhby.resumeWith(PG:11)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at hhmb.run(PG:115)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at rcp.run(PG:5)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at dqkg.run(PG:5)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at gkik.run(PG:46)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at dqjs.run(PG:81)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:34.237 30492 30508 E fzab    : 	at dqli.run(PG:62)
+12-01 01:12:34.317 30492 30542 I cviz    : (REDACTED) Started rendering Glance widget %d with width: %d (options width: %d, local size width: %s), theme: %s, and shortcut: %s
+12-01 01:12:34.320 30492 30542 I cviz    : (REDACTED) Finished rendering Glance widget %d.
+12-01 01:12:34.320 30492 30542 I cviz    : (REDACTED) Started rendering Glance widget %d with width: %d (options width: %d, local size width: %s), theme: %s, and shortcut: %s
+12-01 01:12:34.321 30492 30542 I cviz    : (REDACTED) Finished rendering Glance widget %d.
+12-01 01:12:34.326  1701  1889 W ApplicationInfo: Large ApplicationInfo parcel: size=22016 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-01 01:12:34.348 20303 20303 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-01 01:12:34.350  1701  2137 D AppWidgetServiceImpl: Trying to notify widget update for package com.google.android.googlequicksearchbox with widget id: 12
+12-01 01:12:34.352 26846 26846 W RemoteViews: Could not find a RemoteViews fitting the current size: 203.42857x62.857143
+12-01 01:12:34.354 26846 26846 I OseWidgetView: updateAppWidget view=android.widget.RemoteViews@2b8d258
+12-01 01:12:34.584 20303  5159 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-01 01:12:34.757 30492 30517 E fzab    : (REDACTED) Future Monitor failed
+12-01 01:12:34.757 30492 30517 E fzab    : java.lang.IllegalStateException: Room cannot verify the data integrity. Looks like you've changed schema but forgot to update the version number. You can simply fix this by increasing the version number. Expected identity hash: 9c4eda4e81021ecdb487965477e19017, found: ebf2b5d7d34e9c66dab22c6d16796d4a
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rjx.onOpen(PG:118)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:446)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java:334)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rjx.b(PG:85)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rjy.b(PG:5)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at gamu.b(PG:9)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at reg.a(PG:46)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at reg.b(PG:1)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rep.b(PG:11)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rdr.invoke(PG:96)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at hgyb.a(PG:21)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rca.w(PG:45)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rez.invokeSuspend(PG:84)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at hhby.resumeWith(PG:11)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at hhmb.run(PG:115)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at rcp.run(PG:5)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at dqkg.run(PG:5)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at gkik.run(PG:46)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at dqjs.run(PG:81)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:34.757 30492 30517 E fzab    : 	at dqli.run(PG:62)
+12-01 01:12:35.277 30492 30517 E fzab    : (REDACTED) Future Monitor failed
+12-01 01:12:35.277 30492 30517 E fzab    : java.lang.IllegalStateException: Room cannot verify the data integrity. Looks like you've changed schema but forgot to update the version number. You can simply fix this by increasing the version number. Expected identity hash: 9c4eda4e81021ecdb487965477e19017, found: ebf2b5d7d34e9c66dab22c6d16796d4a
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rjx.onOpen(PG:118)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:446)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java:334)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rjx.b(PG:85)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rjy.b(PG:5)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at gamu.b(PG:9)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at reg.a(PG:46)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at reg.b(PG:1)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rep.b(PG:11)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rdr.invoke(PG:96)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at hgyb.a(PG:21)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rca.w(PG:45)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rez.invokeSuspend(PG:84)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at hhby.resumeWith(PG:11)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at hhmb.run(PG:115)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at rcp.run(PG:5)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at dqkg.run(PG:5)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at gkik.run(PG:46)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at dqjs.run(PG:81)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:35.277 30492 30517 E fzab    : 	at dqli.run(PG:62)
+12-01 01:12:35.288 30492 30525 I gaoq    : Scheduling next wakeup
+12-01 01:12:35.290 30492 30525 I gapn    : Scheduling next periodic WorkManager workers
+12-01 01:12:35.307 30492 30517 D WM-SystemJobScheduler: Cancelling work ID 06b5faf5-992f-4ee8-9604-873d38d959f6, Job ID 88647
+12-01 01:12:35.315 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.329 30492 30517 D WM-SystemJobScheduler: Scheduling work ID 06b5faf5-992f-4ee8-9604-873d38d959f6 (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88653
+12-01 01:12:35.333 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.339 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.350 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.356 30492 30517 D WM-SystemJobScheduler: Cancelling work ID cf3be372-3451-486d-81d7-d4b4c16a2b47, Job ID 88644
+12-01 01:12:35.359 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.370 30492 30517 D WM-SystemJobScheduler: Scheduling work ID cf3be372-3451-486d-81d7-d4b4c16a2b47 (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88654
+12-01 01:12:35.374 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.380 30492 30517 D WM-SystemJobScheduler: Cancelling work ID 29031417-0a5d-4aa0-a38c-4de67cbbc1fd, Job ID 88643
+12-01 01:12:35.383 24132 24132 D WM-SystemJobService: onStopJob for WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923)
+12-01 01:12:35.384 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.384 24132 24159 D WM-Processor: WorkerWrapper interrupted for 29031417-0a5d-4aa0-a38c-4de67cbbc1fd (androidx.work.multiprocess.RemoteListenableDelegatingWorker), reason: 1
+12-01 01:12:35.384 24132 24159 D WM-StopWorkRunnable: StopWorkRunnable for 29031417-0a5d-4aa0-a38c-4de67cbbc1fd; Processor.stopWork = true, reason: 1
+12-01 01:12:35.385 30492 30566 D WM-ListenableWorkerImpl: Interrupting work with id (29031417-0a5d-4aa0-a38c-4de67cbbc1fd)
+12-01 01:12:35.385 24132 24157 D RemoteListenableDelegatingWorker: Cleaning up
+12-01 01:12:35.388  1701  2994 W JobScheduler: Job didn't exist in JobStore: a1ee061 {androidx.work.systemjobscheduler} #u0a166/88643 #TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker#@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: Work [ id=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, class=androidx.work.multiprocess.RemoteListenableDelegatingWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker_proc<googleapp>,sync_constraint:connected,TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker } ] was cancelled
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: sgx
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at sfn.e(PG:5)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at smi.run(PG:92)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at smc.run(PG:3)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at dqkg.run(PG:5)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at gkik.run(PG:46)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at dqjs.run(PG:81)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:35.390 24132 24157 I WM-WorkerWrapper: 	at dqli.run(PG:62)
+12-01 01:12:35.395 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.400 24132 24157 D WM-WorkerWrapper: Status for 29031417-0a5d-4aa0-a38c-4de67cbbc1fd is RUNNING; not doing any work and rescheduling for later execution
+12-01 01:12:35.401 24132 24132 D WM-Processor: sfn 29031417-0a5d-4aa0-a38c-4de67cbbc1fd executed; reschedule = true
+12-01 01:12:35.401 30492 30517 D WM-SystemJobScheduler: Cancelling work ID cf3be372-3451-486d-81d7-d4b4c16a2b47, Job ID 88654
+12-01 01:12:35.401 24132 24132 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=29031417-0a5d-4aa0-a38c-4de67cbbc1fd, generation=3923)
+12-01 01:12:35.408 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.409 24132 24157 D WM-GreedyScheduler: Cancelling work ID 29031417-0a5d-4aa0-a38c-4de67cbbc1fd
+12-01 01:12:35.417 30492 30517 D WM-SystemJobScheduler: Scheduling work ID cf3be372-3451-486d-81d7-d4b4c16a2b47 (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88655
+12-01 01:12:35.422 30492 30517 D WM-SystemJobScheduler: Scheduling work ID 29031417-0a5d-4aa0-a38c-4de67cbbc1fd (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88656
+12-01 01:12:35.425 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.429 30492 30517 D WM-SystemJobScheduler: Cancelling work ID 1ffc015e-b4e6-4065-8c67-1e1d3992dc0b, Job ID 88645
+12-01 01:12:35.437 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b754cea-46a0-41f4-b374-e348de019df5}. Requires device idle.
+12-01 01:12:35.437 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: cf521de6-6d03-42b7-b3fd-11820544c21e}. Requires device idle.
+12-01 01:12:35.437 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 315f9d4e-e21f-46a9-8f5f-139b62a3ed5e}. Requires device idle.
+12-01 01:12:35.437 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 1f08669b-f963-4d01-b5a6-d3f223a309ad}. Requires device idle.
+12-01 01:12:35.438 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 41602831-5b23-43c5-bfed-082b1eae3cbd}. Requires device idle.
+12-01 01:12:35.438 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: 4b4ec33e-4504-4836-8def-819f659c9d1c}. Requires device idle.
+12-01 01:12:35.438 24132 24157 D WM-GreedyScheduler: Ignoring {WorkSpec: ae006cd3-85d4-4b58-93a6-b014bc90981b}. Requires ContentUri triggers.
+12-01 01:12:35.438 24132 24157 D WM-GreedyScheduler: Starting tracking for 1df177be-c6b6-4d59-8448-b8f46fe53e74,5cadb9d0-cb5c-4a47-896f-4e236a034c54,4a944b00-d687-4f3a-998e-fcc249d60fb6,2740386e-8c5d-452a-b05b-cfe526f17f44,84f4247c-031a-46ad-9b52-0137a0038a22,9f0e4170-d774-443e-9235-3b7d2eb9d8c0,1fbb06aa-4891-4d3b-8e67-c891d7457153,de0a1a5f-49ca-422d-840a-b8e62dd89842,93532f6f-80ab-462b-80ab-171fc5c16d88,34ad15ef-3b39-42aa-9079-ab4acb496151,ced41150-8123-4a7a-a057-b93e474e64b7,4db7d6b7-7e21-4cc3-a7bb-339d4f9c3330
+12-01 01:12:35.440 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.462 30492 30517 D WM-SystemJobScheduler: Scheduling work ID 1ffc015e-b4e6-4065-8c67-1e1d3992dc0b (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88657
+12-01 01:12:35.469 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.475 30492 30517 D WM-SystemJobScheduler: Cancelling work ID 84f4247c-031a-46ad-9b52-0137a0038a22, Job ID 88646
+12-01 01:12:35.477 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in non-main process
+12-01 01:12:35.488 30492 30517 D WM-SystemJobScheduler: Scheduling work ID 84f4247c-031a-46ad-9b52-0137a0038a22 (androidx.work.multiprocess.RemoteListenableDelegatingWorker), Job ID 88658
+12-01 01:12:35.494 30492 30517 I WM-GreedyScheduler: Ignoring schedule request in a secondary process
+12-01 01:12:35.497 30492 30525 I gapn    : Successfully scheduled next periodic workers
+12-01 01:12:35.502 30492 30514 I gaoq    : #sync() complete
+12-01 01:12:35.635  1014  2766 I bthal.activity: bt_power: LeAdvStat: 01:12:34:634 - 01:12:35:635, duration: 1001, le_adv_count: 1, total_le_adv_count: 602478, total_event_count: 0
+12-01 01:12:36.026 30492 30517 E fzab    : (REDACTED) Future Monitor failed
+12-01 01:12:36.026 30492 30517 E fzab    : java.lang.IllegalStateException: Room cannot verify the data integrity. Looks like you've changed schema but forgot to update the version number. You can simply fix this by increasing the version number. Expected identity hash: 9c4eda4e81021ecdb487965477e19017, found: ebf2b5d7d34e9c66dab22c6d16796d4a
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rjx.onOpen(PG:118)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:446)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java:334)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rjx.b(PG:85)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rjy.b(PG:5)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at gamu.b(PG:9)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at reg.a(PG:46)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at reg.b(PG:1)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rep.b(PG:11)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rdr.invoke(PG:96)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at hgyb.a(PG:21)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rca.w(PG:45)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rez.invokeSuspend(PG:84)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at hhby.resumeWith(PG:11)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at hhmb.run(PG:115)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at rcp.run(PG:5)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at dqkg.run(PG:5)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at gkik.run(PG:46)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at dqjs.run(PG:81)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at java.lang.Thread.run(Thread.java:1571)
+12-01 01:12:36.026 30492 30517 E fzab    : 	at dqli.run(PG:62)
+12-01 01:12:36.539  2298 16090 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 47 up
+12-01 01:12:36.746 21956 21972 D PocketNet: streamChat: [DONE] after 129 lines (64 data)
+12-01 01:12:36.746 21956 21972 D PocketNet: streamChat: loop done, lines=129 data=64
+12-01 01:12:37.059  1014  2766 I bthal.activity: bt_power: LeAdvStat: 01:12:36:058 - 01:12:37:059, duration: 1000, le_adv_count: 1, total_le_adv_count: 602479, total_event_count: 1
+12-01 01:12:37.079  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-01 01:12:37.197  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-01 01:12:37.198  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-01 01:12:37.198  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-01 01:12:38.556  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 01:12:38.560  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 01:12:38.560  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 7ms
+12-01 01:12:38.563  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 01:12:38.566  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 01:12:38.566  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={20113} in 6ms
+12-01 01:12:38.572  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1796039003389
+12-01 01:12:39.034  2362  2554 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-01 01:12:39.034  2362  2554 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-01 01:12:39.329 20303  5159 I NearbyMediums: Found Fast Ble Advertisements :
+12-01 01:12:39.329 20303  5159 I NearbyMediums: BleAdvertisement { version=2, socketVersion=2, isFast=true, serviceIdHash=null, data=[ 0x23 0x5a 0x54 0x51 0x58 0x11 0x32 0x89 0xf7 0xa4 0x1d 0xc9 0x09 0x80 0x6e 0x21 0x64 0xfc 0xb7 0xb0 0x27 0x88 0xf5 ], deviceToken=[ 0x15 0x0e ], rxAdvertisement=[ 0xa0 0x17 0x83 0x21 0x94 0xe9 0xf8 0x00 0x69 0x4f 0x3d 0xc9 0xc3 0x1d 0x51 0xef 0x75 0x3e 0x64 0x78 0xdd 0x0f 0xa8 0xe7 0x53 0x44 0x9a 0x93 0x6e 0xf0 0x82 0xf8 0xdf 0x39 0x84 0x15 0x05 0x3f 0x00 0x00 0x84 0x15 0x06 0x21 0x00 0x00 0x84 0x15 0x04 0x7f 0xff 0x1f 0x84 0x15 0x07 0x21 0xff 0x1f 0x83 0x15 0x01 0x09 0x9e ] } : 2 times.
+12-01 01:12:39.329 20303  5159 I NearbyMediums: Total 2 fast advertisements from 1 unique advertisers.
+12-01 01:12:39.333 20303  5159 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-01 01:12:39.864  2882  3214 I ProtoxDbBufferWrapper: ProtoxDbBufferWrapper.flushToStorage():166 Flushed 9 data item(s) to storage.
+12-01 01:12:40.029   553  5147 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-01 01:12:40.206  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-01 01:12:40.326  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-01 01:12:40.327  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-01 01:12:40.327  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-01 01:12:43.208  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-01 01:12:43.237  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-01 01:12:43.334  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-01 01:12:43.445  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-01 01:12:43.446  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-01 01:12:43.446  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-01 01:12:43.493 30492 30525 E gaws    : (REDACTED) Trace %s timed out after %d ms. Complete trace: %s
+12-01 01:12:43.493 30492 30525 E gaws    : gaya: 
+12-01 01:12:43.493 30492 30525 E gaws    : 	at tk_trace.FirebaseMessagingServiceImpl(Started After:0)
+12-01 01:12:43.493 30492 30524 E gaws    : (REDACTED) Trace %s timed out after %d ms. Complete trace: %s
+12-01 01:12:43.493 30492 30524 E gaws    : gaya: 
+12-01 01:12:43.493 30492 30524 E gaws    : 	at tk_trace.ChimeNotificationCustomizer#customizeSummaryNotification(Started After:0)
+12-01 01:12:43.493 30492 30524 E gaws    : 	at tk_trace.GnpBroadcastReceiver(Started After:0)
+12-01 01:12:43.495 30492 30538 E gaws    : (REDACTED) Trace %s timed out after %d ms. Complete trace: %s
+12-01 01:12:43.495 30492 30538 E gaws    : gaya: 
+12-01 01:12:43.495 30492 30538 E gaws    : 	at tk_trace.Http Request(Started After:0)
+12-01 01:12:43.495 30492 30538 E gaws    : 	at tk_trace.GnpWorker(Started After:0)
+12-01 01:12:43.596  1701  2012 D ActivityManager: freezing 6495 com.google.android.apps.weather
+12-01 01:12:43.611  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-01 01:12:43.616  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-01 01:12:43.617  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 11ms
+12-01 01:12:44.013  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.3097 raw data: VIRTUAL-NEUTRAL:24309.7 VIRTUAL-NEUTRAL-SKIN2:23984.4 VIRTUAL-QUIET-NEUTRAL:23178.4 VIRTUAL-SKIN:24309.7 disp_therm:23239 gnss_tcxo_therm:24949 neutral_therm:23310 quiet_therm:23122 skin_therm1:25019 skin_therm2:25558 
+12-01 01:12:44.020  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.3097 raw data: VIRTUAL-SKIN:24309.7 
+12-01 01:12:44.021  2362  2491 I TemperatureStateSource: temperature was set
+12-01 01:12:44.022  2362  2491 D ImpulseStateSource: Notify clients: 204040
+12-01 01:12:44.023  2362  3768 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-01 01:12:44.057  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-01 01:12:45.683  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-t' '1200''

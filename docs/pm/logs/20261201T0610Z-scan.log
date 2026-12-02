@@ -1,0 +1,21 @@
+=== CRYPTO REGRESSION + PERMISSION/DIALOG SCAN ===
+timestamp: 20261201T0610Z
+patterns crypto: caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal
+patterns perm: EnhancedConfirmationDialog|GrantPermissionsActivity
+
+--- 20261201T0610Z-identity.log ---
+crypto matches: 0
+perm matches: 0
+--- 20261201T0610Z-launch.log ---
+crypto matches: 0
+perm matches: 0
+--- 20261201T0610Z-hello.log ---
+crypto matches: 0
+perm matches: 0
+--- 20261201T0610Z-websearch.log ---
+crypto matches: 0
+perm matches: 0
+
+TOTAL crypto matches (excl scan log): 0
+TOTAL perm matches (excl scan log): 0
+VERDICT: PASS (0 matches each)

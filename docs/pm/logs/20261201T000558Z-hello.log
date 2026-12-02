@@ -1,0 +1,11 @@
+=== HELLO STREAM ===
+timestamp_utc=20261201T000558Z
+--- filtered PocketNet/streamChat ---
+11-30 19:07:10.763 21956 21972 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+11-30 19:07:11.870 21956 21972 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+11-30 19:07:11.871 21956 21972 D PocketNet: streamChat: first data (219 bytes): {"id":"chatcmpl-70694958-3d25-4f05-860a-e32741512fd9","object":"chat.completion.chunk","created":1796083629,"model":"ocg:beam-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant"}}],"usage":null}
+11-30 19:07:12.156 21956 21972 D PocketNet: streamChat: [DONE] after 19 lines (9 data)
+11-30 19:07:12.156 21956 21972 D PocketNet: streamChat: loop done, lines=19 data=9
+--- negative scan ---
+gateway error matches: 0
+tool_call_id=None matches: 0
