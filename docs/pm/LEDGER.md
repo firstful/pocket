@@ -1494,3 +1494,30 @@ Timestamp: 20261202T062118Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-02T12:12Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; inline spot-check PASS
+Timestamp: 20261202T121214Z
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702/1698 green; 1697 older failure superseded; 1684 in_progress (stale, old SHA f4b1161d). HEAD=`128a0c7` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified: `apps.ffilt.us/apps.json` HTTP 200 with correct no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`) on `/apps.json` and `/version/com.sutliff.pocket.json`. Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK download sha256 == catalog (APK_VERIFY=PASS). `telemetry.ffilt.us` 405 (up, ingest-only).
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store). Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 214 open (todo_summary). Keyword scan (pocket/web_search/web_render/web_fetch/otel/telemetry/sms/keystore/config-import/remote-agent/sutliff-apps) → 6 hits, 0 Pocket-app actionable (#54 Jellyfin APK, #107 dash, #180 outage hardening, #264 HA companion fork, #355 os-keystore, #380 lifecycle tags).
+
+### QA Outcomes (inline spot-check by Rook; delegated background QA subagent deleg_e8e701c9 also dispatched this run — its result may arrive separately; this entry records inline-verified evidence)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 versionName=1.0.117-72e33fd. Evidence: `docs/pm/logs/20261202T121214Z-identity.log`.
+- Launch/no-crash PASS: `topResumedActivity=ActivityRecord{... com.sutliff.pocket/.MainActivity ...}`; crashscan 0 matches for `FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|ANR in com.sutliff.pocket|has crashed`. Evidence: `docs/pm/logs/20261202T121214Z-launch.log`, `docs/pm/logs/20261202T121214Z-launch-full.logcat`, `docs/pm/logs/20261202T121214Z-crashscan.log` (0 B), `docs/pm/screenshots/20261202T121214Z-launch.png` (133,905 B, 2400x1080 RGBA).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261202T121214Z-permission.log` (0 B).
+- Hello stream / web_search / settings / OTEL E2E: not re-exercised inline this run (last full PASS 2026-12-02T06:21Z with evidence). No regression signals observed.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Ledger updated.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source. Recurring pattern: delegated QA subagent stalls after web_search; inline completion is the reliable fallback.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
