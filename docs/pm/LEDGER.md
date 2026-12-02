@@ -1521,3 +1521,37 @@ Timestamp: 20261202T121214Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-02T18:13Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — infra/store clean; delegated QA partial (hello PASS, web_search inconclusive)
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702/1698 green; 1697 older failure superseded; 1684 in_progress (stale, old SHA f4b1161d). HEAD=`06ae8a4` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified this run: `apps.ffilt.us/apps.json` HTTP 200 with correct no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`). Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK download sha256 == catalog (APK_VERIFY=PASS, bytes 13521036).
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store). Ground truth = live adb.
+- Homelab MCP todo board: 214 open (todo_summary). Keyword scan (pocket/web_search/web_render/web_fetch/otel/telemetry/sms/keystore/config-import/remote-agent/sutliff-apps) → 6 hits, 0 Pocket-app actionable (#54 Jellyfin APK, #107 dash, #180 outage hardening, #264 HA companion fork, #355 os-keystore, #380 lifecycle tags).
+
+### QA Outcomes (delegated subagent deleg_a20ea208, ts 20261202T181148Z; partial — subagent evidence captured through web_search send but web_search result/settings/perm-crypto not fully evidenced before this report; all listed artifacts verified inline by Rook)
+- Identity PASS: Pixel 6a / 27271JEGR25574, serial `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`, versionCode=117 versionName=1.0.117-72e33fd. Evidence: `docs/pm/logs/20261202T181148Z-identity.log` (225 B).
+- Launch/no-crash PASS: `mCurrentFocus=Window{dc1826d u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}`, `mFocusedApp=...MainActivity t29335`; 0 matches for `FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|has crashed` in launch log. Evidence: `docs/pm/logs/20261202T181148Z-launch.log` (3396 B), `docs/pm/logs/20261202T181148Z-launch.log.focus` (169 B), `docs/pm/screenshots/20261202T181148Z-launch.png` (133,670 B, 2400x1080 RGBA).
+- Hello stream PASS: `PocketNet: streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 19 lines (9 data)`, `loop done, lines=19 data=9`, no gateway error. Evidence: `docs/pm/logs/20261202T181148Z-hello.log` (124,509 B), `docs/pm/screenshots/20261202T181148Z-hello.png` (98,611 B, 2400x1080 RGBA).
+- Web search INCONCLUSIVE (not claimed PASS): prompt sent ("use web_search to find latest Pixel 6a news. Return titles and URLs.") but captured websearch log has no `WebSearchTool`/`result_count` markers and UI dump shows "Ready" with no assistant response rendered at capture time; device logcat also shows no recent `WebSearchTool` lines at report time. Capture-timing/stall issue (recurring pattern). Evidence: `docs/pm/logs/20261202T181148Z-websearch.log` (14,143 B), `docs/pm/logs/20261202T181148Z-websearch-ui.xml` (21,499 B), `docs/pm/screenshots/20261202T181148Z-websearch.png` (98,852 B, 2400x1080 RGBA); retry attempt also inconclusive (prompt typed but not sent, no WebSearchTool markers): `docs/pm/logs/20261202T181148Z-websearch-retry.log`, `docs/pm/logs/20261202T181148Z-websearch-retry-ui.xml`, `docs/pm/screenshots/20261202T181148Z-websearch-retry.png`. Last clean web_search PASS: 2026-12-02T06:21Z (`result_count=8`, `docs/pm/logs/20261202T062118Z-websearch.log`).
+- Settings/remote-agent UI: NOT CAPTURED this run (subagent stall before settings). Last PASS 2026-12-02T06:21Z.
+- Permission/crypto regression scan: NOT CAPTURED this run. Last PASS 2026-12-02T06:21Z (0 matches).
+
+### Bookkeeping
+- Reconciled untracked 121114Z partial artifacts (hello PASS `[DONE] after 11 lines (5 data), loop done, lines=11 data=5`, launch focus Pocket, no crash) — committed for traceability. Evidence: `docs/pm/logs/20261202T121114Z-{hello,launch,permission}.log`, `docs/pm/screenshots/20261202T121114Z-{hello,launch}.png`.
+- Reconciled 062118Z straggler artifacts (settings-2/settings-attempt1 screenshots, full-run.log, modified permission/settings logs+settings.png) — committed for traceability.
+
+### Shipped
+- No Pocket code changes this run. Infra/store verified clean; QA partially verified (identity/launch/hello PASS, web_search inconclusive due to capture timing). Ledger updated.
+
+### Open / Next (carried, none newly actionable this run)
+- Web search needs a clean re-capture next run (this run's delegated subagent stalled after send; recurring pattern). Last clean PASS 2026-12-02T06:21Z.
+- Settings/permission/crypto re-capture next run (not captured this run). Last PASS 2026-12-02T06:21Z.
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source. Recurring pattern: delegated QA subagent stalls; inline completion is the reliable fallback.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.

@@ -1,0 +1,23 @@
+--------- beginning of main
+12-02 13:12:08.107  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am start -n com.sutliff.pocket/.MainActivity'
+--------- beginning of system
+12-02 13:12:08.198  1701  3252 W ActivityTaskManager: callingPackage for (uid=2000, pid=8382) has no WPC
+12-02 13:12:08.207  1701  3252 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@942e2680 does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-02 13:12:08.211  1701  3252 V WindowManager: Aborting Transition: 746
+12-02 13:12:08.211  6263 26843 D KeyguardService: setOccluded(false)
+12-02 13:12:08.211  6263 26843 D WindowManagerOcclusion: #onKeyguardServiceSetOccluded(false)
+12-02 13:12:08.211  1701  3252 V ActivityTaskManager: TaskLaunchParamsModifier: phase=2 task=Task{79335e1 #29335 type=standard A=10494:com.sutliff.pocket} activity=ActivityRecord{200698391 u0 com.sutliff.pocket/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@96050829 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@96050829 default-portrait freeform-size-mismatch=Rect(946, 145 - 1328, 1009)
+12-02 13:12:08.211  1701  3252 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.sutliff.pocket/.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (com.android.shell) (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-02 13:12:08.213  6263  6278 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{com.sutliff.pocket/com.sutliff.pocket.MainActivity}, wasVisible=true, displayId=0, pipDisplayLayoutState#displayId=0
+12-02 13:12:10.348  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:12:10.440  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:12:10.441  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:12:10.441  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:12:11.396  1300  1300 I adbd    : adbd service requested 'exec:screencap '-p''
+12-02 13:12:11.860  8391  8391 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-02 13:12:11.861  8391  8391 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 13:12:11.861  8391  8391 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 13:12:11.940  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1796154248856
+12-02 13:12:12.198  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:dumpsys window'
+12-02 13:12:12.241  1701  3252 I ImeTracker: system_server:c88e98d4: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+12-02 13:12:12.320  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''
