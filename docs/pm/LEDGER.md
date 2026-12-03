@@ -1614,3 +1614,33 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-03T12:04Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; reconciled stranded 06:08Z delegated QA (all PASS)
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc` completed/success (push, run_number 121); 1710/1702/1698 green; 1697 older failure superseded. HEAD=`cc9b839` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified: `apps.ffilt.us/apps.json` HTTP 200 with correct no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`). Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK sha256 == catalog (APK_VERIFY=PASS). `telemetry.ffilt.us` 405 (up, ingest-only). Flannel outage stays resolved (peer CIDR routes present, all 3 homelab nodes Ready).
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store tip). Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/web_fetch/otel/telemetry/sms/keystore/config-import/remote-agent → only tangential #54 Jellyfin APK, #107 dash, #180 outage hardening, #264 HA companion fork, #355 os-keystore, #380 lifecycle tags).
+
+### QA Outcomes (reconciled stranded delegated QA from 2026-12-03T06:08Z run `deleg_701301c3`; evidence paths + byte contents verified inline by Rook this run)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 / versionName `1.0.117-72e33fd` (matches store tip). Evidence: `docs/pm/logs/20261203T060814Z-identity.log` (99 B).
+- Launch/no-crash PASS: `topResumedActivity=ActivityRecord{... com.sutliff.pocket/.MainActivity}`; `mCurrentFocus=Window{... com.sutliff.pocket/com.sutliff.pocket.MainActivity}`; crash scan 0 matches for `FATAL EXCEPTION|has crashed|ANR in com.sutliff.pocket`. Evidence: `docs/pm/logs/20261203T060814Z-launch.log` (338 B), `docs/pm/screenshots/20261203T060814Z-launch.png` (237,405 B, valid PNG).
+- Hello stream PASS: `PocketNet: streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 13 lines (6 data)`, `loop done, lines=13 data=6`, no gateway error. Evidence: `docs/pm/logs/20261203T060814Z-hello.log` (708 B), `docs/pm/screenshots/20261203T060814Z-hello.png` (219,775 B, valid PNG).
+- Web search PASS: `WebSearchTool: start query_len=20 max_results=8`, `response code=200 html_len=29742 duration_ms=980`, `parsed titles=10 snippets=10`, `done result_count=8 duration_ms=980`. Real titled/URL results (Google Pixel 6a buyer's guide, etc.), no timeout/No-results/NetworkOnMainThread. Evidence: `docs/pm/logs/20261203T060814Z-websearch.log` (1,013 B), `docs/pm/screenshots/20261203T060814Z-websearch.png` (218,984 B, valid PNG).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261203T060814Z-crypto.log` (0 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261203T060814Z-permission.log` (0 B).
+- Settings/UI: carried from 2026-12-03T00:02Z full PASS (Settings screen rendered with Inference Server/Base URL/API Key/Model/Generation/Stream responses/Appearance). No code changes since (HEAD docs-only). No regression suspected.
+- OTEL not re-exercised this run; service up (telemetry 405); prior 2026-11-16 proof stands.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Stranded 06:08Z evidence (identity/launch/hello/websearch/crypto/permission logs + 3 screenshots) + this ledger entry committed with this update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
