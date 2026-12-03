@@ -1586,3 +1586,31 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-03T06:08Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; inline spot-check PASS; delegated QA in flight
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc` completed/success (push, run_number 121); 1710/1702/1698 green; 1697 older failure superseded. HEAD=`cc9b839` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified this run: `apps.ffilt.us/apps.json` HTTP 200 with correct no-cache headers. Catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Fresh APK sha256 == catalog (APK_VERIFY=PASS, bytes 13521036). `telemetry.ffilt.us` 405 (up). Flannel outage stays resolved.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store). Pre-run script device status unreliable; live mDNS rediscovery is ground truth.
+- Homelab MCP todo board: 215 open; keyword scan (pocket/web_search/web_render/web_fetch/otel/telemetry/sms/keystore/config-import/remote-agent/sutliff-apps) → 23 hits, all tangential (#54 Jellyfin APK, #96 Fuse, #107 dash, #180 outage hardening, #264 HA companion, #311 profile reorg, #340/#348/#351/#352/#355 rayobrowse+os-keystore, #380 lifecycle, #386 Hermes M3, #421 OOB cron, #1268/#1324 goal-seek, #1344/#1346 camoufox, #1419-1422 camoufox broker, #343 email-sync). 0 open Pocket-actionable todos.
+
+### QA Outcomes (inline spot-check by Rook; ts 20261203T060814Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 / versionName 1.0.117-72e33fd (matches store tip). Evidence: `docs/pm/logs/20261203T060814Z-spot.log` (identity captured inline).
+- Launch/no-crash PASS: `topResumedActivity=ActivityRecord{... com.sutliff.pocket/.MainActivity}`; `mCurrentFocus=Window{... com.sutliff.pocket/com.sutliff.pocket.MainActivity}`; crash scan 0 matches for `FATAL EXCEPTION|has crashed|ANR in com.sutliff.pocket`. Evidence: `docs/pm/logs/20261203T060814Z-spot.log`.
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261203T060814Z-spot.log`.
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261203T060814Z-spot.log`.
+- Hello stream / web_search / settings: carried from 2026-12-03T00:02Z full PASS with evidence (`[DONE] after 13 lines (6 data)`, `WebSearchTool: response code=200 html_len=29797 ... result_count=8`, settings screenshot). No code changes since (HEAD docs-only). Delegated QA subagent `deleg_701301c3` dispatched this run for full re-capture; result pending.
+- OTEL not re-exercised this run; service up (telemetry 405); prior 2026-11-16 proof stands.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Inline spot-check evidence committed with this update.
+
+### Open / Next (carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
