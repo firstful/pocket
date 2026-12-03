@@ -1,0 +1,740 @@
+--------- beginning of main
+12-02 13:16:15.000  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input tap 1056 446'
+12-02 13:16:15.051  2882  8892 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager.closeStream():110 Closing stream. [SDG]
+12-02 13:16:15.051  2882  8892 I Interaction: Interaction$KeyboardEventStreamObserver.onCompleted():143 Interaction#320 completed by the client [SD]
+12-02 13:16:15.052 19045 19056 I geci    : (REDACTED) HDM. appOpsListener %s %s
+12-02 13:16:15.052 19045 19056 I geci    : (REDACTED) HDM. Ignoring irrelevant audio permission changes for package %s
+12-02 13:16:15.052  2882  8890 I Interaction: Interaction.shutdownAndForget():91 Shutting down Interaction#320 [SD]
+12-02 13:16:15.053  2882  8890 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager$AssistantEventObserver.onCompleted():240 Assistant event stream completed. [SDG]
+12-02 13:16:15.053  2882  8890 I InteractionManager: InteractionManager.forgetInteraction$<anonymous>():50 Forgetting Interaction#320 [SD]
+--------- beginning of system
+12-02 13:16:15.058  1701  2013 D HintManagerService: Starts cleaning for 10192
+12-02 13:16:15.119 20198  8907 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-02 13:16:15.146  1701  2913 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10164, SourcePkg: null, TargetUid: 10164, TargetPkg: com.google.android.gms
+12-02 13:16:15.573  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input keycombination 113 29'
+12-02 13:16:15.634  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.showKeyboard():2170 requestShowSelf() showForced=false
+12-02 13:16:15.638  2882  2882 I ImeTracker: com.google.android.inputmethod.latin:ef32c330: onRequestShow at ORIGIN_IME reason SHOW_SOFT_INPUT_FROM_IME fromUser false userId 0 displayId 0
+12-02 13:16:15.640 29869 29869 D InsetsController: show(ime())
+12-02 13:16:15.640 29869 29869 D InsetsController: Setting requestedVisibleTypes to 511 (was 503)
+12-02 13:16:15.647   651   651 W powerhal-libperfmgr: Sess(1725), cannot resume, already active
+12-02 13:16:15.648 19045 19056 I geci    : (REDACTED) HDM. appOpsListener %s %s
+12-02 13:16:15.649 19045 19056 I geci    : (REDACTED) HDM. Ignoring irrelevant audio permission changes for package %s
+12-02 13:16:15.650  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1700 onStartInputView(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=0}}, false)
+12-02 13:16:15.650  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-02 13:16:15.650  2882  2882 I KeyboardHeightUtil: KeyboardHeightUtil.getOemKeyboardHeightRatio():81 systemKeyboardHeightRatio:1.000000.
+12-02 13:16:15.651  2882  2882 I InputBundleManager: InputBundleManager.startInput():356 startInput2 restarting=false
+12-02 13:16:15.651  2882  2882 I InputBundleManager: InputBundleManager.loadActiveInputBundleId():552 loadActiveInputBundleId: en-US, ime_english_united_states
+12-02 13:16:15.652  2882  2882 I InputBundle: InputBundle.activateIme():605 activateIme: INACTIVE, keyboardType=prime
+12-02 13:16:15.652  2882  2882 I AbstractIme: AbstractIme.onActivate():111 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=0}, IncognitoMode = false, DeviceLocked = false
+12-02 13:16:15.652  2882  3214 E UserFeatureCache: UserFeatureCache.getStore():769 Wrong feature id provided -1 for protobuf rwh.
+12-02 13:16:15.652  2882  3214 E UserFeatureCache: UserFeatureCache.getProto():691 Feature not enabled should not called: 19
+12-02 13:16:15.652  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-02 13:16:15.652  2882  2882 I Delight5Facilitator: Delight5Facilitator.initializeForIme():748 initializeForIme() : Locale = [en_US], layout = qwerty
+12-02 13:16:15.652  2882  2882 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1331 inline flag updated to:false
+12-02 13:16:15.652  2882  2882 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1331 inline flag updated to:false
+12-02 13:16:15.653  2882  3214 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processBeginSession():292 Begin training cache session: /
+12-02 13:16:15.655  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-02 13:16:15.655  2882  2882 I LatinIme: LatinIme.resetInputContext():2700 resetInputContext(): reason=1, externalEditsInfo=ExternalEditsInfo{action=0, offset=-1, textLength=0, originalTextLength=0, hasEdits=false}
+12-02 13:16:15.655  2882  2882 I InputBundle: InputBundle.consumeEvent():1068 Skip consuming an event as keyboard status is INACTIVE
+12-02 13:16:15.656  2882  2882 I InputBundle: InputBundle.activateKeyboard():668 activateKeyboard: ACTIVE, type=KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-02 13:16:15.656  2882  2882 I KeyboardWrapper: KeyboardWrapper.activateKeyboard():593 activateKeyboard(): type=prime, status=INACTIVE, imeDef=ImeDef{stringId=ime_english_united_states, language=en-US, languageTag=en-US, processedConditions={device=phone, enable_pk_simulator=false, true=true, writing_helper_enable_by_word_revert=false, enable_number_row=false}, className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, label=0, keyEventInterpreter=null, inlineComposing=true, autoCapital=true, announceAutoSelectedCandidate=true, statusIcon=0, indicatorIcon=0, indicatorLabel=US, displayAppCompletions=true, extraValues=pun{#0x7f0b02e7=TypedValue{t=0x3/d=0x0 "com.google.android.apps.inputmethod.libs.latin5.LatinIme"}}, processors=com.google.android.libraries.inputmethod.metadata.ProcessorsDef@3c9301, unacceptableMetaKeys=4098, languageSpecificSettings=0, asciiCapable=true, alwaysShowSuggestions=false, useAsciiPasswordKeyboard=false, keyboardGroupDef=KeyboardGroupDef(variant=qwerty, variantLabel=0, pkLanguageTag=, pkLayoutType=, dynamicLayout=null, layoutSpecificSettings=[], layoutSpecificTheme=0, order=0, supportsSplitMode=true, supportsOneHandedMode=true, isVariantNameMandatory=false, keyboardDefInfos={prime=KeyboardDefInfo(kbType=prime, initialStates=0, keyboardSources=[Xml(resId=2132215125), Xml(resId=2132215787)], extraValues=pun{}), digit=KeyboardDefInfo(kbType=digit, initialStates=0, keyboardSources=[Xml(resId=2132215748)], extraValues=pun{}), symbol=KeyboardDefInfo(kbType=symbol, initialStates=0, keyboardSources=[Xml(resId=2132215928)], extraValues=pun{})}, overrideKeyboardXmlConditions=com.google.android.libraries.inputmethod.metadata.OverrideKeyboardXmlConditionsDef@1), phenotypeFlagId=0, localizationLanguageTag=null, supportsInlineSuggestion=true}
+12-02 13:16:15.656  2882  2882 I KeyboardManager: KeyboardManager.requestKeyboard():250 Creating keyboard prime, imeId=ime_english_united_states, cacheKey=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_MODE=1,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LANDSCAPE,LIGHT_THEME=false,ORIENTATION=2,PHYSICAL_DIAGONAL=5.6344624,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup
+12-02 13:16:15.656  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():143 requestKeyboardDef(): type=prime, info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-02 13:16:15.656  2882  2882 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():232 requestKeyboardDef(): getOrCreate from cache, info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-02 13:16:15.656  2882  2882 I KeyboardDefManager: KeyboardDefManager$Companion$addFutureCallbackForKeyboardDefReceiver$<anonymous>.onSuccess():524 requestKeyboardDef onSuccess(): info=pvy{defIds=[#0x7f170555, #0x7f1707eb], defIdsCacheKey=2132215125,2132215787}
+12-02 13:16:15.656  2882  2882 I KeyboardWrapper: KeyboardWrapper.onKeyboardReady():226 onKeyboardReady(): type=prime(prime), kb=com.google.android.apps.inputmethod.latin.keyboard.LatinPrimeKeyboard@123220d
+12-02 13:16:15.656  2882  2882 I KeyboardWrapper: KeyboardWrapper.doActivateKeyboard():625 doActivateKeyboard(): prime
+12-02 13:16:15.658  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.658  2882  2882 W Keyboard: Keyboard.getKeyboardViewHelper():622 null helper is returned: keyboardDef=KeyboardDef{processedConditions={device=phone, enable_pk_simulator=false, free_cursor_del_swipe_delete=false, android_software_xr_api_spatial=false, free_cursor=false, enable_free_cursor_by_long_press_space=true, enable_scrub_move=true, layout_9key_split=false, expressions=normal, language=en-US, variant=qwerty, free_cursor_in_split_keyboard_gap=false, show_comma_key=true, show_period_key=true, keyboard_mode=normal, pref_enable_flick_symbols=false, show_secondary_digits=true, enable_secondary_symbols=false, enable_number_row=false}, globalConditions={global_theme_key=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_MODE=1,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LANDSCAPE,LIGHT_THEME=false,ORIENTATION=2,PHYSICAL_DIAGONAL=5.6344624,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup, global_locale=en_US, global_density_dpi=420, global_orientation=2}, className=.latin.keyboard.LatinPrimeKeyboard, sources=[Xml(resId=2132215125), Xml(resId=2132215787)], initialStates=0, keyboardViewDefs=[KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=true, layoutId=#0x7f0e03a5, type=BODY, touchable=true, defaultShow=true}, KeyboardViewDef{direction=null, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e0239, type=FLOATING_CANDIDATES, touchable=false, defaultShow=false}, KeyboardViewDef{direction=LOCALE, id=#0x7f0b0213, isScalable=false, layoutId=#0x7f0e053f, type=HEADER, touchable=true, defaultShow=true}], persistentStates=0, persistentStatesPrefKey=null, popupBubbleLayoutId=#0x7f0e0627, recentKeyLayoutId=#0x0, recentKeyPopupLayoutId=#0x0, recentKeyType=null, rememberRecentKey=NONE, sessionStates=6597069766656}, type=WIDGET, helpersCreated={HEADER=pfv@36e06f0, BODY=pfv@9964469, FLOATING_CANDIDATES=pfv@94eee}, context.getResources().getConfiguration(): {1.0 ?mcc0mnc [en_US] ldltr sw411dp w914dp h411dp 420dpi nrml long compactNeeded hdr widecg land night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 2400, 1080) mAppBounds=Rect(0, 0 - 2400, 1080) mMaxBounds=Rect(0, 0 - 2400, 1080) mDisplayRotation=ROTATION_90 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_90} as.9 s.21582 fontWeightAdjustment=0}
+12-02 13:16:15.658  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.659  1278  1278 D AOC     : F1:MSG: hotword_input_processor.cc, 1779: Music detected @frame at 2171793344 ms.
+12-02 13:16:15.659  1278  1278 D AOC     : F1:MSG: hotword_input_processor.cc, 1787:   Payload buffer:
+12-02 13:16:15.659  1278  1278 D AOC     : pos_music,val:20777
+12-02 13:16:15.659  1278  1278 D AOC     : F1:MSG: hotword_input_processor.cc, 1796: Music detection event sent to host
+12-02 13:16:15.659  2882  2882 I InputBundleManager: InputBundleManager.startInput():371 startInput() with KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-02 13:16:15.659  2882  2882 I KeyboardViewController: KeyboardViewController.showSelfAndAncestors():651 current view doesn't has the priority com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBar{8ca9fd1 I.E...... ......ID 0,0-1726,108 #7f0b008f app:id/0_resource_name_obfuscated} to show itself, DEFAULT
+12-02 13:16:15.659  2882  2882 I PkModeUpdater: PkModeUpdater.onActivate():95 End PK mode: disablePkMode=false, entry=oyz{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_android_software_xr_api_spatial=false_device=phone_device_size=default_enable_free_cursor_by_long_press_space=true_enable_number_row=false_enable_number_row_in_password=true_enable_pk_simulator=false_enable_pk_simulator_setting=false_enable_scrub_move=true_enable_secondary_digits=true_enable_secondary_symbols=false_enable_simplified_expression_keyboard=false_expressions=normal_four_or_more_letter_rows=false_free_cursor=false_free_cursor_del_swipe_delete=false_free_cursor_in_split_keyboard_gap=false_keyboard_font_size_setting=_keyboard_mode=normal_language=en-US_layout_9key_split=false_orientation=landscape_physical_keyboard=nokeys_pk_simulator_vk_ready=false_pref_enable_flick_symbols=false_rtl_layout=false_show_comma_key=true_show_period_key=true_show_secondary_digits=true_show_suggestion_strip=true_show_suggestions=true_split_with_duplicate_keys=true_true=true_variant=qwerty_writing_helper_enable_by_word_revert=false, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}, editorInfo=android.view.inputmethod.EditorInfo@8d5be24
+12-02 13:16:15.660  2882  2882 I AccessoryInputModeManager: AccessoryInputModeManager.onModeStarted():331 Accessory input mode started: null
+12-02 13:16:15.660  2882  2882 W SupplementaryKeyboardsWrapper: SupplementaryKeyboardsWrapper.deactivateKeyboard():162 keyboard accessory_candidates_consumer is not activated before!
+12-02 13:16:15.660  2882  2882 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onActivate():146 
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.660  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.661  2882  2882 W ExtensionWrapper: ExtensionWrapper.setExtensionViewVisibility():956 interface pjr is not activate
+12-02 13:16:15.661  2882  2882 I NgaExtension: NgaExtension.onActivate():660 NgaExtension#onActivate [SDG]
+12-02 13:16:15.661  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-02 13:16:15.661  2882  2882 I NgaVoiceInputHandler: NgaVoiceInputHandler.maybeCreateInputManager():261 VoiceInputHandler:activating [SDG]
+12-02 13:16:15.661  2882  2882 I ModelessCommandDetector: ModelessCommandDetector.<init>():86 Created modeless command detector with language code en [SDG]
+12-02 13:16:15.661  2882  2882 I NgaExtension: NgaExtension.onActivate():687 NgaExtension: interaction type=4 [SDG]
+12-02 13:16:15.661  2882  8892 I DictationHelper: DictationHelper.keyboardActiveSession():98 #keyboardActiveSession [SD]
+12-02 13:16:15.661  2882  2882 I OnBackCallbackManagerExtension: OnBackCallbackManagerExtension.updateDispositionForBack():226 setBackDisposition: 0
+12-02 13:16:15.661  2882  8896 I InteractionManager: InteractionManager.startInteraction$<anonymous>$<anonymous>():37 #startInteraction [SD]
+12-02 13:16:15.661  2882  2882 I UniversalDictationUiProvider: UniversalDictationUiProvider.onActivate():63 onActivate() [UD]
+12-02 13:16:15.662  2882  8896 I Interaction: Interaction.start():56 Starting Interaction#321 [SD]
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@348769b, lastModifier=2, keyCodes=[32], actions=[0]}
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@dfea38, lastModifier=0, keyCodes=[319], actions=[0]}
+12-02 13:16:15.662  2882  8894 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():210 Handling KeyboardVisibilityEvent: KEYBOARD_OPENED [SD]
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@6e07809, lastModifier=2, keyCodes=[32], actions=[0]}
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@21c0a0e, lastModifier=0, keyCodes=[319], actions=[0]}
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@a08d776, lastModifier=2, keyCodes=[32], actions=[0]}
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence qxb{labelResId=2132020442, callback=ggc@2ade177, lastModifier=0, keyCodes=[319], actions=[0]}
+12-02 13:16:15.662  2882  8890 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@5d4bc2f, lastModifier=2, keyCodes=[32], actions=[0]}
+12-02 13:16:15.662  2882  2882 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence qxb{labelResId=2132020442, callback=ggc@844a23c, lastModifier=0, keyCodes=[319], actions=[0]}
+12-02 13:16:15.662  2882  8896 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-02 13:16:15.662  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-02 13:16:15.662  2882  2882 I VoiceImeUtils: VoiceImeUtils.shouldStartVoiceInputAutomaticallyInCurrentInputBox():152 No private IME option set to start voice input. [RD]
+12-02 13:16:15.663  2882  8891 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-02 13:16:15.663  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-02 13:16:15.663  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-02 13:16:15.665  2882  8890 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-02 13:16:15.665  2882  8890 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-02 13:16:15.665  2882  8890 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-02 13:16:15.665  2882  8890 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-02 13:16:15.665  2882  8895 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-02 13:16:15.665  2882  8895 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-02 13:16:15.665  2882  8895 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-02 13:16:15.665  2882  8895 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShown():156 #onKeyboardShown scheduled [SD]
+12-02 13:16:15.666  2882  8895 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShown():159 #onKeyboardShown [SD]
+12-02 13:16:15.666  2882  8895 I KeyboardEventHandler: KeyboardEventHandler.handleFieldChangedEvent():464 Handling FieldChangedEvent: fgPkg=com.sutliff.pocket, fieldType=1.6e+05, interactionType=FIELD_CHANGE [SD]
+12-02 13:16:15.666  2882  8895 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-02 13:16:15.666  2882  2882 I GoogleInputMethodService: GoogleInputMethodService.onWindowShown():2629 
+12-02 13:16:15.666  2882  2882 D ImeBackCallbackSender: Register OnBackInvokedCallback with priority=-1 at app window (packageName=com.sutliff.pocket)
+12-02 13:16:15.666  2882  8895 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-02 13:16:15.669  2882  8890 I SbgChecker: SbgChecker.updateLanguagePackVersion():510 updateLanguagePackVersion(): locale en-US [SD]
+12-02 13:16:15.669  2882  8890 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-02 13:16:15.669  2882  2882 I Surface : Creating surface for consumer unnamed-2882-408 with slotExpansion=1 for 64 slots
+12-02 13:16:15.669  2882  8890 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():91 Setting chosen ASR provider to: 6 [SD]
+12-02 13:16:15.669  2882  8890 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():353 Dictation is enabled. workprofile=false [SD]
+12-02 13:16:15.669  2882  2882 I Surface : Creating surface for consumer VRI[InputMethod]#408(BLAST Consumer)408 with slotExpansion=1 for 64 slots
+12-02 13:16:15.669  2882  8891 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-02 13:16:15.669  2882  8891 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-02 13:16:15.669  1701  2913 D WindowManager: setClientSurface Surface(name=VRI-InputMethod#10805)/@0x9858204 for 1a6faa9 InputMethod
+12-02 13:16:15.669  2882  8891 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():76 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-02 13:16:15.670  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.670  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.672 29869 29869 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ImeBackAnimationController@a79538
+12-02 13:16:15.673 29869 29907 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.view.ImeBackAnimationController@a79538
+12-02 13:16:15.674  1701  3252 D CoreBackPreview: Window{dc1826d u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9d804b3, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+12-02 13:16:15.676  1007  1467 D sound_trigger_hw: handle_client_event: client 1 recognition_callback
+12-02 13:16:15.677  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=HEADER keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{2352b58 V.E...... ........ 0,0-2274,108}
+12-02 13:16:15.677  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.677  2882  2882 I KeyboardViewController: KeyboardViewController.showSelfAndAncestors():651 current view doesn't has the priority com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBar{8ca9fd1 I.E...... ......ID 0,0-1726,108 #7f0b008f app:id/0_resource_name_obfuscated} to show itself, DEFAULT
+12-02 13:16:15.677  2882  2882 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():359 onKeyboardViewShown: keyboardType=prime, keyboardViewType=BODY keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{a8d8f48 V.E...... ........ 0,0-2274,452}
+12-02 13:16:15.677  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.677  2882  2882 I NewLanguagePromptExtension: NewLanguagePromptExtension$1.onKeyboardViewShown():98 Not show new language banner: no change in enabled input method entries
+12-02 13:16:15.678  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 1 [SDG]
+12-02 13:16:15.678  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-02 13:16:15.678  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-02 13:16:15.678  2882  2882 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():138 restoring primary [SDG]
+12-02 13:16:15.678  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-02 13:16:15.678  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-02 13:16:15.678  2882  2882 I NgaExtension: NgaExtension.onDictatingStateChanged():976 Dictating state changed: dictating=false, status=0 [SDG]
+12-02 13:16:15.680  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-02 13:16:15.680  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():205 AssistantDictationEligibility = 1 [SDG]
+12-02 13:16:15.680  2882  2882 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():390 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-02 13:16:15.680  2882  2882 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():213 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-02 13:16:15.680  2882  2882 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():138 restoring primary [SDG]
+12-02 13:16:15.680  2882  2882 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():251 not switching to primary. fallback is null [SDG]
+12-02 13:16:15.680  2882  2882 W AccessPointsManager: AccessPointsManager.addAccessPoint():1104 The holder controller #0x7f0b2925 is not registered
+12-02 13:16:15.680  1701 27683 I SoundTriggerMiddlewareLogging: RECOGNITION (1188, RecognitionEventSys{recognitionEvent: RecognitionEvent{status: 0, type: 1, captureAvailable: true, captureDelayMs: 0, capturePreambleMs: 0, triggerInData: false, audioConfig: AudioConfig{base: AudioConfigBase{sampleRate: 16000, channelMask: AudioChannelLayout.layoutMask(1), format: AudioFormatDescription{type: 1, pcm: 1, encoding: }}, offloadInfo: AudioOffloadInfo{base: AudioConfigBase{sampleRate: 0, channelMask: AudioChannelLayout.none(0), format: AudioFormatDescription{type: 0, pcm: 0, encoding: }}, streamType: 0, bitRatePerSecond: 0, durationUs: 0, hasVideo: false, isStreaming: false, bitWidth: 0, offloadBufferSize: 0, usage: 0, encapsulationMode: -1, contentId: 0, syncId: 0}, frameCount: 0}, data: [112, 111, 115, 95, 109, 117, 115, 105, 99, 44, 118, 97, 108, 58, 50, 48, 55, 55, 55], recognitionStillActive: false}, halEventReceivedMillis: 2171868590, token: android.os.Binder@5c7b1e0}, 12457)
+12-02 13:16:15.681  2035  2185 I twoshay.TouchContextService: Got new packet! ContextPacket{orientation: LANDSCAPE_LEFT, audioMode: NORMAL, adaptiveTouchSensitivity: OFF, screenProtectorMode: OFF, imeState: ImeState{displayId: 0, visible: true, top: 0, left: 0, bottom: 0, right: 0}, audioDeviceInfo: TYPE_UNKNOWN}
+12-02 13:16:15.681  2035  2185 I twoshay.TouchContextService: Got new packet! ContextPacket{orientation: LANDSCAPE_LEFT, audioMode: NORMAL, adaptiveTouchSensitivity: OFF, screenProtectorMode: OFF, imeState: ImeState{displayId: 0, visible: true, top: 520, left: 0, bottom: 1080, right: 2274}, audioDeviceInfo: TYPE_UNKNOWN}
+12-02 13:16:15.682  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.682  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.685 31621 31621 I AmbientMusicDetector: (REDACTED) Received music trigger: '%s'
+12-02 13:16:15.687 31621 31621 I AmbientMusicDetector: Running on-device song recognition.
+12-02 13:16:15.687 31621 31621 I AudioBufferManager: Creating AudioRecord accessing DSP audio.
+12-02 13:16:15.690  1007  1038 D audio_hw_input_stream: adev_open_input_stream handle 11254 channels=0x10 rate=16000 format=0x1 flags=0x2 source=1999 devices=0x80000004
+12-02 13:16:15.692  1056  8916 I AudioFlinger: AudioFlinger's thread 0xb400007e52c1da38 tid=8916 ready to run
+12-02 13:16:15.696  1056  5014 W APM::Devices: setPreferredConfig, failed, the device does not support requested value
+12-02 13:16:15.696  1056  5014 W APM::AudioInputDescriptor: setDevice failed to set preferred config for device AUDIO_DEVICE_IN_BUILTIN_MIC, @:bottom
+12-02 13:16:15.697  1007  4906 D audio_hw_patch: sound-trigger-rec routing:
+12-02 13:16:15.697  1007  4906 D audio_hw_patch: 0: 0x80000004 
+12-02 13:16:15.697  1701  1810 W PowerStatsUidResolver: Attempted to increment ref counted of untracked isolated uid (30160)
+12-02 13:16:15.699  1007  4906 D audio_hw_input_stream: in_set_microphone_direction: standby 1 source 1999 dir 0
+12-02 13:16:15.699  1007  4906 D audio_hw_input_stream: in_set_microphone_field_dimension: standby 1 source 1999 zoom 0.000000
+12-02 13:16:15.700  1701  2913 I AudioService.RecordingActivityMonitor: rec update riid:12263 uid:30160 session:12457 src:HOTWORD not silenced pack:com.google.android.as
+12-02 13:16:15.703  1007  8917 D audio_hw_input_stream: start_in_st_stream: starting st_stream for source 1999
+12-02 13:16:15.703  1007  8917 D sound_trigger_hw: handle_get_data_tunnel: enter: voice_recognition = 0, channel_mask=0x10
+12-02 13:16:15.703  1007  8917 D sound_trigger_platform: st_platform_start_buffering: type: 1
+12-02 13:16:15.703  1007  8917 D sound_trigger_hw: handle_get_data_tunnel: client channel_mask = 0x10 request channel_mask = 0x10
+12-02 13:16:15.715 29869 29869 D VRI[MainActivity]: WindowInsets changed: ime:[0,0,0,560] 
+12-02 13:16:15.721 31621 11328 I AudioBufferManager: (REDACTED) %s: Audio recording finished, got %s samples.
+12-02 13:16:15.721 31621 31680 I NnfpMusicRecognizer: (REDACTED) SoundSearch FP fallback configuration: AutoOnDemand: %b SoSe Fps: %b
+12-02 13:16:15.799  1701  2995 D AccessibilityManagerService: .getAccessibilityShortcutTargets {shortcutType=1, userId=0}
+12-02 13:16:15.799  1701  2995 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:[]
+12-02 13:16:15.847  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input keyevent 67'
+12-02 13:16:15.850  1007  4906 D sound_trigger_hw: handle_put_data_tunnel: enter, is_voice_recognition = false
+12-02 13:16:15.850  1007  4906 D sound_trigger_platform: st_platform_stop_buffering: type: 1
+12-02 13:16:15.850  1701  1810 W PowerStatsUidResolver: Attempted to remove untracked child uid (30160)
+12-02 13:16:15.852  1007  4906 D audio_hw_patch: patch_release_audio_patch: patch handle 2307
+12-02 13:16:15.880  2882  2882 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id spell_check_add_to_dictionary not found in tooltipManager.
+12-02 13:16:15.881  2882  2882 I LatinIme: LatinIme.resetInputContext():2700 resetInputContext(): reason=5, externalEditsInfo=ExternalEditsInfo{action=0, offset=-1, textLength=0, originalTextLength=0, hasEdits=false}
+12-02 13:16:15.897  2882  2882 I Delight5Decoder: Delight5DecoderWrapper.setKeyboardLayout():688 setKeyboardLayout()
+12-02 13:16:15.914  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34383<34384, inputStateId=13394, lastInputStateId=13395
+12-02 13:16:15.928  2882  2882 I ProactiveSuggestionsHolderManager: ProactiveSuggestionsHolderManager$displaySuggestionsListener$<anonymous>.display$<anonymous>():219 Requesting to show proactive suggestions: UNDO PREEMPTIVE_WITH_SUPPRESSION
+12-02 13:16:15.945  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.946  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:15.960 29869 29869 I ImeTracker: com.google.android.inputmethod.latin:ef32c330: onShown
+12-02 13:16:15.973  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:16.032  2882  2882 I KeyboardViewController: KeyboardViewController.showSelfAndAncestors():651 current view doesn't has the priority com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBar{8ca9fd1 I.E...... ......ID 0,0-1726,108 #7f0b008f app:id/0_resource_name_obfuscated} to show itself, DEFAULT
+12-02 13:16:16.037  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:16.037  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:16.037  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:16.175  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2371 raw data: VIRTUAL-NEUTRAL:25237.1 VIRTUAL-NEUTRAL-SKIN2:24907.1 VIRTUAL-QUIET-NEUTRAL:24218.3 VIRTUAL-SKIN:25237.1 disp_therm:24293 gnss_tcxo_therm:25909 neutral_therm:24317 quiet_therm:24176 skin_therm1:25862 skin_therm2:26284 
+12-02 13:16:16.177  2362  2491 D ImpulseStateSource: Notify clients: 217010
+12-02 13:16:16.248 31621 31680 I NnfpMusicRecognizer: (REDACTED) Finished recognition for region %s and DB version %s with result: %s
+12-02 13:16:16.250 31621 31680 I RecognitionStateHandler: (REDACTED) Dsp model overrides: reloadDetectionModel = [%b] : new squelch = [%s]
+12-02 13:16:16.250 31621 31680 I RecognitionStateHandler: Reconfiguration [%s] Latest:[%s]
+12-02 13:16:16.254 31621 31680 I MusicRelayApiImpl: (REDACTED) MusicRelayApiImpl -  AmbientMusicResult: %s
+12-02 13:16:16.254 31621 31680 I MusicRecognitionHandler: (REDACTED) Music recognition was skipped, because secondary music detector score below threshold (= %s)
+12-02 13:16:16.259 31621 31680 I AmbientMusicDetector: (REDACTED) Pipeline run finished, restarting model: %s
+12-02 13:16:16.262 31621 31680 I AmbientMusicServiceMana: (REDACTED) Trying to load model %s from %s
+12-02 13:16:16.263 31621 31680 I AmbientMusicServiceMana: (REDACTED) Applying config override: %s
+12-02 13:16:16.263 31621 31680 I SmoothedLatchingClassif: Reconfiguring tflite model.
+12-02 13:16:16.263 31621 31680 I SoundTriggerManagerComp: (REDACTED) Loading model %s
+12-02 13:16:16.265  1007  1038 D sound_trigger_hw: stdev_unload_sound_model: entry handle 0
+12-02 13:16:16.265  1007  1038 D sound_trigger_platform: enable_ambient_music: enable 0
+12-02 13:16:16.266  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0101, tag: 0x12 [cntr = 11078]
+12-02 13:16:16.266  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0101, tag: 0x12, rc: 0
+12-02 13:16:16.266  1007  1038 D sound_trigger_hw: [0] stop sound model
+12-02 13:16:16.266  1007  1038 D sound_trigger_hw: send_control_cmd:cmd 1
+12-02 13:16:16.267  1007  1038 D sound_trigger_hw: [0] unload sound model
+12-02 13:16:16.267  1007  1038 D sound_trigger_hw: release client handle 0
+12-02 13:16:16.267  1007  1467 D sound_trigger_hw: handle_control_cmd:get cmd 1
+12-02 13:16:16.267  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0109, tag: 0x13 [cntr = 11079]
+12-02 13:16:16.267  1701  2995 I SoundTriggerMiddlewareLogging: UNLOAD_MODEL (1188)
+12-02 13:16:16.268  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0109, tag: 0x13, rc: 0
+12-02 13:16:16.269  1701  2995 W SoundTriggerHelper: Unload error: Attempting unload invalid generic model with id:9f6ad62a-1f0b-11e7-87c5-40a8f03d3f15
+12-02 13:16:16.270 31621 31680 I AmbientMusicServiceMana: Re-starting music detector model.
+12-02 13:16:16.270  1701  2995 V SoundTriggerHelper: startRecognition
+12-02 13:16:16.270  1701  2995 I SoundTriggerHelper: isRecognitionAllowed: mDeviceState=ENABLE, mIsAppOpPermitted=true
+12-02 13:16:16.270  1701  2995 V SoundTriggerHelper: deviceState: ENABLE
+12-02 13:16:16.270  1701  2995 V SoundTriggerHelper: updateRecognitionLocked
+12-02 13:16:16.270  1701  2995 I SoundTriggerHelper: isRecognitionAllowed: mDeviceState=ENABLE, mIsAppOpPermitted=true
+12-02 13:16:16.270  1701  2995 V SoundTriggerHelper: deviceState: ENABLE
+12-02 13:16:16.270  1701  2995 V SoundTriggerHelper: prepareForRecognition
+12-02 13:16:16.273  1007  1038 D sound_trigger_hw: stdev_load_sound_model: entry
+12-02 13:16:16.273  1007  1038 D sound_trigger_hw: get client handle: 0
+12-02 13:16:16.273  1007  1038 D sound_trigger_hw: [0] load sound model
+12-02 13:16:16.274  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0107, tag: 0x14 [cntr = 11080]
+12-02 13:16:16.278  1278  1278 D AOC     : F1:MSG: hotword_input_processor.cc, 754: Update size of ambient model as 16384
+12-02 13:16:16.278  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0107, tag: 0x14, rc: 0
+12-02 13:16:16.278  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0107, tag: 0x15 [cntr = 11081]
+12-02 13:16:16.278  1278  1278 D AOC     : F1:MSG: hotword_input_processor.cc, 754: Update size of ambient model as 22932
+12-02 13:16:16.279  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0107, tag: 0x15, rc: 0
+12-02 13:16:16.279  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0108, tag: 0x16 [cntr = 11082]
+12-02 13:16:16.279  1278  1278 E AOC     : F1:ERR: hotword_input_processor.cc, 849: Wrong CRC: 0x1e8da48d, expected: 0x24789a4f
+12-02 13:16:16.282  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0108, tag: 0x16, rc: 0
+12-02 13:16:16.282  1701  2995 I SoundTriggerMiddlewareLogging: LOAD_MODEL ("9f6ad62a-1f0b-11e7-87c5-40a8f03d3f15") -> 1189
+12-02 13:16:16.282  1701  2995 V SoundTriggerHelper: startRecognitionLocked
+12-02 13:16:16.282  1701  2995 I SoundTriggerHelper: isRecognitionAllowed: mDeviceState=ENABLE, mIsAppOpPermitted=true
+12-02 13:16:16.282  1701  2995 V SoundTriggerHelper: deviceState: ENABLE
+12-02 13:16:16.283  1007  1038 D sound_trigger_hw: stdev_start_recognition_extended: HIDL 2.3
+12-02 13:16:16.283  1007  1038 D sound_trigger_hw: stdev_start_recognition_internal: entry handle 0
+12-02 13:16:16.283  1007  1038 D sound_trigger_hw: [0] start sound model
+12-02 13:16:16.283  1007  1038 D sound_trigger_platform: enable_ambient_music: enable 1
+12-02 13:16:16.283  1278  1278 D AOC     : F1:MSG: controller.cc, 273: AudioInCtrl: cmd ID: 0x0100, tag: 0x17 [cntr = 11083]
+12-02 13:16:16.284  1007  1038 D sound_trigger_hw: send_control_cmd:cmd 1
+12-02 13:16:16.284  1278  1278 D AOC     : F1:MSG: controller.cc, 811: AudioInCtrl: ipc: sound_trigger, cmd ID: 0x0100, tag: 0x17, rc: 0
+12-02 13:16:16.284  1007  1467 D sound_trigger_hw: handle_control_cmd:get cmd 1
+12-02 13:16:16.284  1701  2995 I SoundTriggerMiddlewareLogging: START_RECOGNITION (1189, RecognitionConfig{captureRequested: true, phraseRecognitionExtras: [], audioCapabilities: 0, data: []}) -> android.os.Binder@e87c2b8
+12-02 13:16:16.284  1701  2995 I SoundTriggerHelper: startRecognition successful.
+12-02 13:16:16.284  1701  2995 W SoundTriggerService: error onStart(): Model 9f6ad62a-1f0b-11e7-87c5-40a8f03d3f15 already started
+12-02 13:16:16.284 31621 31680 I AmbientMusicServiceMana: (REDACTED) Trying to unloading model %s
+12-02 13:16:16.284 31621 31680 I SoundTriggerManagerComp: (REDACTED) Unloading model %s
+12-02 13:16:16.285  1701  2995 W SoundTriggerHelper: Unload error: Attempting unload invalid generic model with id:12caddb1-acdb-4dce-8cb0-2e95a2313aee
+12-02 13:16:16.285  1701  2995 I SoundTriggerService: error onStop(): Model 12caddb1-acdb-4dce-8cb0-2e95a2313aee has no stats available
+12-02 13:16:16.287 31621 31680 I AmbientMusicServiceMana: (REDACTED) Update config: %s Success: %b
+12-02 13:16:16.290  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input text web_search%sPixel%s6a%snews'
+12-02 13:16:16.341  2882  2882 I ProactiveSuggestionsHolderManager: ProactiveSuggestionsHolderManager$displaySuggestionsListener$<anonymous>.display$<anonymous>():219 Requesting to show proactive suggestions: UNDO PREEMPTIVE_WITH_SUPPRESSION
+12-02 13:16:16.344  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.344  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.361  2882  2882 I KeyboardViewController: KeyboardViewController.showSelfAndAncestors():651 current view doesn't has the priority com.google.android.apps.inputmethod.latin.keyboard.widget.LatinFixedCountCandidatesHolderView{1d999e2 I.E...... ......ID 0,0-1726,108 #7f0b14ca app:id/softkey_holder_fixed_candidates} to show itself, PREEMPTIVE
+12-02 13:16:16.374  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-02 13:16:16.375  2882  3278 I native  : I0000 00:00:1796235376.375044    3278 input-context-store.cc:327] Ignoring stale client request for FetchSuggestions
+12-02 13:16:16.375  2882  3278 W Delight5Decoder: Delight5DecoderWrapper.shouldAbandonMessage():2708 Detected old [FetchSuggestions] request in background: 34391<34392
+12-02 13:16:16.375  2882  2882 W LatinPrimeKeyboard: LatinPrimeKeyboard.consumeEvent():332 consumeEvent() : UPDATE_DYNAMIC_KEYS, no dynamic layout
+12-02 13:16:16.377  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.377  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.380  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34389<34393, inputStateId=13400, lastInputStateId=13401
+12-02 13:16:16.393  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.393  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.396  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34395<34405, inputStateId=13404, lastInputStateId=13413
+12-02 13:16:16.397  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34397<34407, inputStateId=13406, lastInputStateId=13415
+12-02 13:16:16.397  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34399<34407, inputStateId=13408, lastInputStateId=13415
+12-02 13:16:16.397  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34401<34407, inputStateId=13410, lastInputStateId=13415
+12-02 13:16:16.397  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34403<34407, inputStateId=13412, lastInputStateId=13415
+12-02 13:16:16.402  2882  2882 W ModuleManager: ModuleManager.loadModule():608 Module qzq is not available
+12-02 13:16:16.404  2882  2882 W LatinPrimeKeyboard: LatinPrimeKeyboard.consumeEvent():332 consumeEvent() : UPDATE_DYNAMIC_KEYS, no dynamic layout
+12-02 13:16:16.406  2882  3278 I native  : I0000 00:00:1796235376.404075    3278 input-context-store.cc:253] Ignoring stale client request for OverrideDecodedCandidates
+12-02 13:16:16.410  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.410  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.412  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34408<34416, inputStateId=0, lastInputStateId=13422
+12-02 13:16:16.433  2882  3278 I native  : I0000 00:00:1796235376.433736    3278 input-context-store.cc:327] Ignoring stale client request for FetchSuggestions
+12-02 13:16:16.434  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34411<34418, inputStateId=13423, lastInputStateId=13423
+12-02 13:16:16.456  2882  3278 I native  : I0000 00:00:1796235376.456270    3278 input-context-store.cc:327] Ignoring stale client request for FetchSuggestions
+12-02 13:16:16.456  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34421<34425, inputStateId=13427, lastInputStateId=13427
+12-02 13:16:16.480  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.480  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.489  2882  3278 I native  : I0000 00:00:1796235376.488990    3278 input-context-store.cc:327] Ignoring stale client request for FetchSuggestions
+12-02 13:16:16.489  2882  2882 W InputContextProxy: InputContextProxy.applyClientDiffInternal():915 Ignore [FetchSuggestions] diff due to stale request: 34427<34435, inputStateId=13433, lastInputStateId=13433
+12-02 13:16:16.526  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.527  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:16.530  2882  2882 I KeyboardViewController: KeyboardViewController.showSelfAndAncestors():651 current view doesn't has the priority com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBar{8ca9fd1 I.E...... ......ID 0,0-1726,108 #7f0b008f app:id/0_resource_name_obfuscated} to show itself, DEFAULT
+12-02 13:16:17.518  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input keyevent 66'
+12-02 13:16:17.610  2882  2882 I UndoStack: UndoStack.offer$mayClearStack():363 InputContext OTHER_TEXT_CHANGE with content updates to clear undo
+12-02 13:16:17.822  2882  2882 I LatinIme: LatinIme.resetInputContext():2700 resetInputContext(): reason=5, externalEditsInfo=ExternalEditsInfo{action=0, offset=-1, textLength=0, originalTextLength=0, hasEdits=false}
+12-02 13:16:17.983  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:17.983  2882  2882 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:1006, header height:108 and isFullscreenMode:false, so the max keyboard body height is:617
+12-02 13:16:19.044  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:19.143  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:19.144  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:19.144  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:22.150  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:22.236  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:22.237  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:22.237  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:23.265  1701  2104 I MdnsReplySender: Sending {MdnsReplyInfo: /192.168.1.2:5353 to /224.0.0.251:5353, answers: 1, additionalAnswers: 6, knownAnswers: 0, sendDelayMs 114}
+12-02 13:16:24.694  1035  1035 D usf_sensor_hal: accelerometer: Enter Batch. Period = 20000000, latency = 0.
+12-02 13:16:24.694  1035  1035 D usf_sensor_hal: IMU temperature: Enter Batch. Period = 615385000, latency = 0.
+12-02 13:16:24.872  1701  2813 D ActivityManager: sync unfroze 23555 com.google.android.gms.unstable for 6
+12-02 13:16:24.879 23555 23569 I id.gms.unstable: Waiting for a blocking GC Explicit
+12-02 13:16:24.883  1701  2813 W ProcessStats: Tracking association SourceState{214c006 com.google.android.gms/10164 BFgs #1598755} whose proc state 4 is better than process ProcessState{cb865f com.google.android.gms.unstable/10164 pkg=com.google.android.gms} proc state 14 (2 skipped)
+12-02 13:16:24.909 23555 23559 W id.gms.unstable: Reducing the number of considered missed Gc histogram windows from 113 to 100
+12-02 13:16:24.910 23555 23569 I id.gms.unstable: WaitForGcToComplete blocked Explicit on Background for 31.211ms
+12-02 13:16:24.926  1035  1035 D usf_sensor_hal: linear acceleration: Enter Batch. Period = 20000000, latency = 0.
+12-02 13:16:24.926  1035  1035 D usf_sensor_hal: linear acceleration: Enter Activate. Enable = 1.
+12-02 13:16:24.927  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for Linear Acceleration Sensor (active:1).
+12-02 13:16:24.928  1278  1278 D AOC     : A3:MSG: vsc_sensor.cc, 37: VSC: [Linear Acceleration Sensor] enable: period 20000000, latency = 0
+12-02 13:16:24.928  1278  1278 D AOC     : A3:MSG: usf_vsc_log.cc, 44: USF: {Fusion} configure fusion 10 20000us 0us.
+12-02 13:16:24.929  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 532: VSC: [Linear Acceleration Sensor] requestSensorEvents: sensor 0x10001, period=20 latenc
+12-02 13:16:24.932  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for LSM6DSR Accelerometer (active:4).
+12-02 13:16:24.933  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 532: VSC: [Linear Acceleration Sensor] requestSensorEvents: sensor 0x10004, period=5 latency
+12-02 13:16:24.933  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for LSM6DSR Gyroscope (active:2).
+12-02 13:16:24.934  1278  1278 D AOC     : A3:MSG: lsm6dsr_device.cc, 763: USF: Lsm6dsrDevice: Sensor 1: Enabled 1, odr_index 5.
+12-02 13:16:24.934  1278  1278 D AOC     : A3:MSG: lsm6dsr_fifo.cc, 750: USF: Lsm6dsrFifo: ODR: XL/G/T/TS: 52/208/13/26 WM: 1 Intr: 208.
+12-02 13:16:24.934  1278  1278 D AOC     : A3:MSG: lsm6dsr_device.cc, 671: USF: Lsm6dsrDevice: Fifo was disabled for 512939ns.
+12-02 13:16:24.940  1035  1035 D usf_sensor_hal: rotation vector: Enter Batch. Period = 20000000, latency = 0.
+12-02 13:16:24.940  1035  1035 D usf_sensor_hal: rotation vector: Enter Activate. Enable = 1.
+12-02 13:16:24.941 23555 23569 I id.gms.unstable: Explicit concurrent mark compact GC freed 120KB AllocSpace bytes, 1(80KB) LOS objects, 98% free, 4530KB/256MB, paused 36us,3.102ms total 30.937ms
+12-02 13:16:24.941  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for Rotation Vector Sensor (active:1).
+12-02 13:16:24.941  1278  1278 D AOC     : A3:MSG: vsc_sensor.cc, 37: VSC: [Rotation Vector Sensor] enable: period 20000000, latency = 0
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: usf_vsc_log.cc, 44: USF: {Fusion} configure fusion 11 20000us 0us.
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 532: VSC: [Rotation Vector Sensor] requestSensorEvents: sensor 0x10001, period=20 latency=0m
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 532: VSC: [Rotation Vector Sensor] requestSensorEvents: sensor 0x10004, period=5 latency=0ms
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 532: VSC: [Rotation Vector Sensor] requestSensorEvents: sensor 0x10002, period=20 latency=0m
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for MMC56X3X Magnetometer (active:2).
+12-02 13:16:24.942  1278  1278 D AOC     : A3:MSG: mmc56x3x_device.cc, 409: USF: MMC56X3X0: mmc56x3x_enable_measure odr = 50.
+12-02 13:16:24.943  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 673: VSC: [Rotation Vector Sensor] requestSensorBiasEvents: sensor 0x10002, enable 1.
+12-02 13:16:24.966  1701  2098 D TcpMetricsLogger: connect: uid=10164 netId=124 dst=[127.0.0.1]:7810 latencyMs=0 err=111
+12-02 13:16:24.989 23555 23564 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-02 13:16:24.989 23555 23564 W libc    : Access denied finding property "service.adb.tls.port"
+12-02 13:16:25.058 20198  8693 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-02 13:16:25.063 20198  8693 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-02 13:16:25.101  1035  1035 D usf_sensor_hal: rotation vector: Enter Activate. Enable = 0.
+12-02 13:16:25.102  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for Rotation Vector Sensor (active:0).
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: vsc_sensor.cc, 68: VSC: [Rotation Vector Sensor] disable.
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 550: VSC: [Rotation Vector Sensor] stopSensorEvents: sensor 0x10001
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 550: VSC: [Rotation Vector Sensor] stopSensorEvents: sensor 0x10004
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 550: VSC: [Rotation Vector Sensor] stopSensorEvents: sensor 0x10002
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for MMC56X3X Magnetometer (active:1).
+12-02 13:16:25.103  1278  1278 D AOC     : A3:MSG: mmc56x3x_device.cc, 409: USF: MMC56X3X0: mmc56x3x_enable_measure odr = 10.
+12-02 13:16:25.106  1035  1035 D usf_sensor_hal: linear acceleration: Enter Activate. Enable = 0.
+12-02 13:16:25.106  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for Linear Acceleration Sensor (active:0).
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: vsc_sensor.cc, 68: VSC: [Linear Acceleration Sensor] disable.
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 550: VSC: [Linear Acceleration Sensor] stopSensorEvents: sensor 0x10001
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for LSM6DSR Accelerometer (active:3).
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: vsc_controller.cc, 550: VSC: [Linear Acceleration Sensor] stopSensorEvents: sensor 0x10004
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for LSM6DSR Gyroscope (active:1).
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: lsm6dsr_device.cc, 763: USF: Lsm6dsrDevice: Sensor 1: Enabled 1, odr_index 3.
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: lsm6dsr_fifo.cc, 750: USF: Lsm6dsrFifo: ODR: XL/G/T/TS: 52/52/13/6 WM: 2 Intr: 52.
+12-02 13:16:25.108  1278  1278 D AOC     : A3:MSG: lsm6dsr_device.cc, 671: USF: Lsm6dsrDevice: Fifo was disabled for 350830ns.
+12-02 13:16:25.109  1278  1278 D AOC     : A3:MSG: usf_sensor_client.cc, 430: USF: Stopping stale sample stream with sampling ID: 11670
+12-02 13:16:25.110  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for LSM6DSR Gyroscope (active:0).
+12-02 13:16:25.110  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 2037: USF: Sampling configuration 11670 not found.
+12-02 13:16:25.243  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:25.319  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:25.320  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:25.320  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:26.181  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2838 raw data: VIRTUAL-NEUTRAL:25283.8 VIRTUAL-NEUTRAL-SKIN2:24939.5 VIRTUAL-QUIET-NEUTRAL:24227.9 VIRTUAL-SKIN:25283.8 disp_therm:24270 gnss_tcxo_therm:25979 neutral_therm:24293 quiet_therm:24200 skin_therm1:25956 skin_therm2:26448 
+12-02 13:16:26.183  2362  3768 D ImpulseStateSource: Notify clients: 217011
+12-02 13:16:26.938 20198  8693 I gle.android.gms: Explicit concurrent mark compact GC freed 4509KB AllocSpace bytes, 9(752KB) LOS objects, 79% free, 51MB/256MB, paused 224us,15.618ms total 426.353ms
+12-02 13:16:26.938 20198 20203 I gle.android.gms: WaitForGcToComplete blocked HeapTrim on Explicit for 410.710ms
+12-02 13:16:28.029 20198 20198 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-02 13:16:28.055  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:28.061  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:28.061  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10500} in 14ms
+12-02 13:16:28.067  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:28.072  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:28.073  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={20500} in 11ms
+12-02 13:16:28.171  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1796154248856
+12-02 13:16:28.326  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:28.399  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:28.400  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:28.400  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:29.820  2298 16090 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 47 up
+12-02 13:16:31.172  1701  2004 D ActivityManager: sync unfroze 17322 com.google.android.apps.turbo for 6
+12-02 13:16:31.198 17322 17347 W Turbo.PowerBrainMaintenanceWindowImpl: PowerBrain is not active
+12-02 13:16:31.218  6495  6517 D WM-DelayedWorkTracker: Scheduling work 0904688e-653d-44c0-9a73-646e1afefda9
+12-02 13:16:31.218  6495  6517 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-02 13:16:31.218  6495  6517 D WM-DelayedWorkTracker: Scheduling work 7b733832-f823-4ddc-89ac-dce84a849eef
+12-02 13:16:31.218  6495  6517 D WM-GreedyScheduler: Starting tracking for 7b733832-f823-4ddc-89ac-dce84a849eef
+12-02 13:16:31.218  1701  2004 D ActivityManager: sync unfroze 6495 com.google.android.apps.weather for 6
+12-02 13:16:31.223  1701  2004 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{40f5e0b androidx.work.systemjobscheduler:u0a113/102065 #TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker#@androidx.work.systemjobscheduler@com.google.android.apps.weather/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10113 TIME=-1m1s191ms:none NET READY}
+12-02 13:16:31.225  6495  6495 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19212)
+12-02 13:16:31.229  6495  6514 D WM-WorkConstraintsTrack: NetworkRequestConstraintController register shared callback
+12-02 13:16:31.230  1701  2913 D ConnectivityService: requestNetwork for uid/pid:10113/6495 activeRequest: null callbackRequest: 61354 [NetworkRequest [ TRACK_DEFAULT id=61355, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ], NetworkRequest [ REQUEST id=61356, [ Transports: SATELLITE Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
+12-02 13:16:31.235  1701  2098 D ConnectivityService: NetReassign [61355 : null → 124] [c 0] [a 1] [i 3]
+12-02 13:16:31.236  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-02 13:16:31.236  6495 13525 D WM-WorkConstraintsTrack: Not dispatching constraint state yet: isBlocked=null, capabilitiesInitialized=true
+12-02 13:16:31.236  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback false
+12-02 13:16:31.238  6495  6514 D WM-Processor: p: processing WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19212)
+12-02 13:16:31.239  6495  6514 D WM-GreedyScheduler: Constraints not met: Cancelling work ID WorkGenerationalId(workSpecId=0904688e-653d-44c0-9a73-646e1afefda9, generation=19209)
+12-02 13:16:31.242  6495  6495 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-02 13:16:31.242  6495  6516 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19212)
+12-02 13:16:31.242  6495  6495 I SyncManagerImpl: #sync(). Running Synclets and scheduling next sync.
+12-02 13:16:31.244  6495  6514 D WM-Processor: Work WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19212) is already enqueued for processing
+12-02 13:16:31.251  6495  6511 I SyncManagerImpl: Running synclets: [ForecastNotificationSynclet]
+12-02 13:16:31.253  6495  6575 I SyncManagerImpl: Starting synclet: ForecastNotificationSynclet
+12-02 13:16:31.268  6495  6520 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:31.269  6495  6558 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:31.283  6495  6575 I LocationProviderImpl: Trying to obtain last location.
+12-02 13:16:31.287  6495  6575 I LocationProviderImpl: Last location obtained successfully, accuracy=100.0
+12-02 13:16:31.287  6495  6575 I LocationProviderImpl: Using last known location, age=PT26.167S
+12-02 13:16:31.289  6495  6577 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.290  6495  6558 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.290  6495  6577 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.290  6495  6558 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.292  6495  6575 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.292  6495  6520 I WeatherForecastNotifica: Last notification date: 2026-12-01, current date: 2026-12-02
+12-02 13:16:31.293  6495  6577 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.325  6495  6520 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M33.002S
+12-02 13:16:31.328  6495  6577 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:31.336  6495  6558 I LocationProviderImpl: Returning cached location (error=0), age=PT26.21S
+12-02 13:16:31.342  6495  6521 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.343  6495  6576 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.351  6495  6499 W id.apps.weather: Reducing the number of considered missed Gc histogram windows from 207 to 100
+12-02 13:16:31.361  6495  6520 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M33.039S
+12-02 13:16:31.363  6495 14761 V ClearcutMetricXmitter: Transmission is done.
+12-02 13:16:31.375  6495  6577 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_UNSET, data age=PT1H1M34.722451S
+12-02 13:16:31.380  6495  6575 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_UNSET, data age=PT1H1M34.723368S
+12-02 13:16:31.392  6495  6520 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_CURRENT, data age=PT1H1M34.734471S
+12-02 13:16:31.402  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:31.409  6495  6575 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_UNSET, data age=PT1H1M34.785209S
+12-02 13:16:31.428  6495  6520 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_UNSET, data age=PT1H1M34.794337S
+12-02 13:16:31.429  6495  6520 I PreferredLocationsRemot: Fetching preferred locations from backend
+12-02 13:16:31.443  6495  6575 I EssentialsWeatherCacheA: Essentials weather cache invalid for SEMANTIC_LOCATION_CURRENT, data age=PT1H1M34.785471S
+12-02 13:16:31.445  6495  6575 I PreferredLocationsRemot: Fetching preferred locations from backend
+12-02 13:16:31.474  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:31.475  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:31.475  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:31.672  6495  6575 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:31.672  6495  6577 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:31.678  6495  6558 I EssentialsWeatherCacheA: Fetching fresh essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.679  6495  6576 I EssentialsWeatherCacheA: Fetching fresh essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.680  6495  6521 I EssentialsWeatherCacheA: Fetching fresh essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.682  6495  6575 I EssentialsWeatherCacheA: Fetching fresh essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:31.685  6495  6521 I LocationProviderImpl: Trying to obtain last location.
+12-02 13:16:31.694  6495  6577 I LocationProviderImpl: Last location obtained successfully, accuracy=100.0
+12-02 13:16:31.695  6495  6577 I LocationProviderImpl: Using last known location, age=PT26.575S
+12-02 13:16:31.696  6495  6576 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.696  6495  6520 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.696  6495  6577 I EssentialsWeatherCacheA: Fetching fresh essentials weather for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:31.710  6495  6575 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M33.387S
+12-02 13:16:31.710  6495  6575 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M33.388S
+12-02 13:16:32.053  6495  6558 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.054  6495  6575 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.055  6495  6575 I EssentialsWeatherCacheA: Old essentials weather is different from new essentials weather for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.106  6495  6520 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.106  6495  6521 I EssentialsWeatherCacheA: Old essentials weather is different from new essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.161  6495  6576 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT2.011595S
+12-02 13:16:32.171  6495  6558 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT2.028595S
+12-02 13:16:32.178  6495  6558 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:32.185  6495  6558 I LocationProviderImpl: Returning cached location (error=0), age=PT27.059S
+12-02 13:16:32.186  6495  6576 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.186  6495  6558 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.187  6495  6575 I EssentialsWeatherCacheA: Old essentials weather is different from new essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.188  6495  6520 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.214  6495  6558 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M33.892S
+12-02 13:16:32.247  6495  6558 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.248  6495  6558 I EssentialsWeatherCacheA: Old essentials weather is different from new essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.289  6495  6521 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.289  6495  6577 I EssentialsWeatherCacheA: Old essentials weather is different from new essentials weather for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.334  6495  6520 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.180865S
+12-02 13:16:32.349  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT2.210595S
+12-02 13:16:32.351  6495  6521 W WeatherForecastNotifica: Skipping Weather forecast notification because it is before sunset and evening time limit.
+12-02 13:16:32.369  6495  6520 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.227499S
+12-02 13:16:32.386  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.231204S
+12-02 13:16:32.408  6495  6520 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.237105S
+12-02 13:16:32.423  6495  6520 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:32.426  6495  6521 I LocationProviderImpl: Returning cached location (error=0), age=PT27.304S
+12-02 13:16:32.428  6495  6520 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.428  6495  6521 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.428  6495  6576 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.429  6495  6577 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_UNSET
+12-02 13:16:32.429  6495  6521 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.429  6495  6520 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:32.443  6495  6521 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M34.121S
+12-02 13:16:32.494  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.347499S
+12-02 13:16:32.516  6495  6576 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.338105S
+12-02 13:16:32.534  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.377204S
+12-02 13:16:32.552  6495  6576 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT2.411595S
+12-02 13:16:32.570  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_UNSET, data age=PT2.419865S
+12-02 13:16:32.572  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because it is not enabled for location_id: 05761c60-feab-4c5b-b6a9-8e3fd63643e3.
+12-02 13:16:32.574  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because it is not enabled for location_id: 0fe25f64-6e6c-4176-8d51-1402c719df3e.
+12-02 13:16:32.574  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because it is not enabled for location_id: 4788b782-b285-4c77-b8be-ba30955a8a25.
+12-02 13:16:32.574  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because it is not enabled for location_id: 76bedacf-45c7-4ee6-8307-56252b1f6c26.
+12-02 13:16:32.574  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because location may be referring to current location.
+12-02 13:16:32.576  6495  6521 I PrecipitationForecastNo: Skipping Precipitation notification because the forecasted chance of precipitation remains below threshold of 70 for the next 3 hours for location_id: cb3f2266-b82d-44c8-9860-eea70e1a6690
+12-02 13:16:32.581  6495  6514 I SyncManagerImpl: #sync() complete
+12-02 13:16:32.581  6495  6514 I SyncManagerImpl: Completed sync. Scheduling next wakeup
+12-02 13:16:32.581  6495  6514 I SyncWorkManagerPeriodic: Scheduling next periodic WorkManager workers
+12-02 13:16:32.584  6495  6511 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=7b733832-f823-4ddc-89ac-dce84a849eef, class=com.google.apps.tiktok.contrib.work.TikTokListenableWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker,sync_constraint:connected,TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker } ]
+12-02 13:16:32.587  6495  6495 D WM-Processor: p 7b733832-f823-4ddc-89ac-dce84a849eef executed; reschedule = false
+12-02 13:16:32.587  6495  6495 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19212)
+12-02 13:16:32.587  6495  6495 D WM-SystemJobService: 7b733832-f823-4ddc-89ac-dce84a849eef executed on JobScheduler
+12-02 13:16:32.599  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551, Job ID 102063
+12-02 13:16:32.620  6495  6511 D WM-GreedyScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551
+12-02 13:16:32.635  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 31945722-4526-4141-ae2d-0843314fa551 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 102066
+12-02 13:16:32.641  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 102065
+12-02 13:16:32.647  6495  6511 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-02 13:16:32.651  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9, Job ID 102064
+12-02 13:16:32.654  6495  6511 D WM-GreedyScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9
+12-02 13:16:32.662  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 0904688e-653d-44c0-9a73-646e1afefda9 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 102067
+12-02 13:16:32.667  6495  6511 D WM-SystemJobScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef, Job ID 102065
+12-02 13:16:32.675  6495  6511 D WM-GreedyScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef
+12-02 13:16:32.683  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 102068
+12-02 13:16:32.694  6495  6521 I SyncWorkManagerPeriodic: Successfully scheduled next periodic workers
+12-02 13:16:32.695  6495  6511 D WM-WorkConstraintsTrack: NetworkRequestConstraintController unregister shared callback
+12-02 13:16:33.042  1701  2012 D ActivityManager: freezing 12558 com.discord
+12-02 13:16:33.044  1056  1125 D AudioFlinger: onStateChanged: pid:12558  uid:10500  state:frozen - no freeze activity
+12-02 13:16:33.057  6495  6520 I WeatherWidgetController: useRemoteViewWidget is disabled; skipping controller cacheChanged
+12-02 13:16:33.059  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:33.061  6495  6576 I WidgetDataListener: Caches changed: Refreshing widgets
+12-02 13:16:33.062  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:33.062  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10500} in 7ms
+12-02 13:16:33.079  6495  6511 W JobInfo : Requested important-while-foreground flag for job102069 is ignored and takes no effect
+12-02 13:16:33.079  6495  6511 D WM-SystemJobScheduler: Scheduling work ID 68a91602-9ee0-4b17-b029-63bbdf5c621d (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 102069
+12-02 13:16:33.097  6495  6511 D WM-GreedyScheduler: Starting work for 68a91602-9ee0-4b17-b029-63bbdf5c621d
+12-02 13:16:33.101  6495  6512 D WM-Processor: p: processing WorkGenerationalId(workSpecId=68a91602-9ee0-4b17-b029-63bbdf5c621d, generation=0)
+12-02 13:16:33.103  6495  6495 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=68a91602-9ee0-4b17-b029-63bbdf5c621d, generation=0)
+12-02 13:16:33.106  6495  6495 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-02 13:16:33.107  6495  6516 D WM-Processor: Work WorkGenerationalId(workSpecId=68a91602-9ee0-4b17-b029-63bbdf5c621d, generation=0) is already enqueued for processing
+12-02 13:16:33.108  6495  6512 I WidgetUpdateWorker: started from WidgetDataListener.refreshWidgets, forceRefresh=false
+12-02 13:16:33.108  6495  6512 I WidgetDataHandler: Attempting to update widget data
+12-02 13:16:33.108  6495  6512 I LocalWeatherCacheAccess: Loading local weather from cache
+12-02 13:16:33.112  6495  6512 I LocationProviderImpl: Returning cached location (error=0), age=PT27.988S
+12-02 13:16:33.114  6495  6512 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:33.178  6495  6516 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT3.043595S
+12-02 13:16:33.179  6495  6516 I LocalAddressCacheAccess: Querying local address cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:33.189  6495  6514 I LocalAddressCacheAccess: Local address cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT9H5M34.866S
+12-02 13:16:33.189  6495  6514 I LocalWeatherCacheAccess: Returning local weather as cache hit
+12-02 13:16:33.194  1701  1800 D ActivityManager: sync unfroze 16489 com.google.android.deskclock for 3
+12-02 13:16:33.196  6495  6558 I ClientBroadcastSender: Cache [NoAccountEssentialsWeatherCache] changed, sent broadcast to 1 packages
+12-02 13:16:33.204  6495  6514 I PreferredLocationsRemot: Preferred location cache hit
+12-02 13:16:33.206  6495  6511 I LocationProviderImpl: Returning cached location (error=0), age=PT28.084S
+12-02 13:16:33.208  6495  6514 I LocalWeatherCacheAccess: Loading local weather from cache
+12-02 13:16:33.209  6495  6516 I WidgetDataHandler: Emitted widget data with these differences: localWeather
+12-02 13:16:33.209  6495  6516 I WidgetDataHandler: Logging widget event: WIDGET_UPDATE_SUCCEEDED
+12-02 13:16:33.213  6495  6512 I LocationProviderImpl: Returning cached location (error=0), age=PT28.089S
+12-02 13:16:33.214  6495  6512 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-02 13:16:33.216 16489 16493 W droid.deskclock: Reducing the number of considered missed Gc histogram windows from 369 to 100
+12-02 13:16:33.217  1701  1756 I system_server: NativeAlloc young concurrent mark compact GC freed 13MB AllocSpace bytes, 0(0B) LOS objects, 83% free, 82MB/512MB, paused 336us,13.089ms total 100.070ms
+12-02 13:16:33.229  6495  6516 W JobInfo : Requested important-while-foreground flag for job102070 is ignored and takes no effect
+12-02 13:16:33.229  6495  6516 D WM-SystemJobScheduler: Scheduling work ID e046533b-3a40-416e-bb13-ce1899517365 (androidx.glance.session.SessionWorker), Job ID 102070
+12-02 13:16:33.234  6495  6516 D WM-GreedyScheduler: Starting work for e046533b-3a40-416e-bb13-ce1899517365
+12-02 13:16:33.234  6495  6495 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=e046533b-3a40-416e-bb13-ce1899517365, generation=0)
+12-02 13:16:33.235  6495  6514 D WM-Processor: p: processing WorkGenerationalId(workSpecId=e046533b-3a40-416e-bb13-ce1899517365, generation=0)
+12-02 13:16:33.245  6495  6514 D WM-Processor: Work WorkGenerationalId(workSpecId=e046533b-3a40-416e-bb13-ce1899517365, generation=0) is already enqueued for processing
+12-02 13:16:33.246  6495  6514 D WM-EnqueueRunnable: WorkSpec 553716e1-5cf7-4a71-bd38-05f57c77b51e with unique name "sessionWorkerKeepEnabled" is already in state ENQUEUED. Ignoring enqueue with ExistingWorkPolicy.KEEP for: [a1a1661d-d8ad-472f-b541-3e0ec6c81230]
+12-02 13:16:33.246  6495  6512 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT3.117595S
+12-02 13:16:33.246  6495  6514 I WidgetUpdateWorker: finished in 138 ms
+12-02 13:16:33.246  6495  6512 I LocalWeatherCacheAccess: Returning local weather as cache hit
+12-02 13:16:33.248  6495  6495 D WM-WorkerWrapper: Starting work for androidx.glance.session.SessionWorker
+12-02 13:16:33.250  6495  6511 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=68a91602-9ee0-4b17-b029-63bbdf5c621d, class=com.google.apps.tiktok.contrib.work.TikTokListenableWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,TikTokWorker#com.google.android.apps.weather.widget.datastore.PixelWeatherWidgetUpdateWorker } ]
+12-02 13:16:33.251  6495  6495 D WM-Processor: p 68a91602-9ee0-4b17-b029-63bbdf5c621d executed; reschedule = false
+12-02 13:16:33.251  6495  6495 D WM-SystemJobService: 68a91602-9ee0-4b17-b029-63bbdf5c621d executed on JobScheduler
+12-02 13:16:33.253  6495  6514 D WM-SystemJobScheduler: Cancelling work ID 68a91602-9ee0-4b17-b029-63bbdf5c621d, Job ID 102069
+12-02 13:16:33.256  6495  6514 D WM-GreedyScheduler: Cancelling work ID 68a91602-9ee0-4b17-b029-63bbdf5c621d
+12-02 13:16:33.258  6495  6495 I FullForecastWidget: Providing new Pixel Weather Full Forecast Widget composable
+12-02 13:16:33.538  1056  1056 D AudioFlinger: onStateChanged: pid:12558  uid:10500  state:unfrozen - no freeze activity
+12-02 13:16:33.540  1701  1800 D ActivityManager: sync unfroze 12558 com.discord for 3
+12-02 13:16:33.555 12558 12558 I TTIFactory: Receiver: com.google.firebase.iid.FirebaseInstanceIdReceiver, intent=Intent { act=com.google.android.c2dm.intent.RECEIVE flg=0x11000010 xflg=0x4 pkg=com.discord cmp=com.discord/com.google.firebase.iid.FirebaseInstanceIdReceiver (has extras) }
+12-02 13:16:33.613 12558  8656 I SentryBreadcrumb: Kotlin NotificationClient received Notification.
+12-02 13:16:33.620 12558 12558 I TTIFactory: Receiver: com.google.firebase.iid.FirebaseInstanceIdReceiver, intent=Intent { act=com.google.android.c2dm.intent.RECEIVE flg=0x11000010 xflg=0x4 pkg=com.discord cmp=com.discord/com.google.firebase.iid.FirebaseInstanceIdReceiver (has extras) }
+12-02 13:16:33.734  1701  3320 W Utils   : The vibration Uri is null.
+12-02 13:16:33.747  1701  1701 V NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-02 13:16:33.752 31621 31661 I AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-02 13:16:33.757 12558  8656 I SentryBreadcrumb: Kotlin NotificationClient received Notification.
+12-02 13:16:33.761  6263  6301 D PeopleSpaceWidgetMgr: No app widget ids returned
+12-02 13:16:33.776 12558  8656 E AudioAttributes: Invalid stream type -1 for AudioAttributes
+12-02 13:16:33.791  1701  3316 W Utils   : The vibration Uri is null.
+12-02 13:16:33.804 31621 31661 I AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-02 13:16:33.807  6263  6301 D PeopleSpaceWidgetMgr: No app widget ids returned
+12-02 13:16:33.903  6263  6263 D InsetsController: hide(ime())
+12-02 13:16:33.903  6263  6263 I ImeTracker: com.android.systemui:6a742b04: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false userId 0 displayId 0
+12-02 13:16:33.904  6263  6263 I ImeTracker: com.android.systemui:6a742b04: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-02 13:16:34.306  1876  1881 I pixel-thermal: VIRTUAL-USB-UI:0 raw data: USB2-MINUS-CHG:-2669 VIRTUAL-USB-UI:0 charger_skin_therm:26705 usb_pwr_therm2:24036 
+12-02 13:16:34.306  1876  1881 I pixel-thermal: VIRTUAL-USB-THROTTLING:0 raw data: USB2-MINUS-CHG:-2669 VIRTUAL-USB-THROTTLING:0 usb_pwr_therm2:24036 
+12-02 13:16:34.306  1876  1881 I pixel-thermal: Power rails total power: 365.90 mW for 60068 ms
+12-02 13:16:34.307  1876  1881 I pixel-thermal: Power rails [L8S_UFS_VCCQ: 16.99 mW] [S2S_VDD_G3D: 3.01 mW] [S10S_VDD2L: 12.90 mW] [S5S_VDDQ_MEM: 7.31 mW] [S4S_VDD2H_MEM: 22.93 mW] [S9S_VDD_AOC: 17.09 mW] 
+12-02 13:16:34.307  1876  1881 I pixel-thermal: Power rails [S10M_VDD_TPU: 13.19 mW] [L2S_VDD_AOC_RET: 6.27 mW] [L9S_GNSS_CORE: 5.40 mW] [S1M_VDD_MIF: 37.73 mW] [S5M_VDD_INT: 25.28 mW] [S4M_VDD_CPUCL0: 58.25 mW] 
+12-02 13:16:34.307  1876  1881 I pixel-thermal: Power rails [S2M_VDD_CPUCL2: 31.57 mW] [S3M_VDD_CPUCL1: 24.12 mW] [L15M_VDD_SLC_M: 14.42 mW] [VSYS_PWR_DISPLAY: 69.46 mW] 
+12-02 13:16:34.307  1876  1881 I pixel-thermal: CDEV log usbc-port state:0 fcc state:0 thermal-cpufreq-1 state:0 tpu_cooling state:0 thermal-gpufreq-0 state:0 thermal-cpufreq-2 state:0 thermal-cpufreq-0 state:0 
+12-02 13:16:34.479  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:34.516 20198 20198 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-02 13:16:34.567  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:34.569  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-02 13:16:34.569  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-02 13:16:34.569  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:34.569  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:34.575  2764  2803 D IwlanDataService: onCapabilitiesChanged: 124 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=13504Kbps LinkDnBandwidth>=52411Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: be:fb:e4:f5:82:ea, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ac, RSSI: -65, Link speed: 351Mbps, Tx Link speed: 351Mbps, Max Supported Tx Link speed: 866Mbps, Calculated Tx : 208Mbps, Rx Link speed: 351Mbps, Max Supported Rx Link speed: 866Mbps, Calculated Rx : 329Mbps, Frequency: 5220MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -65 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-02 13:16:34.575  2764  2803 D IwlanDataService: Network 124 connected using transport WIFI
+12-02 13:16:34.576  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 124
+12-02 13:16:34.601 20198 20198 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-02 13:16:34.601 20198 20198 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-02 13:16:34.603 20198  8855 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-02 13:16:34.603 20198  8855 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-02 13:16:34.606 20198  8855 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-02 13:16:34.607 20198  8855 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-02 13:16:34.607 27628 27672 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-02 13:16:34.611 20198  7823 I NearbyMediums: Wifi changed new SSID: "SutliffIOT"
+12-02 13:16:34.612  1023  1085 D CHRE    : @ 2171881.875: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x50 msgType 112 payload size 14
+12-02 13:16:34.612 20198  7823 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-02 13:16:34.612  1023  1085 I CHRE    : @ 2171881.875: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-02 13:16:34.612  1023  1085 I CHRE    : @ 2171881.875: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-02 13:16:34.612  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 3] [i 4]
+12-02 13:16:34.624 20198 20198 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-02 13:16:34.624 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:34.624 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-02 13:16:34.624 20198 20198 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-02 13:16:34.624 20198 20198 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-02 13:16:34.624 20198 20198 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-02 13:16:34.625 20198 20405 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-02 13:16:34.626 20198 20405 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-02 13:16:34.626 20198 20198 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-02 13:16:34.626 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:34.626 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-02 13:16:34.626 20198 20198 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-02 13:16:34.626 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:34.627 20198 20198 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-02 13:16:35.112 20198  7823 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-02 13:16:35.174  1701  2012 D ActivityManager: freezing 17186 io.homeassistant.companion.android
+12-02 13:16:35.181  1701  2012 D ActivityManager: freezing 17321 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-02 13:16:35.187  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:35.190  1701  2098 D InetDiagMessage: Destroyed 1 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:35.190  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10312} in 7ms
+12-02 13:16:35.382  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:35.385  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:35.385  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={99167} in 6ms
+12-02 13:16:36.191  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2979 raw data: VIRTUAL-NEUTRAL:25297.9 VIRTUAL-NEUTRAL-SKIN2:24977.1 VIRTUAL-QUIET-NEUTRAL:24288.3 VIRTUAL-SKIN:25297.9 disp_therm:24317 gnss_tcxo_therm:25979 neutral_therm:24387 quiet_therm:24246 skin_therm1:25909 skin_therm2:26354 
+12-02 13:16:36.197  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2979 raw data: VIRTUAL-SKIN:25297.9 
+12-02 13:16:36.197  2362  2554 I TemperatureStateSource: temperature was set
+12-02 13:16:36.198  2362  2554 D ImpulseStateSource: Notify clients: 217012
+12-02 13:16:36.198  2362  2554 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-02 13:16:36.214  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-02 13:16:37.579  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:37.673  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-02 13:16:37.673  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-02 13:16:37.673  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:37.674  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:37.674  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:37.679  2764  2803 D IwlanDataService: onCapabilitiesChanged: 124 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=13504Kbps LinkDnBandwidth>=52411Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: be:fb:e4:f5:82:ea, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ac, RSSI: -66, Link speed: 234Mbps, Tx Link speed: 234Mbps, Max Supported Tx Link speed: 866Mbps, Calculated Tx : 270Mbps, Rx Link speed: 351Mbps, Max Supported Rx Link speed: 866Mbps, Calculated Rx : 329Mbps, Frequency: 5220MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -66 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-02 13:16:37.679  2764  2803 D IwlanDataService: Network 124 connected using transport WIFI
+12-02 13:16:37.686  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 124
+12-02 13:16:37.695 20198 20198 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-02 13:16:37.695 20198 20198 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-02 13:16:37.695 20198  8855 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-02 13:16:37.695 20198  8855 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-02 13:16:37.697 27628 27672 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-02 13:16:37.698 20198  8855 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-02 13:16:37.699  1023  1085 D CHRE    : @ 2171884.965: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x50 msgType 112 payload size 14
+12-02 13:16:37.699  1023  1085 I CHRE    : @ 2171884.965: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-02 13:16:37.699  1023  1085 I CHRE    : @ 2171884.965: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-02 13:16:37.699 20198  8855 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-02 13:16:37.703 20198 20198 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-02 13:16:37.703 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:37.703 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-02 13:16:37.703 20198 20198 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-02 13:16:37.703 20198 20198 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-02 13:16:37.703 20198 20198 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-02 13:16:37.704 20198  7823 I NearbyMediums: Wifi changed new SSID: "SutliffIOT"
+12-02 13:16:37.704 20198  7823 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-02 13:16:37.705 20198 20198 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-02 13:16:37.705 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:37.705 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-02 13:16:37.705 20198 20198 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-02 13:16:37.705 20198 20198 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-02 13:16:37.706 20198 20198 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-02 13:16:37.707  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 3] [i 4]
+12-02 13:16:37.708 20198 20405 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-02 13:16:37.708 20198 20405 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-02 13:16:38.205 16489 28914 I libbinder.IPCThreadState: oneway function results for code 2 on binder at 0xb400007732e50760 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-02 13:16:38.206 20198  7823 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-02 13:16:39.797  6495 14804 V ClearcutMetricXmitter: Transmission is done.
+12-02 13:16:39.798  6495 14804 V ClearcutMetricXmitter: Transmission is done.
+12-02 13:16:39.800  6495 14804 V ClearcutMetricXmitter: Transmission is done.
+12-02 13:16:40.132  1701  2012 D ActivityManager: freezing 23555 com.google.android.gms.unstable
+12-02 13:16:40.678  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:40.774  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:40.774  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:40.774  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:40.957  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-02 13:16:40.990  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-02 13:16:41.485  1701  1800 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10160, 31621, 1)
+12-02 13:16:41.487  1701  1800 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10166, 27913, 1)
+12-02 13:16:41.491  1701  1800 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10166, 19358, 1)
+12-02 13:16:41.491  1701  1800 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10312, 17321, 1)
+12-02 13:16:41.893  2298 16090 D DhcpClient: Received packet: 9c:32:ce:54:db:ad ACK: your new IP /192.168.1.51, netmask /255.255.255.0, gateways [/192.168.1.1] DNS servers: /192.168.1.1 /8.8.8.8 , lease time 7200, domain localdomain
+12-02 13:16:43.204  1701  2012 D ActivityManager: freezing 16489 com.google.android.deskclock
+12-02 13:16:43.218  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-02 13:16:43.223  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-02 13:16:43.224  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10174} in 11ms
+12-02 13:16:43.778  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:43.815  1701  1807 W ProcessStats: Tracking association SourceState{8bec8d8 com.google.android.googlequicksearchbox:interactor/10166 BFgs #1598816} whose proc state 4 is better than process ProcessState{2f1aa5e com.google.android.googlequicksearchbox:search/10166 pkg=com.google.android.googlequicksearchbox} proc state 14 (11 skipped)
+12-02 13:16:43.904  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:43.905  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:43.905  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:44.936  2882  8898 I DailyPingWorker: DailyPingWorker.<init>():45 Initialized DailyPingWorker.
+12-02 13:16:44.946  2882  2882 I DailyPingWorker: DailyPingWorker.startWorkInner():63 Completed work: WORK_ID = daily_ping_work
+12-02 13:16:44.946  2882  8898 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=042b4422-95e5-46bc-b835-e40d09d65e2e, class=com.google.android.libraries.inputmethod.dailyping.DailyPingWorker, tags={ com.google.android.libraries.inputmethod.dailyping.DailyPingWorker,daily_ping_work } ]
+12-02 13:16:45.006  1701  2004 D ActivityManager: sync unfroze 4693 com.google.android.apps.turbo:aab for 6
+12-02 13:16:45.035  4693  4713 W Turbo.InferAppBucketsJob: Models given by config: 1
+12-02 13:16:45.041  1701  1889 I PackageManager: getInstalledPackages: callingUid=10131 flags=8192 updatedFlags=794624 userId=0
+12-02 13:16:45.062  4693  4700 W .apps.turbo:aab: Reducing the number of considered missed Gc histogram windows from 360 to 100
+12-02 13:16:45.153  4693  4713 W Turbo.ModelFactory: current model: 13
+12-02 13:16:46.202  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2371 raw data: VIRTUAL-NEUTRAL:25237.1 VIRTUAL-NEUTRAL-SKIN2:24874.2 VIRTUAL-QUIET-NEUTRAL:24221 VIRTUAL-SKIN:25237.1 disp_therm:24270 gnss_tcxo_therm:25956 neutral_therm:24270 quiet_therm:24200 skin_therm1:25909 skin_therm2:26284 
+12-02 13:16:46.203  2362  2491 D ImpulseStateSource: Notify clients: 217013
+12-02 13:16:46.498  4693  4713 W Turbo.ModelFactory: current model: 12
+12-02 13:16:46.515  1701  2913 I PackageManager: getInstalledPackages: callingUid=10131 flags=8192 updatedFlags=794624 userId=0
+12-02 13:16:46.567  1701  2913 I PackageManager: getInstalledPackages: callingUid=10131 flags=8192 updatedFlags=794624 userId=0
+12-02 13:16:46.636  4693  4713 W Turbo.AppStandbyBucketManager: Successfully invoked usm.setAppStandbyBuckets()
+12-02 13:16:46.639  1701  2913 D ActivityManager: sync unfroze 2662 com.android.settings for 7
+12-02 13:16:46.639  1701  2913 D ActivityManager: sync unfroze 13021 com.android.keychain for 7
+12-02 13:16:46.640  1701  2913 D ActivityManager: sync unfroze 30013 com.google.android.apps.wellbeing for 7
+12-02 13:16:46.644  2662  2679 D CommandContentProvider: callerPackage: com.google.android.apps.turbo
+12-02 13:16:46.644  2662  2679 D BatteryUsageContentProvider: getQueryBatteryEventTypes from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1796231775035&batteryEventType=1
+12-02 13:16:46.644  2662  2679 D BatteryUsageContentProvider: getQueryTimestampMs from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1796231775035&batteryEventType=1
+12-02 13:16:46.645  2662  2679 W BatteryUsageContentProvider: getBatteryEvents() in 1/ms
+12-02 13:16:46.648 30013 30013 W TimedProcessReaper: Current importance is: 230
+12-02 13:16:46.911  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:47.019  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:47.021  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:47.021  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:48.158  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1796154248856
+12-02 13:16:50.028  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-02 13:16:50.163  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-02 13:16:50.164  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-02 13:16:50.164  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-02 13:16:51.217  2362  2491 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-02 13:16:51.218  2362  2491 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-02 13:16:52.746  1300  1300 I adbd    : adbd service requested 'exec:screencap '-p''
+12-02 13:16:52.842  8961  8961 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-02 13:16:52.842  8961  8961 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-02 13:16:52.843  8961  8961 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-02 13:16:53.060  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''
