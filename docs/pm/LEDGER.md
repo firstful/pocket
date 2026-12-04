@@ -1674,3 +1674,28 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-04T06:15Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; spot-check PASS
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702/1698 green. HEAD=`fc5613f` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified: `apps.ffilt.us/apps.json` Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B; fresh APK sha256 == catalog. Cache-Control no-store/no-cache/must-revalidate, Expires 0, Pragma no-cache intact.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117, versionName `1.0.117-72e33fd` (matches store tip).
+- Homelab MCP todo board: 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/otel/sms → only tangential #54/#107/#180/#264/#355/#380). No Pocket todos need action.
+- Gateway health: llm.ffilt.us HTTP 200; telemetry.ffilt.us HTTP 405 (up, ingest-only).
+
+### QA Outcomes (inline spot-check; ts 20261204T061547Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 / versionName `1.0.117-72e33fd`. Evidence: `docs/pm/logs/20261204T061547Z-identity.log`.
+- Launch/no-crash PASS: foreground `com.sutliff.pocket/.MainActivity`, no FATAL/AndroidRuntime/ANR. Evidence: `docs/pm/logs/20261204T061547Z-launch.log`, `docs/pm/screenshots/20261204T061547Z-launch.png` (133,755 B, valid PNG).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261204T061547Z-crypto.log` (0 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261204T061547Z-permission.log` (0 B).
+- Hello/web_search not re-exercised this run (no code change since vc117; prior 2026-12-03T18:04Z full PASS stands; gateway 200 confirms reachability).
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Spot-check evidence committed with this update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
