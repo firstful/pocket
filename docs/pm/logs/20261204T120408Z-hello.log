@@ -1,0 +1,8 @@
+=== hello stream evidence ===
+12-04 07:06:52.384 10165 10179 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-04 07:07:04.222 10165 10179 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-04 07:07:04.223 10165 10179 D PocketNet: streamChat: first data (283 bytes): {"id":"chatcmpl-0de979162836465e8dade5512f3aa9ae","object":"chat.completion.chunk","created":1796386021,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant","content":"Hello!","reasoning":null,"tool_calls":null}}],"usage":null}
+12-04 07:07:04.228 10165 10179 D PocketNet: streamChat: [DONE] after 11 lines (5 data)
+12-04 07:07:04.228 10165 10179 D PocketNet: streamChat: loop done, lines=11 data=5
+=== key lines ===
+2478:12-04 07:07:04.222 10165 10179 D PocketNet: streamChat: response code=200 content-type=text/event-stream
