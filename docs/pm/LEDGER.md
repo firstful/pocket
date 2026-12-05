@@ -1787,3 +1787,33 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-05T06:08Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; fresh spot-check PASS
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc` completed/success (push, run_number 121); 1710/1702 green. HEAD=`fa8d476` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store: catalog Pocket row `1.0.117-72e33fd` vc117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B (byte-level verified 2026-12-04T18:04Z). No drift.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store). Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/otel/telemetry/sms/keystore/config-import/remote-agent → only tangential #54/#107/#180/#264/#311/#355/#380). No Pocket todos need action.
+
+### QA Outcomes (inline by Rook; ts 20261205T060813Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 / versionName `1.0.117-72e33fd`. Evidence: `docs/pm/logs/20261205T060813Z-identity.log`.
+- Launch/no-crash PASS: foreground `com.sutliff.pocket/.MainActivity`; crash scan 0 matches. Evidence: `docs/pm/logs/20261205T060813Z-crash.log` (0 B), `docs/pm/screenshots/20261205T060813Z-launch.png`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 11 lines (5 data)`, `loop done, lines=11 data=5`, no gateway error. Evidence: `docs/pm/logs/20261205T060813Z-hello.log`.
+- Web search: not freshly captured this run (ADB input fragility; composer send did not register; UI showed prior conversation). Last clean PASS 2026-12-03T18:04Z (`WebSearchTool: response code=200 html_len=30554 ... result_count=8`, follow-up `lines=223 data=111`). Carried proof stands; no code change since.
+- Settings/UI: carried from 2026-12-03T18:04Z full PASS (Settings screen rendered with Inference Server/Base URL/API Key/Model/Generation/Stream responses/Appearance). No code change since (HEAD docs-only). No regression suspected.
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261205T060813Z-crypto.log` (0 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261205T060813Z-permission.log` (0 B).
+- OTEL not re-exercised this run; service up (telemetry 405); prior 2026-11-16 proof stands.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Inline spot-check evidence committed with this update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
