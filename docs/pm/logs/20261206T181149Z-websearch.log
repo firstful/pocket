@@ -1,0 +1,15 @@
+12-06 13:14:13.801 23248 23283 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-06 13:14:15.717 23248 23283 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-06 13:14:15.718 23248 23283 D PocketNet: streamChat: first data (287 bytes): {"id":"chatcmpl-9b26d857dd9040349849b9411f3c631b","object":"chat.completion.chunk","created":1796580853,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant","content":null,"reasoning_content":"**","tool_calls":null}}],"usage":null}
+12-06 13:14:16.001 23248 23283 D PocketNet: streamChat: [DONE] after 173 lines (86 data)
+12-06 13:14:16.001 23248 23283 D PocketNet: streamChat: loop done, lines=173 data=86
+12-06 13:14:16.008 23248 23283 D WebSearchTool: start query_len=26 max_results=8
+12-06 13:14:17.050 23248 23283 D WebSearchTool: response code=200 html_len=28368 duration_ms=1041
+12-06 13:14:17.053 23248 23283 D WebSearchTool: parsed titles=10 snippets=10
+12-06 13:14:17.056 23248 23283 D WebSearchTool: done result_count=8 duration_ms=1041
+12-06 13:14:17.068 23248 23320 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-06 13:14:19.371 23248 23320 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-06 13:14:19.372 23248 23320 D PocketNet: streamChat: first data (287 bytes): {"id":"chatcmpl-13a5fd5305e346888c6fb8792ead9ed8","object":"chat.completion.chunk","created":1796580856,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"finish_reason":null,"delta":{"role":"assistant","content":null,"reasoning_content":"**","tool_calls":null}}],"usage":null}
+12-06 13:14:19.907 23248 23320 D PocketNet: streamChat: [DONE] after 189 lines (94 data)
+12-06 13:14:19.907 23248 23320 D PocketNet: streamChat: loop done, lines=189 data=94
+12-06 13:14:21.599 23248 23282 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
