@@ -1,0 +1,16 @@
+=== Crypto regression scan (20261206T060718Z) ===
+Scanned captured logs:
+  docs/pm/logs/20261206T060718Z-identity.log
+  docs/pm/logs/20261206T060718Z-launch.log
+  docs/pm/logs/20261206T060718Z-hello.log
+  docs/pm/logs/20261206T060718Z-websearch.log
+Pattern: caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal
+Per-file match counts:
+  20261206T060718Z-identity.log: 0
+  20261206T060718Z-launch.log: 0
+  20261206T060718Z-hello.log: 0
+  20261206T060718Z-websearch.log: 0
+Total matches: 0
+Matching lines:
+(none)
+VERDICT: PASS (0 matches)

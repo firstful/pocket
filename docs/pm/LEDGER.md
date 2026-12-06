@@ -1876,3 +1876,31 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-06T06:07Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — reconciled stranded 06:07Z QA evidence (no code change)
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc` completed/success (push, run_number 121); 1710/1702 green. Local HEAD `4e41e66` docs-only ahead of origin `2a5bfd5` (reconciling 20261205T181104Z evidence); both `4e41e66` and this commit pushed this run. No code drift. Store tip `1.0.117-72e33fd` vc117 sha `1d9900e14631…e358` == HEAD code SHA.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd`. Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/otel/telemetry/sms/keystore/config-import → only tangential #54/#107/#180/#264/#311/#355/#380). No Pocket todos need action.
+
+### Reconciled stranded evidence (2026-12-06T06:07Z run, never ledgered)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store tip). Evidence: `docs/pm/logs/20261206T060718Z-identity.log`.
+- Launch/no-crash PASS: `mCurrentFocus=Window{… com.sutliff.pocket/com.sutliff.pocket.MainActivity}`, `mFocusedApp=ActivityRecord{… com.sutliff.pocket/.MainActivity}`. Evidence: `docs/pm/logs/20261206T060718Z-launch.log`, `docs/pm/screenshots/20261206T060718Z-launch.png`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 13 lines (6 data)`, `loop done, lines=13 data=6`, no gateway error. Evidence: `docs/pm/logs/20261206T060718Z-hello.log`, `docs/pm/screenshots/20261206T060718Z-hello.png`.
+- Web search PASS: `WebSearchTool: start query_len=20 max_results=8`, `response code=200 html_len=29756 duration_ms=959`, `parsed titles=10 snippets=10`, `done result_count=8 duration_ms=959`; follow-up stream `response code=200`. Real titled/URL results, no timeout/No-results/NetworkOnMainThread. Evidence: `docs/pm/logs/20261206T060718Z-websearch.log`, `docs/pm/screenshots/20261206T060718Z-websearch.png`.
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261206T060718Z-crypto.log` (590 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission`. Evidence: `docs/pm/logs/20261206T060718Z-permission.log` (553 B).
+- All three 060718Z screenshots verified valid PNG via `file`. No product regression.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Reconciled stranded 06:07Z QA evidence + pushed local commit `4e41e66` (reconciling 20261205T181104Z evidence) together with this commit. Ledger now current.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
