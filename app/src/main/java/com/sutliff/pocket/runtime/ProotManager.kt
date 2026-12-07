@@ -218,7 +218,10 @@ class ProotManager(private val context: Context) {
      * - Android app cache at /android-cache for sharing files
      * Network is shared with host (proot default) so services can bind/listen.
      */
-    fun buildCommand(cmd: String, cwd: String = "/root"): List<String> {
+    fun buildCommand(cmdRaw: String, cwd: String = "/root"): List<String> {
+        // "[verbose]" prefix => run proot with -v 1 (debug aid over ADB).
+        val verbose = cmdRaw.startsWith("[verbose]")
+        val cmd = if (verbose) cmdRaw.removePrefix("[verbose]") else cmdRaw
         workspace.mkdirs()
         disksDir.mkdirs()
         File(alpineRoot, "workspace").mkdirs()
@@ -238,6 +241,7 @@ class ProotManager(private val context: Context) {
             // identity (setgid/setuid on the tracee), which Android's app
             // seccomp filter traps -> SIGSYS (signal 31) on aarch64.
             "-0",
+            *(if (verbose) arrayOf("-v", "1") else emptyArray()),
             "-r", alpineRoot.absolutePath,
             "-b", "/dev",
             // NOTE: do NOT bind host /proc or /sys. Binding them makes proot
