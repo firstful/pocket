@@ -184,8 +184,8 @@ class ProotManager(private val context: Context) {
                 "mkdir -p /workspace /disks /var/lib/pocket",
                 "echo ok"
             ).joinToString(" && ")
-            val pb = ProcessBuilder(buildCommand(cmd))
-            val process = pb.redirectErrorStream(true).start()
+            val pb = newProcessBuilder(cmd)
+            val process = pb.start()
             val output = process.inputStream.bufferedReader().readText()
             val rc = process.waitFor()
             Log.d(TAG, "provision rc=$rc output=$output")
@@ -229,6 +229,23 @@ class ProotManager(private val context: Context) {
             "-w", cwd,
             "/bin/sh", "-lc", envPrefix + cmd
         )
+    }
+
+    /**
+     * Spawn a proot command with the environment proot needs on Android:
+     * PROOT_TMP_DIR (app data dirs are not writable at proot's default
+     * locations) and PROOT_NO_SECCOMP (some Android kernels expose a seccomp
+     * filter that breaks proot's ptrace acceleration).
+     */
+    fun newProcessBuilder(cmd: String, cwd: String = "/root"): ProcessBuilder {
+        val tmpDir = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
+        val pb = ProcessBuilder(buildCommand(cmd, cwd))
+        pb.redirectErrorStream(true)
+        pb.environment()["PROOT_TMP_DIR"] = tmpDir.absolutePath
+        pb.environment()["PROOT_NO_SECCOMP"] = "1"
+        pb.environment()["HOME"] = "/root"
+        pb.environment()["TMPDIR"] = "/tmp"
+        return pb
     }
 
     private fun shellQuote(s: String): String {

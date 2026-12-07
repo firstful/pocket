@@ -648,7 +648,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             }
             if (pm.isReady()) {
                 return try {
-                    val pb = ProcessBuilder(pm.buildCommand(command, cwd))
+                    val pb = pm.newProcessBuilder(command, cwd)
                     val process = pb.redirectErrorStream(true).start()
                     val output = process.inputStream.bufferedReader().readText()
                     val exitCode = process.waitFor()
@@ -829,7 +829,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             }
             if (!pm.isReady()) return "Error: proot environment not ready"
             return try {
-                val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                val pb = pm.newProcessBuilder(cmd, "/workspace")
                 val process = pb.redirectErrorStream(true).start()
                 val output = process.inputStream.bufferedReader().readText()
                 val exitCode = process.waitFor()
@@ -898,7 +898,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         if (!pm.isReady()) return "Error: proot environment not ready"
                         val outPath = "/disks/${safe}.tar.gz"
                         val cmd = "tar -czf ${shellQuote(outPath)} -C ${shellQuote(source)} . && echo EXPORT_OK && ls -lh ${shellQuote(outPath)}"
-                        val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                        val pb = pm.newProcessBuilder(cmd, "/workspace")
                         val process = pb.redirectErrorStream(true).start()
                         val output = process.inputStream.bufferedReader().readText()
                         val exitCode = process.waitFor()
@@ -914,7 +914,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         }
                         if (!pm.isReady()) return "Error: proot environment not ready"
                         val cmd = "mkdir -p ${shellQuote(target)} && tar -xzf ${shellQuote("/disks/${file.name}")} -C ${shellQuote(target)} && echo IMPORT_OK && find ${shellQuote(target)} | head -40"
-                        val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                        val pb = pm.newProcessBuilder(cmd, "/workspace")
                         val process = pb.redirectErrorStream(true).start()
                         val output = process.inputStream.bufferedReader().readText()
                         val exitCode = process.waitFor()

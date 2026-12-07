@@ -42,7 +42,7 @@ object ProcessSupervisor {
         val id = "%s_%d".format(name, System.currentTimeMillis())
         val dir = logsDir(context)
         val logFile = File(dir, "$id.log")
-        val process = ProcessBuilder(pm.buildCommand(command, cwd))
+        val process = pm.newProcessBuilder(command, cwd)
             .redirectErrorStream(true)
             .start()
         val pid = try {

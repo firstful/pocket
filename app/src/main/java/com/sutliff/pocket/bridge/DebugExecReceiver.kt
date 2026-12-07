@@ -42,7 +42,7 @@ class DebugExecReceiver : BroadcastReceiver() {
                     val pm = ProotManager(context.applicationContext)
                     if (!pm.isReady()) pm.ensureReady()
                     result = if (pm.isReady()) {
-                        val pb = ProcessBuilder(pm.buildCommand(cmd, cwd))
+                        val pb = pm.newProcessBuilder(cmd, cwd)
                         val proc = pb.redirectErrorStream(true).start()
                         val out = proc.inputStream.bufferedReader().readText()
                         val rc = proc.waitFor()
