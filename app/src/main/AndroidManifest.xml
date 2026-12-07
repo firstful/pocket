@@ -90,5 +90,14 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Debug-only ADB exec hook for on-device validation (no UI needed). -->
+        <receiver
+            android:name=".bridge.DebugExecReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.sutliff.pocket.DEBUG_EXEC" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

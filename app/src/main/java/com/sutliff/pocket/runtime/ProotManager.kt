@@ -16,14 +16,26 @@ class ProotManager(private val context: Context) {
     private val rootDir = File(context.filesDir, "proot_env")
     private val prootBin = File(rootDir, "bin/proot")
     private val alpineRoot = File(rootDir, "alpine")
+    private val workspace = File(context.filesDir, "workspace") // persistent user workspace
+    private val disksDir = File(context.filesDir, "disks")       // virtual disk images/exports
     private val client = OkHttpClient()
 
     fun isReady(): Boolean = prootBin.exists() && alpineRoot.exists() && File(alpineRoot, "bin/sh").exists()
+    fun workspacePath(): String = workspace.absolutePath
+    fun disksPath(): String = disksDir.absolutePath
+    fun alpineRootPath(): String = alpineRoot.absolutePath
+    fun envRootPath(): String = rootDir.absolutePath
 
-    private val provisionMarker = File(rootDir, ".provisioned")
+    private val provisionMarker = File(rootDir, ".provisioned_v2")
 
     suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {
+        // Always ensure persistent dirs exist (host-backed, mounted into proot).
+        workspace.mkdirs()
+        disksDir.mkdirs()
         if (isReady()) {
+            File(alpineRoot, "workspace").mkdirs()
+            File(alpineRoot, "disks").mkdirs()
+            File(alpineRoot, "android-cache").mkdirs()
             if (!provisionMarker.exists()) provisionPackages()
             return@withContext true
         }
@@ -31,8 +43,13 @@ class ProotManager(private val context: Context) {
         try {
             if (!prootBin.exists()) downloadProot()
             if (!alpineRoot.exists()) downloadAlpine()
-            if (isReady() && !provisionMarker.exists()) provisionPackages()
-            true
+            if (isReady()) {
+                File(alpineRoot, "workspace").mkdirs()
+                File(alpineRoot, "disks").mkdirs()
+                File(alpineRoot, "android-cache").mkdirs()
+                if (!provisionMarker.exists()) provisionPackages()
+            }
+            isReady()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to set up proot environment", e)
             false
@@ -91,31 +108,71 @@ class ProotManager(private val context: Context) {
     private fun provisionPackages() {
         if (!isReady()) return
         try {
-            val cmd = "apk add --no-cache bash python3 curl wget ripgrep grep jq git 2>&1 | tail -20"
+            // Package manager: apk (Alpine). Install core tools + python3 + pip.
+            val cmd = listOf(
+                "export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "apk update >/tmp/apk-update.log 2>&1 || true",
+                "apk add --no-cache bash coreutils python3 py3-pip curl wget ripgrep grep jq git tar gzip ca-certificates iproute2 busybox-extras >/tmp/apk-install.log 2>&1 || true",
+                "python3 -m ensurepip --upgrade >/tmp/ensurepip.log 2>&1 || true",
+                "python3 -m pip install --upgrade pip setuptools wheel >/tmp/pip-upgrade.log 2>&1 || true",
+                "mkdir -p /workspace /disks /var/lib/pocket",
+                "echo ok"
+            ).joinToString(" && ")
             val pb = ProcessBuilder(buildCommand(cmd))
             val process = pb.redirectErrorStream(true).start()
-            process.waitFor()
-            val out = process.inputStream.bufferedReader().readText()
-            Log.d(TAG, "provision output: $out")
+            val output = process.inputStream.bufferedReader().readText()
+            val rc = process.waitFor()
+            Log.d(TAG, "provision rc=$rc output=$output")
             // Also ensure /tmp exists inside rootfs
-            val tmp = File(alpineRoot, "tmp")
-            tmp.mkdirs()
+            File(alpineRoot, "tmp").mkdirs()
+            File(alpineRoot, "workspace").mkdirs()
+            File(alpineRoot, "disks").mkdirs()
+            // Mark provisioned even if some packages failed (network may be unavailable).
+            // Package manager (apk) is present either way; user can install later.
             provisionMarker.writeText("1")
         } catch (e: Exception) {
             Log.e(TAG, "Provision failed", e)
         }
     }
 
-    fun buildCommand(cmd: String): List<String> {
+    /**
+     * Build a proot command. Binds:
+     * - /dev,/proc,/sys for basic system access
+     * - persistent workspace dir at /workspace (survives Alpine re-provision)
+     * - persistent disks dir at /disks (virtual disk images/exports)
+     * - Android app cache at /android-cache for sharing files
+     * Network is shared with host (proot default) so services can bind/listen.
+     */
+    fun buildCommand(cmd: String, cwd: String = "/root"): List<String> {
+        workspace.mkdirs()
+        disksDir.mkdirs()
+        File(alpineRoot, "workspace").mkdirs()
+        File(alpineRoot, "disks").mkdirs()
+        File(alpineRoot, "android-cache").mkdirs()
+        val envPrefix = "export HOME=/root TMPDIR=/tmp PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; " +
+            "cd " + shellQuote(cwd) + " 2>/dev/null || cd /root; "
         return listOf(
             prootBin.absolutePath,
             "-r", alpineRoot.absolutePath,
             "-b", "/dev",
             "-b", "/proc",
             "-b", "/sys",
-            "/bin/sh", "-c", cmd
+            "-b", "${workspace.absolutePath}:/workspace",
+            "-b", "${disksDir.absolutePath}:/disks",
+            "-b", "${context.cacheDir.absolutePath}:/android-cache",
+            "-w", cwd,
+            "/bin/sh", "-lc", envPrefix + cmd
         )
     }
+
+    private fun shellQuote(s: String): String = "'" + s.replace("'", "'"'"'") + "'"
+
+    fun getPersistentPaths(): Map<String, String> = mapOf(
+        "workspace" to workspace.absolutePath,
+        "disks" to disksDir.absolutePath,
+        "alpine_root" to alpineRoot.absolutePath,
+        "proot_env" to rootDir.absolutePath
+    )
 
     fun getRootPath(): String = alpineRoot.absolutePath
 }

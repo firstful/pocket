@@ -620,7 +620,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
     // Core tools (no context needed)
     registry.register(object : Tool {
         override val name = "exec"
-        override val description = "Execute a shell command in the Alpine Linux proot environment."
+        override val description = "Execute a shell command in the Alpine Linux proot environment. Persistent workspace is at /workspace; virtual disks at /disks. Network is shared with host so servers can bind ports."
         override val parameters = buildJsonObject {
             put("type", "object")
             putJsonObject("properties") {
@@ -630,13 +630,14 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 }
                 putJsonObject("cwd") {
                     put("type", "string")
-                    put("description", "Working directory")
+                    put("description", "Working directory (default /workspace)")
                 }
             }
             putJsonArray("required") { add(JsonPrimitive("command")) }
         }
         override fun execute(args: Map<String, String>): String {
             val command = args["command"] ?: return "Error: no command"
+            val cwd = args["cwd"] ?: "/workspace"
             val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
             if (!pm.isReady()) {
                 kotlinx.coroutines.runBlocking {
@@ -647,7 +648,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             }
             if (pm.isReady()) {
                 return try {
-                    val pb = ProcessBuilder(pm.buildCommand(command))
+                    val pb = ProcessBuilder(pm.buildCommand(command, cwd))
                     val process = pb.redirectErrorStream(true).start()
                     val output = process.inputStream.bufferedReader().readText()
                     val exitCode = process.waitFor()
@@ -797,6 +798,246 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         }
     })
 
+    // Package manager tool (Alpine apk inside proot)
+    registry.register(object : Tool {
+        override val name = "pkg"
+        override val description = "Manage packages in the Alpine Linux environment using apk (package manager). Actions: install, remove, list, search, info, update. Persistent across sessions."
+        override val parameters = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject("action") { put("type", "string"); put("description", "install|remove|list|search|info|update|upgrade") }
+                putJsonObject("packages") { put("type", "string"); put("description", "Space-separated package names (for install/remove/search/info)") }
+            }
+            putJsonArray("required") { add(JsonPrimitive("action")) }
+        }
+        override fun execute(args: Map<String, String>): String {
+            val action = args["action"] ?: return "Error: no action"
+            val pkgs = args["packages"]?.trim().orEmpty()
+            val cmd = when (action) {
+                "install" -> { if (pkgs.isBlank()) return "Error: packages required"; "apk add --no-cache $pkgs" }
+                "remove"  -> { if (pkgs.isBlank()) return "Error: packages required"; "apk del $pkgs" }
+                "list"    -> "apk info -vv | sort | tail -200"
+                "search"  -> { if (pkgs.isBlank()) return "Error: packages required"; "apk search $pkgs | sort | tail -100" }
+                "info"    -> { if (pkgs.isBlank()) return "Error: packages required"; "apk info $pkgs" }
+                "update"  -> "apk update"
+                "upgrade" -> "apk update && apk upgrade"
+                else -> return "Error: unknown action $action"
+            }
+            val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
+            if (!pm.isReady()) {
+                kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
+            }
+            if (!pm.isReady()) return "Error: proot environment not ready"
+            return try {
+                val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                val process = pb.redirectErrorStream(true).start()
+                val output = process.inputStream.bufferedReader().readText()
+                val exitCode = process.waitFor()
+                "Exit code: $exitCode\n$output".trim().take(12000)
+            } catch (e: Exception) { "Error: ${e.message}" }
+        }
+    })
+
+    // Virtual disk / persistent storage tools
+    registry.register(object : Tool {
+        override val name = "disk"
+        override val description = "Virtual disk and persistent storage management. Actions: list, info, export, import, create, delete. Disks are tar.gz images stored in /disks (persistent). 'export' archives a directory (default /workspace) to /disks/<name>.tar.gz. 'import' extracts a disk archive into /workspace/<name> (or target). 'create' makes a named empty disk dir. Persistent storage lives at /workspace (survives restarts)."
+        override val parameters = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject("action") { put("type", "string"); put("description", "list|info|export|import|create|delete") }
+                putJsonObject("name") { put("type", "string"); put("description", "Disk name (for export/import/create/delete). Export produces <name>.tar.gz") }
+                putJsonObject("source") { put("type", "string"); put("description", "Source dir to export (default /workspace)") }
+                putJsonObject("target") { put("type", "string"); put("description", "Target dir for import (default /workspace/<name>)") }
+            }
+            putJsonArray("required") { add(JsonPrimitive("action")) }
+        }
+        override fun execute(args: Map<String, String>): String {
+            val action = args["action"] ?: return "Error: no action"
+            val name = args["name"]?.trim().orEmpty()
+            val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
+            pm.workspacePath(); pm.disksPath() // ensure dirs exist via getters
+            val disksHost = java.io.File(ctx.context.filesDir, "disks").also { it.mkdirs() }
+            val workspaceHost = java.io.File(ctx.context.filesDir, "workspace").also { it.mkdirs() }
+            return try {
+                when (action) {
+                    "list" -> {
+                        val files = disksHost.listFiles()?.sortedBy { it.name } ?: emptyList()
+                        if (files.isEmpty()) "No virtual disks in /disks. Use action=create or action=export."
+                        else files.joinToString("\n") { f ->
+                            val kind = if (f.isDirectory) "DIR" else "FILE"
+                            "$kind ${f.name} (${f.length()} bytes)"
+                        }
+                    }
+                    "info" -> {
+                        val sb = StringBuilder()
+                        sb.appendLine("workspace (host): ${workspaceHost.absolutePath}")
+                        sb.appendLine("workspace exists: ${workspaceHost.exists()} size_bytes=${workspaceHost.walkTopDown().filter{it.isFile}.sumOf{it.length()}}")
+                        sb.appendLine("disks (host): ${disksHost.absolutePath}")
+                        sb.appendLine("disks exists: ${disksHost.exists()}")
+                        sb.appendLine("alpine_root: ${java.io.File(ctx.context.filesDir, "proot_env/alpine").absolutePath}")
+                        sb.appendLine("proot_ready: ${pm.isReady()}")
+                        val files = disksHost.listFiles() ?: emptyArray()
+                        sb.appendLine("disk_count: ${files.size}")
+                        sb.toString().trim()
+                    }
+                    "create" -> {
+                        if (name.isBlank()) return "Error: name required"
+                        val safe = name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val dir = java.io.File(disksHost, safe)
+                        dir.mkdirs()
+                        "Created disk dir: /disks/$safe (host: ${dir.absolutePath})"
+                    }
+                    "export" -> {
+                        if (name.isBlank()) return "Error: name required"
+                        val safe = name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val source = args["source"]?.trim().ifNullOrBlank("/workspace")
+                        if (!pm.isReady()) {
+                            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
+                        }
+                        if (!pm.isReady()) return "Error: proot environment not ready"
+                        val outPath = "/disks/${safe}.tar.gz"
+                        val cmd = "tar -czf ${shellQuote(outPath)} -C ${shellQuote(source)} . && echo EXPORT_OK && ls -lh ${shellQuote(outPath)}"
+                        val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                        val process = pb.redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().readText()
+                        val exitCode = process.waitFor()
+                        "Exit code: $exitCode\n$output".trim().take(12000)
+                    }
+                    "import" -> {
+                        if (name.isBlank()) return "Error: name required (disk filename in /disks, e.g. mydisk.tar.gz or mydisk)"
+                        val file = resolveDiskFile(disksHost, name)
+                            ?: return "Error: disk not found: $name (in ${disksHost.absolutePath})"
+                        val target = args["target"]?.trim().ifNullOrBlank("/workspace/${file.nameWithoutExtension.removeSuffix(".tar")}")
+                        if (!pm.isReady()) {
+                            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
+                        }
+                        if (!pm.isReady()) return "Error: proot environment not ready"
+                        val cmd = "mkdir -p ${shellQuote(target)} && tar -xzf ${shellQuote("/disks/${file.name}")} -C ${shellQuote(target)} && echo IMPORT_OK && find ${shellQuote(target)} | head -40"
+                        val pb = ProcessBuilder(pm.buildCommand(cmd, "/workspace"))
+                        val process = pb.redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().readText()
+                        val exitCode = process.waitFor()
+                        "Exit code: $exitCode\n$output".trim().take(12000)
+                    }
+                    "delete" -> {
+                        if (name.isBlank()) return "Error: name required"
+                        val file = resolveDiskFile(disksHost, name) ?: return "Error: disk not found: $name"
+                        val ok = if (file.isDirectory) file.deleteRecursively() else file.delete()
+                        if (ok) "Deleted ${file.name}" else "Failed to delete ${file.name}"
+                    }
+                    else -> "Error: unknown action $action"
+                }
+            } catch (e: Exception) {
+                "Error: ${e.message}"
+            }
+        }
+    })
+
+    // Background process / serve tool
+    registry.register(object : Tool {
+        override val name = "serve"
+        override val description = "Start/stop/list background processes in the proot environment (for serving traffic, long-running tasks). Actions: start, stop, list, logs, status. 'start' runs a command in background and returns a pid. Server binds to host network (0.0.0.0 reachable on device LAN IP)."
+        override val parameters = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject("action") { put("type", "string"); put("description", "start|stop|list|logs|status") }
+                putJsonObject("command") { put("type", "string"); put("description", "Command to run in background (for start)") }
+                putJsonObject("cwd") { put("type", "string"); put("description", "Working dir (default /workspace)") }
+                putJsonObject("name") { put("type", "string"); put("description", "Optional name for the process") }
+                putJsonObject("pid") { put("type", "string"); put("description", "PID for stop/logs/status") }
+            }
+            putJsonArray("required") { add(JsonPrimitive("action")) }
+        }
+        override fun execute(args: Map<String, String>): String {
+            val action = args["action"] ?: return "Error: no action"
+            val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
+            if (!pm.isReady()) {
+                kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
+            }
+            if (!pm.isReady()) return "Error: proot environment not ready"
+            val svcDir = java.io.File(ctx.context.filesDir, "services").also { it.mkdirs() }
+            return try {
+                when (action) {
+                    "start" -> {
+                        val command = args["command"] ?: return "Error: command required"
+                        val cwd = args["cwd"] ?: "/workspace"
+                        val name = (args["name"] ?: "svc").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val id = "${name}_${System.currentTimeMillis()}"
+                        val logFile = java.io.File(svcDir, "$id.log")
+                        val pidFile = java.io.File(svcDir, "$id.pid")
+                        val metaFile = java.io.File(svcDir, "$id.meta")
+                        // Run inside proot but detach via nohup+background. We capture the host-side PID.
+                        val inner = "cd ${shellQuote(cwd)} 2>/dev/null || cd /workspace; nohup sh -lc ${shellQuote(command)} > ${shellQuote("/android-cache/services/$id.log")} 2>&1 & echo \$!"
+                        // Ensure services dir visible inside proot
+                        java.io.File(ctx.context.cacheDir, "services").mkdirs()
+                        val pb = ProcessBuilder(pm.buildCommand(inner, cwd))
+                        val process = pb.redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().readText().trim()
+                        process.waitFor()
+                        val pid = output.lines().lastOrNull()?.trim()?.filter { it.isDigit() } ?: ""
+                        pidFile.writeText(pid)
+                        metaFile.writeText("name=$name\ncommand=$command\ncwd=$cwd\npid=$pid\nlog=${logFile.absolutePath}\nstarted=${System.currentTimeMillis()}\n")
+                        "Started $name pid=$pid id=$id log=/android-cache/services/$id.log\n$output".trim()
+                    }
+                    "stop" -> {
+                        val pid = args["pid"]?.trim().orEmpty()
+                        val id = args["name"]?.trim().orEmpty()
+                        val targetPid = when {
+                            pid.isNotBlank() -> pid
+                            id.isNotBlank() -> {
+                                val pf = svcDir.listFiles()?.firstOrNull { it.name.startsWith(id) && it.name.endsWith(".pid") }
+                                pf?.readText()?.trim().orEmpty()
+                            }
+                            else -> return "Error: pid or name required"
+                        }
+                        if (targetPid.isBlank()) return "Error: no pid found"
+                        val pb = ProcessBuilder(pm.buildCommand("kill $targetPid 2>&1; echo KILLED", "/workspace"))
+                        val process = pb.redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().readText()
+                        process.waitFor()
+                        "stop pid=$targetPid: ${output.trim()}"
+                    }
+                    "list" -> {
+                        val metas = svcDir.listFiles()?.filter { it.name.endsWith(".meta") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+                        val ps = try {
+                            val pb = ProcessBuilder(pm.buildCommand("ps -o pid,stat,args 2>/dev/null || ps w", "/workspace"))
+                            val p = pb.redirectErrorStream(true).start(); val o = p.inputStream.bufferedReader().readText(); p.waitFor(); o
+                        } catch (e: Exception) { "ps error: ${e.message}" }
+                        buildString {
+                            appendLine("=== services ===")
+                            if (metas.isEmpty()) appendLine("(none)") else metas.forEach { appendLine(it.readText().trim()); appendLine("---") }
+                            appendLine("=== ps ===")
+                            appendLine(ps.trim())
+                        }.trim().take(12000)
+                    }
+                    "logs" -> {
+                        val id = args["name"]?.trim().orEmpty()
+                        val pid = args["pid"]?.trim().orEmpty()
+                        val log = when {
+                            id.isNotBlank() -> svcDir.listFiles()?.filter { it.name.startsWith(id) && it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
+                            pid.isNotBlank() -> svcDir.listFiles()?.filter { it.name.contains(pid) && it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
+                            else -> svcDir.listFiles()?.filter { it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
+                        } ?: return "No log found"
+                        val text = log.readText()
+                        val tail = if (text.length > 8000) text.takeLast(8000) else text
+                        "=== ${log.name} ===\n$tail"
+                    }
+                    "status" -> {
+                        val pid = args["pid"]?.trim().orEmpty()
+                        if (pid.isBlank()) return "Error: pid required"
+                        val pb = ProcessBuilder(pm.buildCommand("if kill -0 $pid 2>/dev/null; then echo RUNNING; else echo STOPPED; fi; echo '---'; ps | grep $pid || true", "/workspace"))
+                        val process = pb.redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().readText()
+                        process.waitFor()
+                        output.trim()
+                    }
+                    else -> "Error: unknown action $action"
+                }
+            } catch (e: Exception) { "Error: ${e.message}" }
+        }
+    })
+
     // Android service tools (need context)
     val locationTool = LocationTool()
     registry.register(object : Tool {
@@ -918,20 +1159,47 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
     // Health check
     registry.register(object : Tool {
         override val name = "health"
-        override val description = "Check environment health."
+        override val description = "Check the proot Alpine environment, package manager, persistent storage, and device health."
         override val parameters = buildJsonObject {
             put("type", "object")
             putJsonObject("properties") {}
         }
         override fun execute(args: Map<String, String>): String {
+            val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
+            val workspace = java.io.File(ctx.context.filesDir, "workspace")
+            val disks = java.io.File(ctx.context.filesDir, "disks")
+            val prootEnv = java.io.File(ctx.context.filesDir, "proot_env")
+            val alpine = java.io.File(prootEnv, "alpine")
+            val prootBin = java.io.File(prootEnv, "bin/proot")
+            val apkBin = java.io.File(alpine, "sbin/apk")
             return buildString {
-                appendLine("Proot dir: ${java.io.File(ctx.appDir, "proot").exists()}")
-                appendLine("Alpine dir: ${java.io.File(ctx.appDir, "alpine").exists()}")
-                appendLine("Android: ${Build.VERSION.RELEASE}")
-                appendLine("Device: ${Build.MODEL}")
-            }
+                appendLine("device: ${Build.MODEL} android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT}")
+                appendLine("proot_ready: ${pm.isReady()}")
+                appendLine("proot_bin: ${prootBin.absolutePath} exists=${prootBin.exists()}")
+                appendLine("alpine_root: ${alpine.absolutePath} exists=${alpine.exists()}")
+                appendLine("apk_package_manager: ${apkBin.absolutePath} exists=${apkBin.exists()}")
+                appendLine("workspace_persistent: ${workspace.absolutePath} exists=${workspace.exists()} bytes=${if(workspace.exists()) workspace.walkTopDown().filter{it.isFile}.sumOf{it.length()} else 0L}")
+                appendLine("disks_dir: ${disks.absolutePath} exists=${disks.exists()} entries=${disks.listFiles()?.size ?: 0}")
+                appendLine("cache_dir: ${ctx.context.cacheDir.absolutePath}")
+                appendLine("files_dir: ${ctx.context.filesDir.absolutePath}")
+            }.trimEnd()
         }
     })
 
     return registry
+}
+
+private fun shellQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
+
+private fun String?.ifNullOrBlank(default: String): String =
+    if (this.isNullOrBlank()) default else this
+
+private fun resolveDiskFile(disksDir: java.io.File, name: String): java.io.File? {
+    val direct = java.io.File(disksDir, name)
+    if (direct.exists()) return direct
+    val gz = java.io.File(disksDir, "$name.tar.gz")
+    if (gz.exists()) return gz
+    val plain = java.io.File(disksDir, name.removeSuffix(".tar.gz").removeSuffix(".tgz"))
+    if (plain.exists()) return plain
+    return null
 }

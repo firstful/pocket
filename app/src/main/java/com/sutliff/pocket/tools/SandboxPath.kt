@@ -13,5 +13,18 @@ fun resolveSandboxPath(path: String, ctx: ToolContext): java.io.File {
         base.mkdirs()
         return if (relative.isEmpty()) base else java.io.File(base, relative)
     }
+    // Map persistent proot-visible paths to their Android-host backing dirs.
+    if (trimmed == "/workspace" || trimmed.startsWith("/workspace/")) {
+        val relative = trimmed.removePrefix("/workspace").trimStart('/')
+        val base = java.io.File(ctx.context.filesDir, "workspace")
+        base.mkdirs()
+        return if (relative.isEmpty()) base else java.io.File(base, relative)
+    }
+    if (trimmed == "/disks" || trimmed.startsWith("/disks/")) {
+        val relative = trimmed.removePrefix("/disks").trimStart('/')
+        val base = java.io.File(ctx.context.filesDir, "disks")
+        base.mkdirs()
+        return if (relative.isEmpty()) base else java.io.File(base, relative)
+    }
     return java.io.File(trimmed)
 }
