@@ -61,6 +61,8 @@ class ProotManager(private val context: Context) {
         binDir.mkdirs()
         // Prefer pre-seeded binary (adb-pushed for validation) then download.
         val seeds = listOf(
+            File("/data/local/tmp/pocket-proot"),
+            File("/data/local/tmp/proot-v5.3.0-aarch64-static"),
             File("/sdcard/Download/pocket-proot"),
             File("/sdcard/Download/proot-v5.3.0-aarch64-static"),
             File(context.cacheDir, "pocket-proot")
