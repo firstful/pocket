@@ -1962,3 +1962,33 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-07T12:09Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; fresh on-device QA PASS
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702 also green. Run 1684 is stale `in_progress` for old SHA `f4b1161d` (run_number 113, long-standing, not HEAD-related) — no action. HEAD=`55e9c61` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified: `apps.ffilt.us/apps.json` HTTP 200 with no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`). Catalog Pocket row `com.sutliff.pocket` `1.0.117-72e33fd` vc=117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Matches device + HEAD code SHA.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd`. Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 0 open Pocket-actionable todos (scanned 228 open todos; keyword hits pocket/web_search/web_render/otel/sms/android = 8, all unrelated: #54 Jellyfin APK, #71 HA MCP, #264 HA companion fork, #311 profile-team reorg, #380 GitOps lifecycle, #1344/#1346 rayobrowse/camoufox, #4 manifest convention). No Pocket todos need action.
+
+### QA Outcomes (delegated subagent deleg_675598fb; evidence verified inline by Rook; ts 20261207T120900Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store tip). Evidence: `docs/pm/logs/20261207T120900Z-identity.log`.
+- Launch/no-crash PASS: force-stop + launch MainActivity; crash scan 0 matches for `FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|has crashed|ANR in com.sutliff.pocket`. Evidence: `docs/pm/logs/20261207T120900Z-launch.log` (341,770 B), `docs/pm/screenshots/20261207T120900Z-launch.png` (valid 1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 173 lines (86 data)`, `loop done, lines=173 data=86`, no gateway error. Evidence: `docs/pm/logs/20261207T120900Z-hello.log`, `docs/pm/screenshots/20261207T120900Z-hello.png` (valid 1080x2400 PNG).
+- Web search PASS: `WebSearchTool: start query_len=44 max_results=8`, `response code=200 html_len=28758 duration_ms=997`, `parsed titles=10 snippets=10`, `done result_count=8 duration_ms=997`; follow-up streams `loop done, lines=175 data=87` and `lines=199 data=99`. Real titled/URL results, no timeout/No-results/NetworkOnMainThread. Evidence: `docs/pm/logs/20261207T120900Z-websearch.log`, `docs/pm/screenshots/20261207T120900Z-websearch.png` (valid 1080x2400 PNG).
+- Settings/UI reachable PASS: Settings screen rendered (Inference Server / Base URL present in UI dump). Evidence: `docs/pm/logs/20261207T120900Z-settings-ui.xml`, `docs/pm/screenshots/20261207T120900Z-settings.png` (valid 1080x2400 PNG).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261207T120900Z-crypto.log` (0 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity`. Evidence: `docs/pm/logs/20261207T120900Z-permission.log` (0 B).
+- OTEL not re-exercised this run; prior 2026-11-16 E2E proof stands; endpoint unset by default. No code change since.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Fresh delegated QA (deleg_675598fb) PASS with verified evidence.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
