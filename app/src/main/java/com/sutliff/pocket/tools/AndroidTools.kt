@@ -934,18 +934,18 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         }
     })
 
-    // Background process / serve tool
+    // Background process / serve tool (holds Process handles so proot stays alive)
     registry.register(object : Tool {
         override val name = "serve"
-        override val description = "Start/stop/list background processes in the proot environment (for serving traffic, long-running tasks). Actions: start, stop, list, logs, status. 'start' runs a command in background and returns a pid. Server binds to host network (0.0.0.0 reachable on device LAN IP)."
+        override val description = "Run and supervise long-running processes in the proot environment — web servers, APIs, daemons. Actions: start, stop, list, logs, status. Processes keep running while Pocket's bridge service is alive; they bind the device's LAN interface, so a server on 0.0.0.0:8080 is reachable at the phone's Wi-Fi IP."
         override val parameters = buildJsonObject {
             put("type", "object")
             putJsonObject("properties") {
                 putJsonObject("action") { put("type", "string"); put("description", "start|stop|list|logs|status") }
-                putJsonObject("command") { put("type", "string"); put("description", "Command to run in background (for start)") }
+                putJsonObject("command") { put("type", "string"); put("description", "Command to run (for start). Runs in foreground of a supervised process.") }
                 putJsonObject("cwd") { put("type", "string"); put("description", "Working dir (default /workspace)") }
-                putJsonObject("name") { put("type", "string"); put("description", "Optional name for the process") }
-                putJsonObject("pid") { put("type", "string"); put("description", "PID for stop/logs/status") }
+                putJsonObject("name") { put("type", "string"); put("description", "Name for the process (default svc)") }
+                putJsonObject("id") { put("type", "string"); put("description", "Process id/name/pid for stop/logs/status") }
             }
             putJsonArray("required") { add(JsonPrimitive("action")) }
         }
@@ -956,81 +956,32 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
             }
             if (!pm.isReady()) return "Error: proot environment not ready"
-            val svcDir = java.io.File(ctx.context.filesDir, "services").also { it.mkdirs() }
             return try {
                 when (action) {
                     "start" -> {
                         val command = args["command"] ?: return "Error: command required"
                         val cwd = args["cwd"] ?: "/workspace"
                         val name = (args["name"] ?: "svc").replace(Regex("[^a-zA-Z0-9._-]"), "_")
-                        val id = "${name}_${System.currentTimeMillis()}"
-                        val logFile = java.io.File(svcDir, "$id.log")
-                        val pidFile = java.io.File(svcDir, "$id.pid")
-                        val metaFile = java.io.File(svcDir, "$id.meta")
-                        // Run inside proot but detach via nohup+background. We capture the host-side PID.
-                        val inner = "cd ${shellQuote(cwd)} 2>/dev/null || cd /workspace; nohup sh -lc ${shellQuote(command)} > ${shellQuote("/android-cache/services/$id.log")} 2>&1 & echo \$!"
-                        // Ensure services dir visible inside proot
-                        java.io.File(ctx.context.cacheDir, "services").mkdirs()
-                        val pb = ProcessBuilder(pm.buildCommand(inner, cwd))
-                        val process = pb.redirectErrorStream(true).start()
-                        val output = process.inputStream.bufferedReader().readText().trim()
-                        process.waitFor()
-                        val pid = output.lines().lastOrNull()?.trim()?.filter { it.isDigit() } ?: ""
-                        pidFile.writeText(pid)
-                        metaFile.writeText("name=$name\ncommand=$command\ncwd=$cwd\npid=$pid\nlog=${logFile.absolutePath}\nstarted=${System.currentTimeMillis()}\n")
-                        "Started $name pid=$pid id=$id log=/android-cache/services/$id.log\n$output".trim()
+                        val m = com.sutliff.pocket.runtime.ProcessSupervisor.start(ctx.context, name, command, cwd)
+                        "started id=${m.id} pid=${m.pid}\nlog=${m.logPath}\ncommand=$command"
                     }
-                    "stop" -> {
-                        val pid = args["pid"]?.trim().orEmpty()
-                        val id = args["name"]?.trim().orEmpty()
-                        val targetPid = when {
-                            pid.isNotBlank() -> pid
-                            id.isNotBlank() -> {
-                                val pf = svcDir.listFiles()?.firstOrNull { it.name.startsWith(id) && it.name.endsWith(".pid") }
-                                pf?.readText()?.trim().orEmpty()
-                            }
-                            else -> return "Error: pid or name required"
-                        }
-                        if (targetPid.isBlank()) return "Error: no pid found"
-                        val pb = ProcessBuilder(pm.buildCommand("kill $targetPid 2>&1; echo KILLED", "/workspace"))
-                        val process = pb.redirectErrorStream(true).start()
-                        val output = process.inputStream.bufferedReader().readText()
-                        process.waitFor()
-                        "stop pid=$targetPid: ${output.trim()}"
-                    }
+                    "stop" -> com.sutliff.pocket.runtime.ProcessSupervisor.stop(args["id"] ?: args["name"] ?: return "Error: id required")
                     "list" -> {
-                        val metas = svcDir.listFiles()?.filter { it.name.endsWith(".meta") }?.sortedByDescending { it.lastModified() } ?: emptyList()
-                        val ps = try {
-                            val pb = ProcessBuilder(pm.buildCommand("ps -o pid,stat,args 2>/dev/null || ps w", "/workspace"))
-                            val p = pb.redirectErrorStream(true).start(); val o = p.inputStream.bufferedReader().readText(); p.waitFor(); o
-                        } catch (e: Exception) { "ps error: ${e.message}" }
-                        buildString {
-                            appendLine("=== services ===")
-                            if (metas.isEmpty()) appendLine("(none)") else metas.forEach { appendLine(it.readText().trim()); appendLine("---") }
-                            appendLine("=== ps ===")
-                            appendLine(ps.trim())
-                        }.trim().take(12000)
+                        val items = com.sutliff.pocket.runtime.ProcessSupervisor.list()
+                        if (items.isEmpty()) "No supervised processes."
+                        else items.joinToString("\n") { m ->
+                            val alive = com.sutliff.pocket.runtime.ProcessSupervisor.isAlive(m.id)
+                            "id=${m.id} name=${m.name} pid=${m.pid} alive=$alive cwd=${m.cwd} cmd=${m.command} log=${m.logPath}"
+                        }
                     }
-                    "logs" -> {
-                        val id = args["name"]?.trim().orEmpty()
-                        val pid = args["pid"]?.trim().orEmpty()
-                        val log = when {
-                            id.isNotBlank() -> svcDir.listFiles()?.filter { it.name.startsWith(id) && it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
-                            pid.isNotBlank() -> svcDir.listFiles()?.filter { it.name.contains(pid) && it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
-                            else -> svcDir.listFiles()?.filter { it.name.endsWith(".log") }?.maxByOrNull { it.lastModified() }
-                        } ?: return "No log found"
-                        val text = log.readText()
-                        val tail = if (text.length > 8000) text.takeLast(8000) else text
-                        "=== ${log.name} ===\n$tail"
-                    }
+                    "logs" -> com.sutliff.pocket.runtime.ProcessSupervisor.logTail(args["id"] ?: args["name"] ?: "")
                     "status" -> {
-                        val pid = args["pid"]?.trim().orEmpty()
-                        if (pid.isBlank()) return "Error: pid required"
-                        val pb = ProcessBuilder(pm.buildCommand("if kill -0 $pid 2>/dev/null; then echo RUNNING; else echo STOPPED; fi; echo '---'; ps | grep $pid || true", "/workspace"))
-                        val process = pb.redirectErrorStream(true).start()
-                        val output = process.inputStream.bufferedReader().readText()
-                        process.waitFor()
-                        output.trim()
+                        val id = args["id"] ?: args["name"] ?: return "Error: id required"
+                        val items = com.sutliff.pocket.runtime.ProcessSupervisor.list()
+                        val m = items.firstOrNull { it.id == id || it.name == id || it.pid.toString() == id }
+                            ?: return "not found: $id"
+                        val alive = com.sutliff.pocket.runtime.ProcessSupervisor.isAlive(m.id)
+                        "id=${m.id} pid=${m.pid} alive=$alive uptime_ms=${System.currentTimeMillis() - m.startedAt} log=${m.logPath}"
                     }
                     else -> "Error: unknown action $action"
                 }

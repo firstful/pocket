@@ -167,6 +167,9 @@ class AgentBridgeService : Service() {
     override fun onDestroy() {
         scope?.cancel()
         activeSessions.clear()
+        try {
+            com.sutliff.pocket.runtime.ProcessSupervisor.stopAll()
+        } catch (_: Exception) {}
         super.onDestroy()
     }
 }
