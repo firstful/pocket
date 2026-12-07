@@ -224,8 +224,14 @@ class ProotManager(private val context: Context) {
         File(alpineRoot, "workspace").mkdirs()
         File(alpineRoot, "disks").mkdirs()
         File(alpineRoot, "android-cache").mkdirs()
-        val envPrefix = "export HOME=/root TMPDIR=/tmp PATH=" + GUEST_PATH + "; " +
-            "cd " + shellQuote(cwd) + " 2>/dev/null || cd /root; "
+        // NOTE (2026-12-07): the shell wrapper must NOT run `cd`. On this
+        // device/kernel a tracee `chdir` makes proot exit rc=255 immediately
+        // (silent, even for a builtin-only `cd /tmp && echo hi`), which killed
+        // every exec. proot's own `-w <cwd>` performs the initial chdir before
+        // the tracee starts and works correctly, so set the working directory
+        // there and keep the wrapper to env exports only.
+        val envPrefix = "export HOME=/root TMPDIR=/tmp PATH=" + GUEST_PATH + "; "
+        val effectiveCwd = if (cwd.startsWith("/") && File(alpineRoot, cwd.removePrefix("/")).isDirectory) cwd else "/root"
         return listOf(
             prootBin.absolutePath,
             // Fake root. Without -0 proot tries to mirror the app's real
@@ -241,7 +247,7 @@ class ProotManager(private val context: Context) {
             "-b", "${workspace.absolutePath}:/workspace",
             "-b", "${disksDir.absolutePath}:/disks",
             "-b", "${context.cacheDir.absolutePath}:/android-cache",
-            "-w", cwd,
+            "-w", effectiveCwd,
             "/bin/sh", "-lc", envPrefix + cmd
         )
     }
