@@ -40,7 +40,7 @@ class DebugExecReceiver : BroadcastReceiver() {
                     result = "HOST rc=$rc\n$out"
                 } else {
                     val pm = ProotManager(context.applicationContext)
-                    if (!pm.isReady()) pm.ensureReady()
+                    pm.ensureReady()
                     result = if (pm.isReady()) {
                         val pb = pm.newProcessBuilder(cmd, cwd)
                         val proc = pb.redirectErrorStream(true).start()

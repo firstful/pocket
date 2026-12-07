@@ -639,11 +639,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             val command = args["command"] ?: return "Error: no command"
             val cwd = args["cwd"] ?: "/workspace"
             val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
-            if (!pm.isReady()) {
-                kotlinx.coroutines.runBlocking {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        pm.ensureReady()
-                    }
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    pm.ensureReady()
                 }
             }
             if (pm.isReady()) {
@@ -824,9 +822,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 else -> return "Error: unknown action $action"
             }
             val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
-            if (!pm.isReady()) {
-                kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
-            }
+            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
             if (!pm.isReady()) return "Error: proot environment not ready"
             return try {
                 val pb = pm.newProcessBuilder(cmd, "/workspace")
@@ -952,9 +948,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         override fun execute(args: Map<String, String>): String {
             val action = args["action"] ?: return "Error: no action"
             val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
-            if (!pm.isReady()) {
-                kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
-            }
+            kotlinx.coroutines.runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { pm.ensureReady() } }
             if (!pm.isReady()) return "Error: proot environment not ready"
             return try {
                 when (action) {
