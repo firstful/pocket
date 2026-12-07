@@ -99,5 +99,14 @@
                 <action android:name="com.sutliff.pocket.DEBUG_EXEC" />
             </intent-filter>
         </receiver>
+
+        <!-- Debug-only ADB hook: invoke a registered tool by name (pkg/disk/serve/...). -->
+        <receiver
+            android:name=".bridge.DebugToolReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.sutliff.pocket.DEBUG_TOOL" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
