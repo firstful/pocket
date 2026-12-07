@@ -99,6 +99,13 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    lint {
+        // Pocket is sideloaded from the Sutliff store, not published via Google
+        // Play, so the Play target-API floor does not apply. targetSdk 28 is
+        // required for W^X exemption (see defaultConfig comment).
+        disable += "ExpiredTargetSdkVersion"
+    }
 }
 
 dependencies {
