@@ -57,13 +57,38 @@ class ProotManager(private val context: Context) {
     }
 
     private fun downloadProot() {
-        // Download proot static binary for aarch64
         val binDir = File(rootDir, "bin")
         binDir.mkdirs()
-        val url = "https://github.com/proot-me/proot/releases/download/v5.4.0/proot-v5.4.0-aarch64-static"
-        downloadFile(url, prootBin)
-        prootBin.setExecutable(true)
-        Log.d(TAG, "proot downloaded")
+        // Prefer pre-seeded binary (adb-pushed for validation) then download.
+        val seeds = listOf(
+            File("/sdcard/Download/pocket-proot"),
+            File("/sdcard/Download/proot-v5.3.0-aarch64-static"),
+            File(context.cacheDir, "pocket-proot")
+        )
+        val seed = seeds.firstOrNull { it.exists() && it.length() > 100000 }
+        if (seed != null) {
+            seed.copyTo(prootBin, overwrite = true)
+            prootBin.setExecutable(true)
+            Log.d(TAG, "proot seeded from ${seed.absolutePath}")
+            return
+        }
+        val urls = listOf(
+            "https://github.com/proot-me/proot/releases/download/v5.3.0/proot-v5.3.0-aarch64-static",
+            "https://proot.gitlab.io/proot/bin/proot"
+        )
+        var lastErr: Exception? = null
+        for (url in urls) {
+            try {
+                downloadFile(url, prootBin)
+                prootBin.setExecutable(true)
+                Log.d(TAG, "proot downloaded from $url")
+                return
+            } catch (e: Exception) {
+                lastErr = e
+                Log.w(TAG, "proot download failed $url: ${e.message}")
+            }
+        }
+        throw lastErr ?: Exception("proot download failed")
     }
 
     private fun downloadAlpine() {
