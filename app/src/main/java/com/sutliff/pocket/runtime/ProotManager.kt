@@ -63,7 +63,7 @@ class ProotManager(private val context: Context) {
     fun alpineRootPath(): String = alpineRoot.absolutePath
     fun envRootPath(): String = rootDir.absolutePath
 
-    private val provisionMarker = File(rootDir, ".provisioned_v2")
+    private val provisionMarker = File(rootDir, ".provisioned_v3")
     private val prootMarker = File(rootDir, ".proot_v3")
 
     suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {
@@ -224,7 +224,7 @@ class ProotManager(private val context: Context) {
         File(alpineRoot, "workspace").mkdirs()
         File(alpineRoot, "disks").mkdirs()
         File(alpineRoot, "android-cache").mkdirs()
-        val envPrefix = "export HOME=/root TMPDIR=/tmp PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; " +
+        val envPrefix = "export HOME=/root TMPDIR=/tmp PATH=" + GUEST_PATH + "; " +
             "cd " + shellQuote(cwd) + " 2>/dev/null || cd /root; "
         return listOf(
             prootBin.absolutePath,
@@ -251,14 +251,27 @@ class ProotManager(private val context: Context) {
      * filter that breaks proot's ptrace acceleration).
      */
     fun newProcessBuilder(cmd: String, cwd: String = "/root"): ProcessBuilder {
-        val tmpDir = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
+        val tmpDir = File(rootDir, "tmp").apply { mkdirs() }
         val pb = ProcessBuilder(buildCommand(cmd, cwd))
         pb.redirectErrorStream(true)
+        // CRITICAL: do not leak the Android host environment into the guest.
+        // Android's PATH (/system/bin:/apex/...) makes the guest shell exec
+        // bionic binaries through proot; proot then aborts with rc=255 and no
+        // output. Start from a clean env and set only guest-safe values.
+        pb.environment().clear()
         pb.environment()["PROOT_TMP_DIR"] = tmpDir.absolutePath
         pb.environment()["PROOT_NO_SECCOMP"] = "1"
         pb.environment()["HOME"] = "/root"
         pb.environment()["TMPDIR"] = "/tmp"
+        pb.environment()["PATH"] = GUEST_PATH
+        pb.environment()["LANG"] = "C.UTF-8"
+        pb.environment()["TERM"] = "dumb"
         return pb
+    }
+
+    companion object {
+        /** Guest PATH -- must never contain Android host dirs. */
+        const val GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     }
 
     private fun shellQuote(s: String): String {
