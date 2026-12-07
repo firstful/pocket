@@ -1992,3 +1992,37 @@ Timestamp: 20261203T000225Z
 - Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
 - `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
 - Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-07T18:02Z (PM cron, vc188→193, proot exec root-caused + fixed) — PARTIAL: exec/apk/python verified, LAN serve still failing
+
+### Infra / state
+- Local checkout was BEHIND origin/main (HEAD `0ef9849` ancestor of `3d1578f`); fast-forwarded, then 13 code commits since the last ledger entry (proot SIGSYS/fake-root, PROOT_TMP_DIR, env-clean, ensureReady-always, resolv.conf, targetSdk 28 by design, package manager, persistent storage, virtual disks, `serve`/ProcessSupervisor, DebugExecReceiver, DebugToolReceiver).
+- CI: 3896 `d537621` success (vc189), 3903 `f9325e1` success (vc190), 3905 `4d3454a` success (vc191), 3910 `6129f5e` success (vc193). Store byte-verified each: vc191 sha `fc2c050f06b5…` (13,537,500 B) downloaded and sha-matched before install.
+- Store headers still `cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`.
+- Device: Pixel 6a `27271JEGR25574` at transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`, upgraded 188→189→191→193 (`versionName 1.0.193-6129f5e`, versionCode=193, minSdk 26 / targetSdk 28).
+- NOTE: multiple parallel workers were pushing proot fixes to the same branch during this run (`f9325e1` drop /proc+/sys binds, `e67a6ef` `-v 1`, `6129f5e` DebugToolReceiver); one worker's large APK install (13.5 MB at ~1.9 MB/s) briefly polluted `PACKAGE`-related logs. Expect interleaved commits/ledger edits.
+
+### Root cause + fix (SHIPPED, verified)
+- Symptom: every exec through `ProotManager.newProcessBuilder` returned `rc=255` with empty output, on vc188 (`3d1578f`) and vc189 (`d537621`). Reproduced via DebugExecReceiver: `PocketDebugExec: rc=255` (evidence `docs/pm/logs/20261207T180759Z-proot-exec-vc188.log`, `...181308Z-proot-exec-vc189.log`).
+- Isolation matrix (ad-hoc diag scripts pushed to /sdcard/Download, run through the receiver's host-shell mode so only one variable changed per run):
+  - rootfs healthy (`alpine/lib/ld-musl-aarch64.so.1`, `sbin/apk`, 56 MB), proot binary execs, busybox runs → NOT a provisioning/download bug.
+  - `-w /workspace` + `cat`/`ls` → rc=0. Any shell `cd` (even `cd /tmp && echo hi`, builtin only) → rc=255 silent. `export` is fine.
+  - Therefore the wrapper's `cd <cwd> 2>/dev/null || cd /root;` was killing EVERY command; the earlier env-clean commit addressed a real second bug (Android PATH leak) but not this one.
+- Fix `4d3454a`: drop `cd` from the shell wrapper, rely on proot's own `-w <cwd>` (validated: guest dir exists, else `/root`).
+- VERIFIED on vc191 (installed from store): `cat /etc/alpine-release` → `3.20.0`; `python3 -V` → `Python 3.12.13`; `apk --version` → `apk-tools 2.14.4`; `pwd` → `/workspace`; clean guest PATH. Evidence `docs/pm/logs/20261207T184330Z-proot-exec-vc191.log`, `...184402Z-proot-py-vc191.log`.
+- Known limitation surfaced: `id` → `Bad system call` (SIGSYS) under fake-root (`-0`) — Android seccomp on set*id; `cat`/`python3`/`apk` unaffected.
+
+### Serve E2E (todo #1632 acceptance) — STILL FAILING, not verified
+- `serve` tool invoked via the new DebugToolReceiver (vc193) returns `started id=web_… pid=22691 log=…/services/web_….log`, but the process exits immediately: log file empty, `ss` shows no listener on :8080, `curl http://192.168.1.127:8080/` → connection refused, `serve status id=web` → `not found: web`.
+- Foreground `python3 -m http.server 8080 --bind 0.0.0.0` via DebugExec also `rc=255`, so the blocker is below ProcessSupervisor (likely a guest-side socket/bind syscall under proot; `id` already showed SIGSYS on set*id). The bind-matrix run was clobbered by a parallel worker's broadcast (result file contained another worker's `/sbin/apk` output), so isolation is incomplete.
+- Follow-up todo created for the serve/bind diagnosis; #1632 released back to open (package-manager + exec portion is now verified).
+
+### Other
+- New todo #1641 (high): DebugExecReceiver is `exported=true` with no permission in the RELEASE APK — any installed app can broadcast shell commands into Pocket's sandbox (DataStore keys). Gate with `android.permission.DUMP` (shell/adb keeps the QA hook; ordinary apps don't).
+- Crash scan clean on vc191/vc193 launches: `NO_CRASH_FOUND`; screenshots `docs/pm/screenshots/20261207T181306Z-launch-vc189.png`, `...184330Z` (vc191 session).
+
+### Open / Next
+- Serve E2E (python app reachable from 192.168.1.2) — blocked on guest bind/SIGSYS investigation.
+- `id` SIGSYS under fake-root — document as expected limitation or map through proot.
+- #1641 receiver permission hardening.
+- Equipment note: DebugExec/DebugTool receivers are the only way to exercise release builds headlessly — worth keeping, but permission-gated.
