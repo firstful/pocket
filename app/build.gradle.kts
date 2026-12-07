@@ -59,7 +59,12 @@ android {
     defaultConfig {
         applicationId = "com.sutliff.pocket"
         minSdk = 26
-        targetSdk = 34
+        // targetSdk 28 is deliberate. Android 10+ enforces W^X for apps
+        // targeting API 29+: execve() on files inside the app data directory is
+        // denied by SELinux (EPERM/EACCES). Pocket owns its proot + Alpine
+        // rootfs under filesDir and must exec those binaries, so it targets 28
+        // exactly like Termux/UserLAnd. compileSdk stays 34.
+        targetSdk = 28
         versionCode = gitCommitCount
         versionName = "1.0.$gitCommitCount-$gitCommitHash"
 
