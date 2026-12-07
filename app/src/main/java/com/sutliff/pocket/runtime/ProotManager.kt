@@ -165,7 +165,9 @@ class ProotManager(private val context: Context) {
         )
     }
 
-    private fun shellQuote(s: String): String = "'" + s.replace("'", "'"'"'") + "'"
+    private fun shellQuote(s: String): String {
+        return "'" + s.replace("'", "'\\''") + "'"
+    }
 
     fun getPersistentPaths(): Map<String, String> = mapOf(
         "workspace" to workspace.absolutePath,

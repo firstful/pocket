@@ -1189,7 +1189,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
     return registry
 }
 
-private fun shellQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
+private fun shellQuote(s: String): String {
+    return "'" + s.replace("'", "'\\''") + "'"
+}
 
 private fun String?.ifNullOrBlank(default: String): String =
     if (this.isNullOrBlank()) default else this
