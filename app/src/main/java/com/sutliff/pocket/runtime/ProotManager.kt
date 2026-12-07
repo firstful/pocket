@@ -64,12 +64,18 @@ class ProotManager(private val context: Context) {
     fun envRootPath(): String = rootDir.absolutePath
 
     private val provisionMarker = File(rootDir, ".provisioned_v2")
+    private val prootMarker = File(rootDir, ".proot_v3")
 
     suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {
         // Always ensure persistent dirs exist (host-backed, mounted into proot).
         workspace.mkdirs()
         disksDir.mkdirs()
         if (isReady()) {
+            if (!prootMarker.exists()) {
+                try { downloadProot(); prootMarker.writeText("1") } catch (e: Exception) {
+                    Log.w(TAG, "proot refresh failed: ${e.message}")
+                }
+            }
             File(alpineRoot, "workspace").mkdirs()
             File(alpineRoot, "disks").mkdirs()
             File(alpineRoot, "android-cache").mkdirs()
@@ -78,7 +84,10 @@ class ProotManager(private val context: Context) {
         }
         rootDir.mkdirs()
         try {
-            if (!prootBin.exists()) downloadProot()
+            if (!prootBin.exists() || !prootMarker.exists()) {
+                downloadProot()
+                prootMarker.writeText("1")
+            }
             if (!alpineRoot.exists()) downloadAlpine()
             if (isReady()) {
                 File(alpineRoot, "workspace").mkdirs()
@@ -219,6 +228,10 @@ class ProotManager(private val context: Context) {
             "cd " + shellQuote(cwd) + " 2>/dev/null || cd /root; "
         return listOf(
             prootBin.absolutePath,
+            // Fake root. Without -0 proot tries to mirror the app's real
+            // identity (setgid/setuid on the tracee), which Android's app
+            // seccomp filter traps -> SIGSYS (signal 31) on aarch64.
+            "-0",
             "-r", alpineRoot.absolutePath,
             "-b", "/dev",
             "-b", "/proc",
