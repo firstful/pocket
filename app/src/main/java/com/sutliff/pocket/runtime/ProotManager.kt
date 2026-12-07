@@ -234,8 +234,10 @@ class ProotManager(private val context: Context) {
             "-0",
             "-r", alpineRoot.absolutePath,
             "-b", "/dev",
-            "-b", "/proc",
-            "-b", "/sys",
+            // NOTE: do NOT bind host /proc or /sys. Binding them makes proot
+            // abort (rc=255, no output) on the first child exec on Android 14.
+            // The rootfs provides empty /proc,/sys dirs, which is enough for
+            // apk/python/http servers.
             "-b", "${workspace.absolutePath}:/workspace",
             "-b", "${disksDir.absolutePath}:/disks",
             "-b", "${context.cacheDir.absolutePath}:/android-cache",
