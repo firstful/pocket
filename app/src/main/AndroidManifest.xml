@@ -94,7 +94,8 @@
         <!-- Debug-only ADB exec hook for on-device validation (no UI needed). -->
         <receiver
             android:name=".bridge.DebugExecReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.sutliff.pocket.DEBUG_EXEC" />
             </intent-filter>
