@@ -2026,3 +2026,27 @@ Timestamp: 20261203T000225Z
 - `id` SIGSYS under fake-root — document as expected limitation or map through proot.
 - #1641 receiver permission hardening.
 - Equipment note: DebugExec/DebugTool receivers are the only way to exercise release builds headlessly — worth keeping, but permission-gated.
+
+## Run 2026-12-08T06:15Z (PM cron, device/store vc193 `1.0.193-6129f5e`, origin 80e20d6 → fix c571aeb)
+
+### QA Outcomes (stranded prior-run evidence committed, ts 20261208T002535Z, vc193 6129f5e)
+- Identity: Pixel 6a (27271JEGR25574), vc193 `1.0.193-6129f5e` installed (matches store tip). Evidence: `docs/pm/logs/20261208T002535Z-identity-vc193.log`.
+- Launch/no-crash PASS: foreground `com.sutliff.pocket/.MainActivity`. Evidence: `docs/pm/logs/20261208T002535Z-launch-vc193.log`, `docs/pm/screenshots/20261208T002535Z-launch-vc193.png` (valid PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 379 lines (189 data)`, `loop done, lines=379 data=189`, no crash. Evidence: `docs/pm/logs/20261208T002535Z-hello-vc193.log`, `docs/pm/screenshots/20261208T002535Z-hello-vc193.png`.
+- Web search INCONCLUSIVE (not a regression signal): captured log mixed with proot debug probe output; no `WebSearchTool` tag/result_count in `docs/pm/logs/20261208T002535Z-websearch-vc193.log` (1962 B). `docs/pm/logs/20261208T002535Z-websearch-broad-vc193.log` contains debug-tool probe lines (busybox_ok rc=8, python SIGSYS rc=159). Screenshots: `docs/pm/screenshots/20261208T002535Z-websearch-vc193.png`, `docs/pm/screenshots/20261208T002535Z-websearch-scrolled-vc193.png`.
+- Regression scan PASS (no matches). Evidence: `docs/pm/logs/20261208T002535Z-regression-vc193.log`.
+
+### CI / Infra
+- Origin main was 80e20d6 (`bundle pre-provisioned Alpine Linux env in APK...`) but local was behind (c148c0b) with drift. Synced ff to 80e20d6.
+- CI run 3994 (80e20d6b, push, run_number 138) FAILED — infra/runner flake, NOT code: all 6 steps marked failure at same instant (2026-12-08T00:43:00Z), log only container startup. `gitea-runner` systemd service disabled/inactive since 2026-12-04; actual runner is k3s pod `runner-576976f74d-zlmj6` (ns gitea-runner, 2/2 Running) + runner-keeper completed. Dispatched workflow rerun -> run 4100.
+- CI run 4100 (80e20d6b, workflow_dispatch, run_number 139, job 4901) FAILED at step "Build bundled Linux env (proot + Alpine rootfs, pre-provisioned)": `python3 -m ensurepip` hit PEP 668 (externally-managed-env, non-fatal `|| true`) then `=== [env] sanity check === missing /bin/sh` (exit 1). Real code bug in 80e20d6 `scripts/build-pocket-env.sh` (Alpine 3.20 usr-merge layout / missing sh symlink assumption).
+
+### Shipped
+- `c571aeb` (pushed to origin/main) — fix(ci): make bundled env build tolerant of Alpine usr-merge + add script to CI trigger. `scripts/build-pocket-env.sh`: tolerate busybox/sh in /bin or /usr/bin, add sh-symlink fixup + layout diagnostics, skip ensurepip when pip already present (apk py3-pip). `.gitea/workflows/build-apk.yaml`: add `scripts/build-pocket-env.sh` to push paths so env-script fixes trigger CI. CI run for c571aeb: dispatched/triggered by push (see CI below).
+
+### Open / Next
+- CI for c571aeb must go green and publish new vc (bundled-env APK, todo #1654). Verify install on Pixel 6a + persistent env end-to-end (todo #1643) + serve E2E (todo #1645, rc=255 SIGSYS still open on prior vc193).
+- #1641 (HIGH): gate exported DebugExecReceiver behind android.permission.DUMP (release APK) — security, not fixed this run.
+- #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation.
+- web_search on-device QA evidence was inconclusive this run (log contamination); re-capture clean web_search on next installed vc.
+- Carried: web_render on true JS/SPA page; ADB input automation fragility; `web_fetch` 403 is site-side.
