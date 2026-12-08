@@ -2050,3 +2050,10 @@ Timestamp: 20261203T000225Z
 - #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation.
 - web_search on-device QA evidence was inconclusive this run (log contamination); re-capture clean web_search on next installed vc.
 - Carried: web_render on true JS/SPA page; ADB input automation fragility; `web_fetch` 403 is site-side.
+
+### Update 2026-12-08T06:35Z (CI 4105 green, vc197 installed+smoke)
+- CI run 4105 (c571aeb, push, run_number 140, job 4906) **completed/success**: all 6 steps green (checkout, pyyaml, bundled Linux env, decode keystore, Build+publish, Verify signatures). BUILD SUCCESSFUL 5m 11s, 50 tasks. Published `com.sutliff.pocket v1.0.197-c571aeb` -> http://apps.ffilt.us/publish/Pocket/app-release.apk (HTTP 200). V2 signer CN=Sutliff Homelab SHA-256 `a27e8c1ec1e74738c67a3002326f299b00163278ce1b528ceb3ac0c4f65c3b68`.
+- Store verified: `1.0.197-c571aeb` vc=197 sha256 `59bde1f1e0fe3fdc80cd34df0bb9344062645a5ef6990f5e2cc935f673d08f66` size 52268700 built 2026-12-08T06:33:57Z (matches CI publish).
+- Device install: Pixel 6a (27271JEGR25574, adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp) pre=vc193 -> `adb install -r` Success -> post vc197 `1.0.197-c571aeb`.
+- Smoke (vc197): launch PASS (MainActivity resumed, no FATAL/AndroidRuntime). Hello stream PASS (`streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 187 lines (93 data)`, `loop done, lines=187 data=93`). Evidence: `docs/pm/logs/20261208T063500Z-hello-vc197.log`, `docs/pm/screenshots/20261208T063500Z-hello-vc197.png`.
+- Not done this run (time cap): web_search clean re-capture on vc197; #1641 DebugExecReceiver DUMP-permission gate; #1643/#1645 serve/proot end-to-end validation on vc197 (bundled env now ships). Next run should validate bundled env actually extracts/works on-device (todo #1654/#1643/#1645).
