@@ -31,6 +31,14 @@ jobs:
           fi
           python3 -c "import yaml; print('pyyaml OK', yaml.__version__)"
 
+      - name: Build bundled Linux env (proot + Alpine rootfs, pre-provisioned)
+        run: |
+          set -e
+          apt-get update -qq
+          apt-get install -y -qq qemu-user-static curl ca-certificates
+          bash scripts/build-pocket-env.sh
+          ls -lh app/src/main/assets/env/
+
       - name: Decode signing keystore
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}

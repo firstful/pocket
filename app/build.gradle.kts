@@ -100,6 +100,11 @@ android {
         }
     }
 
+    androidResources {
+        // Prebuilt rootfs is already compressed; don't recompress in APK.
+        noCompress += listOf("tar.gz", "gz")
+    }
+
     lint {
         // Pocket is sideloaded from the Sutliff store, not published via Google
         // Play, so the Play target-API floor does not apply. targetSdk 28 is

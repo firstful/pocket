@@ -20,6 +20,11 @@ class ProotManager(private val context: Context) {
     private val disksDir = File(context.filesDir, "disks")       // virtual disk images/exports
     private val client = OkHttpClient()
 
+    // Bump BUNDLE_VERSION when the bundled rootfs/proot assets change.
+    // A versioned marker lets existing installs re-extract the new image.
+    private val BUNDLE_VERSION = "pocket-env-v1"
+    private val bundledMarker = File(rootDir, ".bundle_${BUNDLE_VERSION}")
+
     fun isReady(): Boolean {
         if (!prootBin.exists() || !alpineRoot.exists()) return false
         // Alpine's /bin/sh is an absolute symlink to /bin/busybox. File.exists()
@@ -33,6 +38,19 @@ class ProotManager(private val context: Context) {
             sh.exists()
         }
         return shLink && File(alpineRoot, "bin/busybox").exists()
+    }
+
+    /** True when the APK ships a prebuilt rootfs (ready out of the box). */
+    private fun hasBundledEnv(): Boolean = assetExists("env/alpine-rootfs.tar.gz")
+
+    /** True when the APK ships a prebuilt proot binary. */
+    private fun hasBundledProot(): Boolean = assetExists("env/proot")
+
+    private fun assetExists(name: String): Boolean = try {
+        context.assets.open(name).close()
+        true
+    } catch (_: Exception) {
+        false
     }
 
     /**
@@ -70,36 +88,102 @@ class ProotManager(private val context: Context) {
         // Always ensure persistent dirs exist (host-backed, mounted into proot).
         workspace.mkdirs()
         disksDir.mkdirs()
-        if (isReady()) {
-            if (!prootMarker.exists()) {
-                try { downloadProot(); prootMarker.writeText("1") } catch (e: Exception) {
-                    Log.w(TAG, "proot refresh failed: ${e.message}")
-                }
+
+        val bundled = hasBundledEnv()
+
+        // Re-extract when a new bundled image ships (versioned marker).
+        if (bundled && !bundledMarker.exists() && rootDir.exists()) {
+            Log.i(TAG, "Bundled env ${BUNDLE_VERSION} present but not installed; refreshing rootfs")
+            try { alpineRoot.deleteRecursively() } catch (_: Exception) {}
+            // Clear stale markers so bundled proot/provision are re-applied.
+            try { prootMarker.delete() } catch (_: Exception) {}
+            try { provisionMarker.delete() } catch (_: Exception) {}
+            // Remove old proot binary so the bundled one is used.
+            if (hasBundledProot()) {
+                try { prootBin.delete() } catch (_: Exception) {}
             }
-            File(alpineRoot, "workspace").mkdirs()
-            File(alpineRoot, "disks").mkdirs()
-            File(alpineRoot, "android-cache").mkdirs()
+        }
+
+        if (isReady()) {
+            ensureProotPresent()
+            ensurePersistentDirs()
             if (!provisionMarker.exists()) provisionPackages()
+            // Bundled image is pre-provisioned; mark it so we never re-provision.
+            if (bundled && !bundledMarker.exists()) bundledMarker.writeText(BUNDLE_VERSION)
             return@withContext true
         }
+
         rootDir.mkdirs()
         try {
-            if (!prootBin.exists() || !prootMarker.exists()) {
-                downloadProot()
-                prootMarker.writeText("1")
+            ensureProotPresent()
+            if (!alpineRoot.exists()) {
+                if (bundled) {
+                    extractBundledAlpine()
+                } else {
+                    downloadAlpine()
+                }
             }
-            if (!alpineRoot.exists()) downloadAlpine()
             if (isReady()) {
-                File(alpineRoot, "workspace").mkdirs()
-                File(alpineRoot, "disks").mkdirs()
-                File(alpineRoot, "android-cache").mkdirs()
+                ensurePersistentDirs()
                 writeResolvConf()
                 if (!provisionMarker.exists()) provisionPackages()
+                if (bundled && !bundledMarker.exists()) bundledMarker.writeText(BUNDLE_VERSION)
             }
             isReady()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to set up proot environment", e)
             false
+        }
+    }
+
+    private fun ensurePersistentDirs() {
+        File(alpineRoot, "workspace").mkdirs()
+        File(alpineRoot, "disks").mkdirs()
+        File(alpineRoot, "android-cache").mkdirs()
+        File(alpineRoot, "tmp").mkdirs()
+    }
+
+    private fun ensureProotPresent() {
+        if (prootBin.exists() && prootMarker.exists()) return
+        // Prefer the bundled proot (ships in the APK, no network) then fall back.
+        if (hasBundledProot()) {
+            try {
+                extractBundledProot()
+                prootMarker.writeText("1")
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "Bundled proot extract failed, falling back to download: ${e.message}")
+            }
+        }
+        try {
+            downloadProot()
+            prootMarker.writeText("1")
+        } catch (e: Exception) {
+            Log.w(TAG, "proot install failed: ${e.message}")
+        }
+    }
+
+    private fun extractBundledProot() {
+        val binDir = File(rootDir, "bin")
+        binDir.mkdirs()
+        context.assets.open("env/proot").use { input ->
+            FileOutputStream(prootBin).use { output -> input.copyTo(output) }
+        }
+        prootBin.setExecutable(true)
+        Log.d(TAG, "proot extracted from bundled asset")
+    }
+
+    private fun extractBundledAlpine() {
+        alpineRoot.mkdirs()
+        val tarFile = File(rootDir, "alpine-rootfs.tar.gz")
+        try {
+            context.assets.open("env/alpine-rootfs.tar.gz").use { input ->
+                FileOutputStream(tarFile).use { output -> input.copyTo(output) }
+            }
+            extractTarGz(tarFile, alpineRoot)
+            Log.d(TAG, "Alpine rootfs extracted from bundled asset")
+        } finally {
+            tarFile.delete()
         }
     }
 
@@ -181,13 +265,24 @@ class ProotManager(private val context: Context) {
 
     private fun provisionPackages() {
         if (!isReady()) return
+        // Bundled rootfs ships pre-provisioned (python3, ssh, curl, ripgrep, etc.).
+        // Skip on-device apk provisioning so first run needs no network.
+        if (hasBundledEnv()) {
+            File(alpineRoot, "tmp").mkdirs()
+            File(alpineRoot, "workspace").mkdirs()
+            File(alpineRoot, "disks").mkdirs()
+            writeResolvConf()
+            provisionMarker.writeText("bundled-${BUNDLE_VERSION}")
+            Log.d(TAG, "Bundled env ${BUNDLE_VERSION}; on-device provisioning skipped")
+            return
+        }
         try {
             writeResolvConf()
             // Package manager: apk (Alpine). Install core tools + python3 + pip.
             val cmd = listOf(
                 "export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 "apk update >/tmp/apk-update.log 2>&1 || true",
-                "apk add --no-cache bash coreutils python3 py3-pip curl wget ripgrep grep jq git tar gzip ca-certificates iproute2 busybox-extras >/tmp/apk-install.log 2>&1 || true",
+                "apk add --no-cache bash coreutils python3 py3-pip curl wget ripgrep grep jq git tar gzip ca-certificates iproute2 busybox-extras openssh-client >/tmp/apk-install.log 2>&1 || true",
                 "python3 -m ensurepip --upgrade >/tmp/ensurepip.log 2>&1 || true",
                 "python3 -m pip install --upgrade pip setuptools wheel >/tmp/pip-upgrade.log 2>&1 || true",
                 "mkdir -p /workspace /disks /var/lib/pocket",
