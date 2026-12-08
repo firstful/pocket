@@ -86,8 +86,7 @@ run_in_rootfs() {
 run_in_rootfs "export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; \
   apk update && \
   apk add --no-cache $PACKAGES && \
-  python3 -m ensurepip --upgrade || true && \
-  python3 -m pip install --upgrade pip setuptools wheel || true && \
+  (python3 -m pip --version >/dev/null 2>&1 || python3 -m ensurepip --default-pip --break-system-packages || python3 -m ensurepip --default-pip || true) && \
   mkdir -p /workspace /disks /var/lib/pocket /tmp && \
   echo ENV_OK"
 
@@ -98,14 +97,23 @@ rm -f rootfs/etc/resolv.conf
 printf '# generated at runtime by Pocket\n' > rootfs/etc/resolv.conf
 rm -rf rootfs/var/cache/apk/* rootfs/tmp/* rootfs/root/.cache || true
 
+
+# Ensure /bin/sh exists (some layouts/installs leave busybox without the sh applet symlink).
+if [ ! -e rootfs/bin/sh ] && [ ! -e rootfs/usr/bin/sh ]; then
+  if [ -x rootfs/bin/busybox ]; then ln -sf busybox rootfs/bin/sh || true; fi
+  if [ -x rootfs/usr/bin/busybox ]; then ln -sf busybox rootfs/usr/bin/sh || true; fi
+fi
 echo "=== [env] sanity check ==="
-# Basic presence checks (no execution of aarch64 binaries on host)
-test -x rootfs/bin/busybox || { echo "missing busybox"; exit 1; }
-test -e rootfs/bin/sh || { echo "missing /bin/sh"; exit 1; }
-test -f rootfs/usr/bin/python3 || test -L rootfs/usr/bin/python3 || { echo "missing python3"; exit 1; }
-test -f rootfs/usr/bin/ssh || test -L rootfs/usr/bin/ssh || { echo "missing ssh"; exit 1; }
-test -f rootfs/usr/bin/curl || test -L rootfs/usr/bin/curl || { echo "missing curl"; exit 1; }
-test -f rootfs/usr/bin/rg || test -L rootfs/usr/bin/rg || { echo "missing rg"; exit 1; }
+# Basic presence checks (no execution of aarch64 binaries on host). Be tolerant
+# of Alpine usr-merged layouts (/bin -> usr/bin) and busybox-provided applets.
+ls -la rootfs/bin 2>/dev/null | head -5 || true
+ls -la rootfs/usr/bin/busybox rootfs/bin/busybox rootfs/bin/sh rootfs/usr/bin/sh 2>/dev/null || true
+test -x rootfs/bin/busybox || test -x rootfs/usr/bin/busybox || { echo "missing busybox"; ls -la rootfs/bin rootfs/usr/bin 2>/dev/null | head -20; exit 1; }
+test -e rootfs/bin/sh || test -e rootfs/usr/bin/sh || test -x rootfs/bin/busybox || test -x rootfs/usr/bin/busybox || { echo "missing /bin/sh"; exit 1; }
+test -e rootfs/usr/bin/python3 || test -e rootfs/bin/python3 || { echo "missing python3"; exit 1; }
+test -e rootfs/usr/bin/ssh || test -e rootfs/bin/ssh || { echo "missing ssh"; exit 1; }
+test -e rootfs/usr/bin/curl || test -e rootfs/bin/curl || { echo "missing curl"; exit 1; }
+test -e rootfs/usr/bin/rg || test -e rootfs/bin/rg || { echo "missing rg"; exit 1; }
 echo "sanity ok"
 
 echo "=== [env] pack rootfs ==="
