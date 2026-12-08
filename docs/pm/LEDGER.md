@@ -2045,7 +2045,7 @@ Timestamp: 20261203T000225Z
 - `c571aeb` (pushed to origin/main) — fix(ci): make bundled env build tolerant of Alpine usr-merge + add script to CI trigger. `scripts/build-pocket-env.sh`: tolerate busybox/sh in /bin or /usr/bin, add sh-symlink fixup + layout diagnostics, skip ensurepip when pip already present (apk py3-pip). `.gitea/workflows/build-apk.yaml`: add `scripts/build-pocket-env.sh` to push paths so env-script fixes trigger CI. CI run for c571aeb: dispatched/triggered by push (see CI below).
 
 ### Open / Next
-- CI for c571aeb must go green and publish new vc (bundled-env APK, todo #1654). Verify install on Pixel 6a + persistent env end-to-end (todo #1643) + serve E2E (todo #1645, rc=255 SIGSYS still open on prior vc193).
+- Not done this run (time cap): web_search clean re-capture on vc197; #1641 DebugExecReceiver DUMP-permission gate; #1643/#1645 serve/proot end-to-end validation on vc197 (bundled env now ships). Next run should validate bundled env actually extracts/works on-device (todo #1654/#1643/#1645).
 - #1641 (HIGH): gate exported DebugExecReceiver behind android.permission.DUMP (release APK) — security, not fixed this run.
 - #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation.
 - web_search on-device QA evidence was inconclusive this run (log contamination); re-capture clean web_search on next installed vc.
@@ -2057,3 +2057,23 @@ Timestamp: 20261203T000225Z
 - Device install: Pixel 6a (27271JEGR25574, adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp) pre=vc193 -> `adb install -r` Success -> post vc197 `1.0.197-c571aeb`.
 - Smoke (vc197): launch PASS (MainActivity resumed, no FATAL/AndroidRuntime). Hello stream PASS (`streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 187 lines (93 data)`, `loop done, lines=187 data=93`). Evidence: `docs/pm/logs/20261208T063500Z-hello-vc197.log`, `docs/pm/screenshots/20261208T063500Z-hello-vc197.png`.
 - Not done this run (time cap): web_search clean re-capture on vc197; #1641 DebugExecReceiver DUMP-permission gate; #1643/#1645 serve/proot end-to-end validation on vc197 (bundled env now ships). Next run should validate bundled env actually extracts/works on-device (todo #1654/#1643/#1645).
+
+## Run 2026-12-08T12:06Z (PM cron; vc197 smoke + DUMP receiver hardening)
+
+### QA Outcomes
+- Identity verified live: Pixel 6a (serial `27271JEGR25574`), transport re-discovered by mDNS; installed Pocket `1.0.197-c571aeb`, vc197, targetSdk 28. No APK install/update performed. Device/version confirmation captured live; initial log evidence was a broad logcat buffer.
+- Launch PASS: ActivityTaskManager logged `Displayed com.sutliff.pocket/.MainActivity ... +556ms`; no crash was found in the launch capture. Evidence: `docs/pm/logs/20261208T120701Z-after-launch.log`, screenshot `docs/pm/screenshots/20261208T120701Z-after-launch.png`.
+- Hello stream PASS: `PocketNet` received HTTP 200 `text/event-stream`, `[DONE] after 63 lines (31 data)`, `loop done, lines=63 data=31`. Evidence: `docs/pm/logs/20261208T120834Z-after-hello-send.log`, screenshot `docs/pm/screenshots/20261208T120834Z-after-hello.png`.
+- Web search not yet re-tested in this run; current delegated QA is capturing it separately. No OTEL test this run.
+- Verified screenshot PNGs are valid (2400x1080). No new permission/dialog conclusion recorded pending focused QA evidence.
+
+### Security / CI
+- Found still-open high-priority todo #1641: exported `DebugExecReceiver` had no permission. Added `android.permission.DUMP` on that receiver only; manifest XML parses and `git diff --check` passes. Commit `aae1c52` pushed as Rook to `main`.
+- Gitea Actions run 4253 (run_number 141, SHA `aae1c521aa2e`) was `in_progress` at last poll; fix is not yet CI-verified or published. vc197 remains installed; do not claim the gate is active on device until new APK ships.
+- Prior baseline: CI run 4105 success for `c571aeb`, store vc197 / SHA `59bde1f1e0fe…` as captured in previous ledger entry.
+
+### Open / Next
+- Wait for CI run 4253 and verify APK/store/device before calling the DUMP permission fix shipped.
+- Finish clean web_search QA on vc197, then record evidence.
+- Continue high-priority persistent bundled environment, package storage/import-export and LAN serve validation (#1632/#1643/#1645); the earlier vc193 serve path failed with `rc=255`/SIGSYS and is not considered fixed by bundling alone.
+- Carried: web_render on true JS/SPA page; OTEL not exercised; `web_fetch` site-side 403 is not a bug.
