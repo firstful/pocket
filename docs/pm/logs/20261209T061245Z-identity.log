@@ -1,0 +1,25 @@
+TS=20261209T061245Z device=adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp
+== adb devices -l ==
+List of devices attached
+adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp device product:bluejay model:Pixel_6a device:bluejay transport_id:1
+
+== getprop model ==
+Pixel 6a
+== getprop serialno ==
+27271JEGR25574
+== dumpsys package (filtered) ==
+    codePath=/data/app/~~QHq3wXyOMYcHakdeoR6WUA==/com.sutliff.pocket-MRcFvmbFiFRErF2XLVvm5g==
+    versionCode=200 minSdk=26 targetSdk=28
+    versionName=1.0.200-aae1c52
+    lastUpdateTime=2026-12-08 19:05:19
+      firstInstallTime=2026-10-14 16:37:12
+== wm size ==
+Physical size: 1080x2400
+== host LAN ==
+192.168.1.2 10.90.90.99 10.99.0.2 172.30.32.1 172.24.0.1 172.22.0.1 172.26.0.1 192.168.128.1 172.18.0.1 172.17.0.1 172.25.0.1 172.19.0.1 172.20.0.1 172.28.0.1 192.168.64.1 10.42.0.0 10.42.0.1 
+    inet 192.168.1.2/24 brd 192.168.1.255 scope global noprefixroute ens1
+    inet 10.90.90.99/24 scope global ens1
+== device wlan ip ==
+47: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP group default qlen 1000
+    inet 192.168.1.127/24 brd 192.168.1.255 scope global dynamic wlan0
+       valid_lft 4102sec preferred_lft 4102sec

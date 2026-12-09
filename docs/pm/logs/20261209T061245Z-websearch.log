@@ -1,0 +1,64 @@
+== websearch clean run (Alpine) ==
+12-09 01:23:27.281 18362 18378 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-09 01:23:27.995 18362 18378 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-09 01:23:27.996 18362 18378 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-b3b3a4cac3904a12b97174ab61f16a96","object":"chat.completion.chunk","created":1796797407,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-09 01:23:28.121 18362 18378 D PocketNet: streamChat: [DONE] after 13 lines (6 data)
+12-09 01:23:28.121 18362 18378 D PocketNet: streamChat: loop done, lines=13 data=6
+12-09 01:23:28.123 18362 18378 D WebSearchTool: start query_len=43 max_results=8
+12-09 01:23:29.129 18362 18378 D WebSearchTool: response code=200 html_len=28550 duration_ms=1005
+12-09 01:23:29.133 18362 18378 D WebSearchTool: parsed titles=10 snippets=10
+12-09 01:23:29.139 18362 18378 D WebSearchTool: done result_count=8 duration_ms=1005
+12-09 01:23:29.169 18362 18379 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-09 01:23:36.383 18362 18379 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-09 01:23:36.384 18362 18379 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-7716f59e628848128b74e3d126db9b8b","object":"chat.completion.chunk","created":1796797409,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-09 01:23:36.401 18362 18379 D PocketNet: streamChat: [DONE] after 15 lines (7 data)
+12-09 01:23:36.401 18362 18379 D PocketNet: streamChat: loop done, lines=15 data=7
+== counts ==
+WebSearchTool: start: 1
+response code=200: 3
+parsed titles: 1
+done result_count: 1
+No results found: 0
+code=200: 3
+== UI texts ==
+'use web_search to find the current weather in Philadelphia and tell me the temperature'
+'1d ago'
+'web_search'
+'Done'
+'{"query":"current weather Philadelphia temperature now"}'
+'Result'
+'TIER:ddg\n1. Philadelphia, PA Hourly Weather | AccuWeather\n   URL: https://www.accuweather.com/en/us/philadelphia/19102/hourly-weather-forecast/350540\n   Hourly weather forecast in Philadelphia, PA. Check current conditions in Philadelphia, PA with radar, hourly, and more.\n\n2. Philadelphia, PA Current Weather | AccuWeather\n   URL: https://www.accuweather.com/en/us/philadelphia/19102/current-weather/350540\n   Current Weather Conditions in Philadelphia Philadelphia, Pennsylvania is currently Light '
+'Show more'
+'Ready'
+'Message…'
+'Pocket'
+'1.0.200'
+== websearch UI-after-jump ==
+{"query":"current Alpine Linux version latest release"}
+Result
+TIER:ddg
+1. Alpine release branches | Alpine Linux
+   URL: https://alpinelinux.org/releases/
+   Release Branches There are several release branches for Alpine Linux available at the same time. Each May and November we make a release branch from edge. The main repository is typically supported for 2 years and the community repository is supported until next stable release.
+
+2. downloads | Alpine Linux
+   URL: https://alpinelinux.org/downloads/
+   Small. Simple. Secure. Alpine Linux is a security-oriented, lightweight Linux distribution based on musl libc and busybox. Downloads Current Alpine Ve…
+Show more
+Checking for the current Alpine Linux release now.
+01:23
+The current Alpine Linux version is 3.25.0 (released December 3, 2026), per the official Alpine downloads page.
+
+Sources:
+
+alpinelinux.org/downloads — Current Alpine Version 3.25.0
+01:23
+Ready
+Message…
+Pocket
+1.0.200
+== decisive log lines ==
+12-09 01:23:28.123 18362 18378 D WebSearchTool: start query_len=43 max_results=8
+12-09 01:23:29.129 18362 18378 D WebSearchTool: response code=200 html_len=28550 duration_ms=1005
+12-09 01:23:29.133 18362 18378 D WebSearchTool: parsed titles=10 snippets=10
+12-09 01:23:29.139 18362 18378 D WebSearchTool: done result_count=8 duration_ms=1005

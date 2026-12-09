@@ -2108,3 +2108,12 @@ Timestamp: 20261203T000225Z
 - #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation (umbrella).
 - OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us or transient listener) in a future run.
 - Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+
+## Run 2026-12-09T06:12Z (PM cron, vc200 QA re-verified — evidence recorded by 12:09Z run)
+
+### QA Outcomes (vc200, evidence ts 20261209T061245Z)
+- Identity: Pixel 6a (27271JEGR25574, `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`), Pocket vc200 `1.0.200-aae1c52`, minSdk 26 / targetSdk 28. Evidence: `docs/pm/logs/20261209T061245Z-identity.log`.
+- Launch PASS: `Displayed com.sutliff.pocket/.MainActivity ... +413ms`; 0 FATAL/AndroidRuntime pocket matches. Evidence: `docs/pm/logs/20261209T061245Z-launch.log`, `docs/pm/screenshots/20261209T061245Z-launch.png` (valid PNG 1080×2400).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 9 lines (4 data)`, `loop done, lines=9 data=4` (short reply; not the lines=2 failure mode). Evidence: `docs/pm/logs/20261209T061245Z-hello.log`, `docs/pm/screenshots/20261209T061245Z-hello.png`.
+- web_search PASS: `WebSearchTool: start query_len=43 max_results=8` -> `response code=200 html_len=28550 duration_ms=1005` -> `parsed titles=10 snippets=10` -> `done result_count=8`; follow-up stream HTTP 200 lines=15 data=7. Evidence: `docs/pm/logs/20261209T061245Z-websearch.log`, `docs/pm/screenshots/20261209T061245Z-websearch.png`.
+- Note: this evidence was generated 06:12Z but left uncommitted; verified file-by-file and recorded by the 12:09Z PM run.

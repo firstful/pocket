@@ -1,0 +1,23 @@
+== hello decisive lines ==
+12-09 01:13:25.876 17536 17552 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-09 01:13:26.675 17536 17552 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-09 01:13:26.676 17536 17552 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-6742c26b2b9d4e3995456157dbdf2f38","object":"chat.completion.chunk","created":1796796805,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-09 01:13:26.678 17536 17552 D PocketNet: streamChat: [DONE] after 9 lines (4 data)
+12-09 01:13:26.678 17536 17552 D PocketNet: streamChat: loop done, lines=9 data=4
+== counts ==
+code=200: 1
+DONE: 1
+loop done: 1
+== UI texts ==
+'use web_search to find the current weather in Philadelphia and tell me the temperature'
+'1d ago'
+'web_search'
+'Done'
+'{"query":"current weather Philadelphia temperature now"}'
+'Result'
+'TIER:ddg\n1. Philadelphia, PA Hourly Weather | AccuWeather\n   URL: https://www.accuweather.com/en/us/philadelphia/19102/hourly-weather-forecast/350540\n   Hourly weather forecast in Philadelphia, PA. Check current conditions in Philadelphia, PA with radar, hourly, and more.\n\n2. Philadelphia, PA Curren'
+'Show more'
+'Ready'
+'Message…'
+'Pocket'
+'1.0.200'
