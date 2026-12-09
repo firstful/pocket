@@ -2077,3 +2077,34 @@ Timestamp: 20261203T000225Z
 - Finish clean web_search QA on vc197, then record evidence.
 - Continue high-priority persistent bundled environment, package storage/import-export and LAN serve validation (#1632/#1643/#1645); the earlier vc193 serve path failed with `rc=255`/SIGSYS and is not considered fixed by bundling alone.
 - Carried: web_render on true JS/SPA page; OTEL not exercised; `web_fetch` site-side 403 is not a bug.
+
+## Run 2026-12-09T00:16Z (PM cron; vc200 installed on Pixel 6a, QA verified)
+
+### Context
+- Script output (2026-12-09T00:02:47Z): HEAD=43851c5 (docs: record vc197 smoke and receiver hardening) == origin/main; repo drift no. CI 4253 (aae1c521, push) completed/success; CI 4105 (c571aeb4) success. Store: 1.0.200-aae1c52 vc=200 sha256=5c96d3947d70… (apk/Pocket/app-release.apk, 52261324). Device (pre): Pixel 6a 27271JEGR25574, vc197 1.0.197-c571aeb.
+- Note: HEAD (43851c5) is a docs-only commit ahead of built SHA aae1c52; store/CI match aae1c52. No code drift.
+
+### Actions
+- Confirmed live device transport via `adb devices -l`: `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a/bluejay). Verified identity + pre-version (vc197).
+- Downloaded store APK (vc200, 52261324 bytes, sha256 5c96d3947d7078ffeaf535e1cfb72067637ba97c85e1675988e4fde47f8b5741 matches store). Installed `adb install -r` -> Success. Post-install verified: vc=200 versionName=1.0.200-aae1c52.
+- Delegated on-device QA to subagent (background) with explicit device/context/checklist; verified produced evidence files directly.
+
+### QA Outcomes (vc200, 2026-12-09T00:06Z–00:10Z evidence)
+- Identity/launch: Pixel 6a 27271JEGR25574 confirmed; app vc200 1.0.200-aae1c52 installed. Launch screenshot/log captured. No FATAL/AndroidRuntime for com.sutliff.pocket in captured logs (0 matches across launch/hello/websearch logs). Evidence: `docs/pm/logs/20261209T000619Z-launch.logcat.txt`, `docs/pm/screenshots/20261209T000619Z-launch.png`, `docs/pm/logs/20261209T000633Z-debugexec-receiver-dumpsys.log`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 191 lines (95 data)`, `loop done, lines=191 data=95`. Evidence: `docs/pm/logs/20261209T000653Z-hello.logcat.txt`, `docs/pm/screenshots/20261209T000653Z-hello.png`.
+- web_search PASS (real results): `WebSearchTool: start query_len=37 max_results=8` -> `response code=200 html_len=29154 duration_ms=1132` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1132`. Follow-up stream completed (lines=397 data=198) and web_fetch also exercised (code=200). No timeout/NetworkOnMainThreadException. Evidence: `docs/pm/logs/20261209T000759Z-websearch.logcat.txt`, `docs/pm/screenshots/20261209T000759Z-websearch.png`.
+- Settings/remote-agent UI: screenshot captured `docs/pm/screenshots/20261209T000851Z-settings.png` (reachability evidenced by screenshot artifact; not interactively deep-tested).
+- OTEL: NOT EXERCISED (endpoint not confirmed set on-device; telemetry grep/log empty: `docs/pm/logs/20261209T000911Z-otel.log` 0 bytes). No OTEL regression signal observed.
+- Permission dialogs: no new permission dialog observed in captured evidence; no FATAL/permission-controller crash.
+- #1641 DebugExecReceiver DUMP gate (vc200 / aae1c52): PASS (shell path). Manifest source confirms `android.permission.DUMP` on `.bridge.DebugExecReceiver` (commit aae1c52, in vc200). `adb shell am broadcast ... DEBUG_EXEC --es cmd id` executed (Broadcast completed: result=0, receiver enqueued); receiver ran command (log shows `PocketDebugExec: rc=255` for `id` — known proot/SIGSYS rc=255, not a permission denial). Evidence: `docs/pm/logs/20261209T000912Z-debugexec.log`, `docs/pm/logs/20261209T001039Z-debugexec2.log`, `docs/pm/logs/20261209T000633Z-debugexec-receiver-dumpsys.log`. Non-shell-sender rejection not directly testable from adb shell but enforced by manifest DUMP permission.
+
+### Shipped / Board
+- Closed #1641 (Pocket: gate exported DebugExecReceiver behind android.permission.DUMP) as completed — fix shipped in aae1c52/vc200 and verified on-device (shell broadcast path works; manifest permission present).
+
+### Open / Next
+- #1643 (HIGH): validate persistent env end-to-end on-device (apk install, disk import/export, serve python web app from Pixel, curl from .2) — not run (needs focused proot/bundled-env session).
+- #1645 (HIGH): serve E2E python http.server exits rc=255 / SIGSYS under proot — diagnose (isolate with base64-pushed guest script; try without -0 for bind-only workloads).
+- #1654 (HIGH): bundle Linux userland (proot+Alpine w/ python) in APK — CI/build side landed earlier (c571aeb/vc197+); on-device bundled-env extraction/exec validation still needed (ties to #1643/#1645).
+- #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation (umbrella).
+- OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us or transient listener) in a future run.
+- Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.

@@ -1,0 +1,41 @@
+Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.debug.DebugExecReceiver (has extras) }
+Broadcast completed: result=0
+12-08 19:09:14.987  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -a com.sutliff.pocket.DEBUG_EXEC -n com.sutliff.pocket/.debug.DebugExecReceiver --es cmd id'
+12-08 19:09:15.045  1701  3322 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.debug.DebugExecReceiver (has extras) }
+12-08 19:09:15.046  1701  3322 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.debug.DebugExecReceiver (has extras) }: 0
+      android.intent.action.DEVICE_STORAGE_OK:
+        6fe0937 com.sutliff.pocket/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 2e6c5a7
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      com.sutliff.pocket.DEBUG_EXEC:
+        adbe95e com.sutliff.pocket/.bridge.DebugExecReceiver filter 7aa77cb
+          Action: "com.sutliff.pocket.DEBUG_EXEC"
+      com.sutliff.pocket.DEBUG_TOOL:
+        d71313f com.sutliff.pocket/.bridge.DebugToolReceiver filter 6170ba8
+          Action: "com.sutliff.pocket.DEBUG_TOOL"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        49bc409 com.sutliff.pocket/androidx.profileinstaller.ProfileInstallReceiver filter 145a7c0
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      android.intent.action.BATTERY_LOW:
+        be5c636 com.sutliff.pocket/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter a2ee66
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.TIMEZONE_CHANGED:
+        666f40d com.sutliff.pocket/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 9179dfd
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      android.intent.action.TIME_SET:
+        666f40d com.sutliff.pocket/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 9179dfd
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      androidx.profileinstaller.action.SKIP_FILE:
+        49bc409 com.sutliff.pocket/androidx.profileinstaller.ProfileInstallReceiver filter 2451cf9
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        49bc409 com.sutliff.pocket/androidx.profileinstaller.ProfileInstallReceiver filter d34c29f
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        b161fe0 com.sutliff.pocket/.triggers.BootReceiver filter a63429a
+          Action: "android.intent.action.BOOT_COMPLETED"

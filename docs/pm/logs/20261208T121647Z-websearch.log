@@ -1,0 +1,16 @@
+--------- beginning of main
+12-08 07:17:17.799 D/PocketNet( 1364): streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-08 07:17:18.959 D/PocketNet( 1364): streamChat: response code=200 content-type=text/event-stream
+12-08 07:17:18.959 D/PocketNet( 1364): streamChat: first data (238 bytes): {"id":"chatcmpl-cd753340f5fc413aae848fdd82e6b325","object":"chat.completion.chunk","created":1796732237,"model":"ocg:claude-haiku-5-5","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-08 07:17:19.029 D/PocketNet( 1364): streamChat: [DONE] after 21 lines (10 data)
+12-08 07:17:19.029 D/PocketNet( 1364): streamChat: loop done, lines=21 data=10
+12-08 07:17:19.030 D/WebSearchTool( 1364): start query_len=20 max_results=8
+12-08 07:17:20.078 D/WebSearchTool( 1364): response code=200 html_len=26773 duration_ms=1046
+12-08 07:17:20.083 D/WebSearchTool( 1364): parsed titles=9 snippets=9
+12-08 07:17:20.087 D/WebSearchTool( 1364): done result_count=8 duration_ms=1046
+12-08 07:17:20.114 D/PocketNet( 1364): streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-08 07:17:21.193 D/PocketNet( 1364): streamChat: response code=200 content-type=text/event-stream
+12-08 07:17:21.193 D/PocketNet( 1364): streamChat: first data (238 bytes): {"id":"chatcmpl-1bcaf4e379a946e9ac878b83356820bc","object":"chat.completion.chunk","created":1796732239,"model":"ocg:claude-haiku-5-5","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-08 07:17:22.623 D/PocketNet( 1364): streamChat: [DONE] after 153 lines (76 data)
+12-08 07:17:22.623 D/PocketNet( 1364): streamChat: loop done, lines=153 data=76
+Terminated
