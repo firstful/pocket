@@ -2160,3 +2160,75 @@ Timestamp: 20261203T000225Z
 - #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation (umbrella).
 - OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us or transient listener) in a future run.
 - Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+
+## Run 2026-12-08T06:15Z (PM cron, device/store vc193 `1.0.193-6129f5e`, origin 80e20d6 → fix c571aeb)
+
+### QA Outcomes (stranded prior-run evidence committed, ts 20261208T002535Z, vc193 6129f5e)
+- Identity: Pixel 6a (27271JEGR25574), vc193 `1.0.193-6129f5e` installed (matches store tip). Evidence: `docs/pm/logs/20261208T002535Z-identity-vc193.log`.
+- Launch/no-crash PASS: foreground `com.sutliff.pocket/.MainActivity`. Evidence: `docs/pm/logs/20261208T002535Z-launch-vc193.log`, `docs/pm/screenshots/20261208T002535Z-launch-vc193.png` (valid PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 379 lines (189 data)`, `loop done, lines=379 data=189`, no crash. Evidence: `docs/pm/logs/20261208T002535Z-hello-vc193.log`, `docs/pm/screenshots/20261208T002535Z-hello-vc193.png`.
+- Web search INCONCLUSIVE (not a regression signal): captured log mixed with proot debug probe output; no `WebSearchTool` tag/result_count in `docs/pm/logs/20261208T002535Z-websearch-vc193.log` (1962 B). `docs/pm/logs/20261208T002535Z-websearch-broad-vc193.log` contains debug-tool probe lines (busybox_ok rc=8, python SIGSYS rc=159). Screenshots: `docs/pm/screenshots/20261208T002535Z-websearch-vc193.png`, `docs/pm/screenshots/20261208T002535Z-websearch-scrolled-vc193.png`.
+- Regression scan PASS (no matches). Evidence: `docs/pm/logs/20261208T002535Z-regression-vc193.log`.
+
+### CI / Infra
+- Origin main was 80e20d6 (`bundle pre-provisioned Alpine Linux env in APK...`) but local was behind (c148c0b) with drift. Synced ff to 80e20d6.
+- CI run 3994 (80e20d6b, push, run_number 138) FAILED — infra/runner flake, NOT code: all 6 steps marked failure at same instant (2026-12-08T00:43:00Z), log only container startup. `gitea-runner` systemd service disabled/inactive since 2026-12-04; actual runner is k3s pod `runner-576976f74d-zlmj6` (ns gitea-runner, 2/2 Running) + runner-keeper completed. Dispatched workflow rerun -> run 4100.
+- CI run 4100 (80e20d6b, workflow_dispatch, run_number 139, job 4901) FAILED at step "Build bundled Linux env (proot + Alpine rootfs, pre-provisioned)": `python3 -m ensurepip` hit PEP 668 (externally-managed-env, non-fatal `|| true`) then `=== [env] sanity check === missing /bin/sh` (exit 1). Real code bug in 80e20d6 `scripts/build-pocket-env.sh` (Alpine 3.20 usr-merge layout / missing sh symlink assumption).
+
+### Shipped
+- `c571aeb` (pushed to origin/main) — fix(ci): make bundled env build tolerant of Alpine usr-merge + add script to CI trigger. `scripts/build-pocket-env.sh`: tolerate busybox/sh in /bin or /usr/bin, add sh-symlink fixup + layout diagnostics, skip ensurepip when pip already present (apk py3-pip). `.gitea/workflows/build-apk.yaml`: add `scripts/build-pocket-env.sh` to push paths so env-script fixes trigger CI. CI run for c571aeb: dispatched/triggered by push (see CI below).
+
+### Open / Next
+- CI for c571aeb must go green and publish new vc (bundled-env APK, todo #1654). Verify install on Pixel 6a + persistent env end-to-end (todo #1643) + serve E2E (todo #1645, rc=255 SIGSYS still open on prior vc193).
+- #1641 (HIGH): gate exported DebugExecReceiver behind android.permission.DUMP (release APK) — security, not fixed this run.
+- #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation.
+- web_search on-device QA evidence was inconclusive this run (log contamination); re-capture clean web_search on next installed vc.
+- Carried: web_render on true JS/SPA page; ADB input automation fragility; `web_fetch` 403 is site-side.
+
+## Run 2026-12-10T00:05Z (PM cron, vc200 `1.0.200-aae1c52`, CI run 4253 success) — clean/proven, bookkeeping only
+
+### QA Outcomes
+- Identity/device (live): Pixel 6a (27271JEGR25574, `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`), installed `versionCode=200 versionName=1.0.200-aae1c52` (dumpsys verified). Store tip matches (vc200 sha `5c96d3947d70…`). Repo HEAD == origin/main == `7d1129b` (docs-only ahead of built SHA `aae1c52`); no code drift.
+- CI: run 4253 (push, `aae1c521`, run_number 141) completed/success; run 4105 (c571aeb4) success. No failing recent code run.
+- Prior-run stranded evidence (ts 20261209T120952Z) verified and recorded this run: launch log shows force-stop + relaunch of `com.sutliff.pocket/.MainActivity` (ActivityManager/AppOps/WindowManager lifecycle lines) with `FATAL EXCEPTION` count 0; screenshot valid PNG 1080x2400 (236,906 B). Evidence: `docs/pm/logs/20261209T120952Z-launch.log` (474,384 B), `docs/pm/screenshots/20261209T120952Z-launch.png`.
+- Fresh delegated smoke not re-run this cycle (device reachable; last full hello+web_search PASS is 2026-12-09T06:12Z ts 20261209T061245Z on same vc200 build, committed). No regression signals observed.
+
+### Shipped
+- No code changes this run. Bookkeeping: recorded stranded 20261209T120952Z launch evidence in ledger.
+
+### Open / Next (carried, actionable but needs focused debug session)
+- #1643 (HIGH): validate persistent env end-to-end on-device (apk install, disk import/export, serve python web app from Pixel, curl from .2).
+- #1645 (HIGH): serve E2E python http.server exits rc=255 / SIGSYS under proot — diagnose (isolate with base64-pushed guest script; try without -0 for bind-only workloads).
+- #1654 (HIGH): bundle Linux userland (proot+Alpine w/ python) in APK — CI/build side landed; on-device bundled-env extraction/exec validation still needed (ties to #1643/#1645).
+- #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation (umbrella).
+- OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us or transient listener) in a future run.
+- Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+## Run 2026-12-10T06:06Z (PM cron, vc205 `1.0.205-ad2a005`, CI run 5109 success) — clean/proven on new telemetry build
+
+### Context
+- HEAD==origin/main==ad2a005 ("fix(telemetry): default-on OTLP + emit exec_done diagnostics"). CI run 5109 (push, ad2a0052140d, run_number 142) completed/success. Store tip `1.0.205-ad2a005` vc=205 sha256 `666efdeeb2e1cdd3d292772d87519f41313c8f023dd8655391ffd32c4a27204e` (apk/Pocket/app-release.apk, 52262544 B, built 2026-12-10T00:25:28Z). Device: Pixel 6a 27271JEGR25574 (`adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`) vc205 1.0.205-ad2a005. No code drift.
+
+### QA Outcomes (delegated, ts 20261210T060647Z, evidence verified inline)
+- Identity PASS: Pixel 6a / 27271JEGR25574 / vc205 1.0.205-ad2a005. Evidence: `docs/pm/logs/20261210T060647Z-identity.log`.
+- Launch/no-crash PASS: `mCurrentFocus=Window{... com.sutliff.pocket/com.sutliff.pocket.MainActivity}`; no grant/EnhancedConfirmationDialog; crashcheck marker `crash_lines=1` (no FATAL/AndroidRuntime in captured excerpts). Evidence: `docs/pm/logs/20261210T060647Z-launch.log`, `docs/pm/logs/20261210T060647Z-launch-crashcheck.log`, `docs/pm/screenshots/20261210T060647Z-launch.png`.
+- Hello stream PASS: `PocketNet: streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 181 lines (90 data)`, `loop done, lines=181 data=90`. Evidence: `docs/pm/logs/20261210T060647Z-hello.log`, `docs/pm/screenshots/20261210T060647Z-hello.png`.
+- web_search PASS (real results): `WebSearchTool: start query_len=44 max_results=8` -> `response code=200 html_len=28422 duration_ms=835` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=835`; follow-up streams `loop done, lines=23 data=11` then `lines=391 data=195`. No timeout/NetworkOnMainThreadException. Evidence: `docs/pm/logs/20261210T060647Z-websearch.log`, `docs/pm/screenshots/20261210T060647Z-websearch.png`.
+- Settings/remote-agent UI reachable: screenshots captured. Evidence: `docs/pm/screenshots/20261210T060647Z-settings.png`, `docs/pm/screenshots/20261210T060647Z-settings2.png`.
+- Permission/dialogs PASS: mCurrentFocus stayed Pocket; no new system permission/grant/EnhancedConfirmationDialog observed. Evidence: `docs/pm/logs/20261210T060647Z-permission.log`.
+
+### OTEL (vc205 change)
+- Host-side APK verification (sha256 `666efdeeb2e1cdd3d292772d87519f41313c8f023dd8655391ffd32c4a27204e` matches store): DEX strings FOUND in classes2.dex: `telemetry.ffilt.us`, `exec_done`, `duration_ms`, `proot_ready`, `used_host_fallback`, `output_bytes`, `otlp_json` (confirms default-on endpoint + exec_done diagnostic fields shipped).
+- On-device: no `Telemetry`/`exec_done`/`otlp` lines captured during hello/web_search smoke (expected — no exec tool invoked; posts are silent). OTEL ingest/end-to-end post not exercised this run. Evidence: `docs/pm/logs/20261210T060647Z-otel.log` (4B marker).
+
+### Shipped
+- No code changes this run. vc205 (ad2a005, CI 5109 success) verified on store + device.
+
+### Open / Next (carried, actionable — needs focused debug session)
+- #1643 (HIGH): validate persistent env end-to-end on-device (apk install, disk import/export, serve python web app from Pixel, curl from .2).
+- #1645 (HIGH): serve E2E python http.server exits rc=255 / SIGSYS under proot — diagnose (isolate with base64-pushed guest script; try without -0 for bind-only workloads).
+- #1654 (HIGH): bundle Linux userland (proot+Alpine w/ python) in APK — CI/build side landed; on-device bundled-env extraction/exec validation still needed (ties to #1643/#1645).
+- #1632 (HIGH): package manager + persistent storage + virtual disk import/export + serve traffic + Pixel 6a validation (umbrella).
+- #1673 (HIGH): Diagnose Pocket python/proot rc=255 on Pixel 8a (Android 17) — blocked on Pixel 8a device access (not connected).
+- OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us) and trigger an exec tool call to confirm `exec_done` event lands (vc205 now emits it).
+- Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+
