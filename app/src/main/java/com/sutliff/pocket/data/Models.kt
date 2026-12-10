@@ -17,8 +17,12 @@ data class InferenceConfig(
 
 @Serializable
 data class TelemetryConfig(
-    /** Empty = telemetry off (no-op). Non-empty = OTLP receiver endpoint URL. */
-    val endpoint: String = "",
+    /**
+     * OTLP receiver endpoint URL. Default is the homelab telemetry ingest so
+     * field diagnostics (exec rc/duration, tool errors) are captured out of
+     * the box. Set to empty string or format="off" to disable.
+     */
+    val endpoint: String = "https://telemetry.ffilt.us/",
     /** "otlp_json" (OpenTelemetry Logs JSON) or "off" (hard disable, overrides endpoint). */
     val format: String = TelemetryConfig.FORMAT_OTLP_JSON
 ) {

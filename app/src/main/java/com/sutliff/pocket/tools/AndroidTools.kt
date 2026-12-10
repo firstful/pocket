@@ -638,20 +638,42 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         override fun execute(args: Map<String, String>): String {
             val command = args["command"] ?: return "Error: no command"
             val cwd = args["cwd"] ?: "/workspace"
+            val started = System.currentTimeMillis()
             val pm = com.sutliff.pocket.runtime.ProotManager(ctx.context)
             kotlinx.coroutines.runBlocking {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     pm.ensureReady()
                 }
             }
-            if (pm.isReady()) {
+            val prootReady = pm.isReady()
+            fun emit(rc: Int?, outBytes: Int, usedHost: Boolean, err: String? = null) {
+                try {
+                    com.sutliff.pocket.telemetry.Telemetry.log(
+                        ctx.context,
+                        "exec_done",
+                        mapOf(
+                            "rc" to (rc?.toString() ?: "null"),
+                            "duration_ms" to (System.currentTimeMillis() - started).toString(),
+                            "cmd_len" to command.length.toString(),
+                            "cwd" to cwd,
+                            "proot_ready" to prootReady.toString(),
+                            "output_bytes" to outBytes.toString(),
+                            "used_host_fallback" to usedHost.toString(),
+                            "error" to (err ?: "")
+                        )
+                    )
+                } catch (_: Throwable) {}
+            }
+            if (prootReady) {
                 return try {
                     val pb = pm.newProcessBuilder(command, cwd)
                     val process = pb.redirectErrorStream(true).start()
                     val output = process.inputStream.bufferedReader().readText()
                     val exitCode = process.waitFor()
+                    emit(exitCode, output.toByteArray().size, false)
                     "Exit code: $exitCode\n$output"
                 } catch (e: Exception) {
+                    emit(null, 0, false, e.message)
                     "Error: ${e.message}"
                 }
             }
@@ -666,8 +688,10 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                     .start()
                 val output = process.inputStream.bufferedReader().readText()
                 val exitCode = process.waitFor()
+                emit(exitCode, output.toByteArray().size, true)
                 "Exit code: $exitCode\n$output"
             } catch (e: Exception) {
+                emit(null, 0, true, e.message)
                 "Error: ${e.message}"
             }
         }
