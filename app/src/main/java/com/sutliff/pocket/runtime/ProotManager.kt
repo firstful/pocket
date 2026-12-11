@@ -335,6 +335,9 @@ class ProotManager(private val context: Context) {
             // Fake root. Without -0 proot tries to mirror the app's real
             // identity (setgid/setuid on the tracee), which Android's app
             // seccomp filter traps -> SIGSYS (signal 31) on aarch64.
+            // IMPORTANT: keep proot's own seccomp enabled (do NOT set
+            // PROOT_NO_SECCOMP=1) — it safely emulates blocked syscalls like
+            // getrandom/rseq that Python 3.12 needs. See newProcessBuilder().
             "-0",
             *(if (verbose) arrayOf("-v", "1") else emptyArray()),
             "-r", alpineRoot.absolutePath,
@@ -367,7 +370,14 @@ class ProotManager(private val context: Context) {
         // output. Start from a clean env and set only guest-safe values.
         pb.environment().clear()
         pb.environment()["PROOT_TMP_DIR"] = tmpDir.absolutePath
-        pb.environment()["PROOT_NO_SECCOMP"] = "1"
+        // Do NOT set PROOT_NO_SECCOMP=1. On Android 14+ the app seccomp filter
+        // blocks syscalls Python 3.12 uses (e.g. getrandom/rseq/clone3); with
+        // proot's own seccomp enabled (default, no PROOT_NO_SECCOMP) proot
+        // intercepts and emulates them. PROOT_NO_SECCOMP=1 bypasses that and
+        // lets the syscall hit Android seccomp -> SIGSYS -> proot abort rc=255.
+        // Verified on-device (Pixel 6a, Android 17, vc205): NOSECCOMP unset +
+        // -0 => python3 -c "print('hi')" rc=0; PROOT_NO_SECCOMP=1 => rc=255.
+        // Keep -0 (fake root) so proot does not issue real setuid/setgid.
         pb.environment()["HOME"] = "/root"
         pb.environment()["TMPDIR"] = "/tmp"
         pb.environment()["PATH"] = GUEST_PATH
