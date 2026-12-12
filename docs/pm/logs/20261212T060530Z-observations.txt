@@ -1,0 +1,15 @@
+Pocket PM on-device QA observations (2026-12-12T06:05:30Z run)
+Device: Pixel 6a (bluejay), serial 27271JEGR25574, Android 17
+Transport: adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp (model:Pixel_6a, _adb-tls-connect entry; no IP hardcoded)
+App: com.sutliff.pocket versionCode=207 versionName=1.0.207-a3276c5 (confirmed via dumpsys package)
+
+Permission/dialog check:
+- No new system permission dialog observed during launch, hello send, web_search send, or Settings navigation.
+- logcat -d grep for "FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|EnhancedConfirmation|permission.*dialog|grant.*permission" returned no matches.
+- UI dumps during run showed no grant/deny/EnhancedConfirmationDialog elements.
+- Settings screen reached (UI dump contained "Settings" heading); no blocking dialog.
+
+Input method notes:
+- Used adb shell input tap to focus compose EditText (coords from uiautomator dump), then `adb shell input text` with %s for spaces.
+- For clearing previous "hello" text before web_search prompt: attempted longpress/CTRL_A+DEL; field was cleared (confirmed by UI dump showing empty EditText with "Message…" hint), then tapped lower coord (y~985 after layout shift) and entered web_search prompt. Confirmed message text present in EditText via UI dump before send.
+- Send tapped at coords (2191,448) from UI dump.

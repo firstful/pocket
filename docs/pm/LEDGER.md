@@ -2255,3 +2255,27 @@ Timestamp: 20261203T000225Z
 - #1645 serve E2E still open (probe inconclusive above); #1643/#1654/#1632 umbrella — python exec portion now verified, serve + disk import/export still pending. #1673 Pixel 8a Android 17 — same fix likely applies, device not connected.
 - OTEL exec_done: vc205+ emits it; this run did not capture ingest end-to-end (exec probes were rc=0 silent posts). Exercise with transient listener next focused run.
 - Carried: web_render on true JS/SPA; `web_fetch` 403 site-side.
+
+## Run 2026-12-12T06:05Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven, QA delegated
+
+### Context
+- HEAD==origin/main==4ace11e (docs-only ahead of code SHA a3276c5; no drift). CI run 5903 (push, a3276c59, run 143) completed/success for a3276c5. Store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` (exists). Device Pixel 6a (27271JEGR25574, mDNS `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`) installed vc207 1.0.207-a3276c5. No code drift.
+- Open Pocket todos (no new action this run): #1632/#1643/#1645/#1654/#1673 remain open (high) — serve/bind + persistent-env E2E + Pixel 8a rc=255 diagnosis need focused debug sessions/device access; not regressed.
+
+### QA Outcomes (delegated subagent, ts 20261212T060530Z, evidence verified inline by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574 / Android 17; `com.sutliff.pocket` versionCode=207 versionName=1.0.207-a3276c5 (dumpsys). Evidence: `docs/pm/logs/20261212T060530Z-observations.txt`.
+- Launch/no-crash PASS: app launched, foreground Pocket; no FATAL EXCEPTION / AndroidRuntime(com.sutliff.pocket) / EnhancedConfirmation / grant dialog observed. Evidence: `docs/pm/screenshots/20261212T060530Z-launch.png` (2400x1080 PNG), `docs/pm/logs/20261212T060530Z-observations.txt`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 161 lines (80 data)`, `loop done, lines=161 data=80`. Evidence: `docs/pm/logs/20261212T060530Z-hello.log`, `docs/pm/logs/20261212T060530Z-hello-full.log`, `docs/pm/screenshots/20261212T060530Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=47 max_results=8` -> `response code=200 html_len=28362 duration_ms=963` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=963`; follow-up streams healthy (`lines=23 data=11`, `lines=279 data=139`). No timeout/"No results found". Evidence: `docs/pm/logs/20261212T060530Z-websearch.log`, `docs/pm/logs/20261212T060530Z-websearch-full.log`, `docs/pm/screenshots/20261212T060530Z-websearch.png`.
+- Settings/remote-agent UI reachable PASS: Settings screen screenshot captured. Evidence: `docs/pm/screenshots/20261212T060530Z-settings.png`.
+- Permission/dialogs PASS: no new system permission dialog; no EnhancedConfirmationDialog/grant observed.
+
+### Shipped
+- No code changes this run. Bookkeeping: QA evidence recorded + ledger updated.
+
+### Open / Next (carried, no new regressions)
+- #1645 (HIGH): serve E2E python http.server exits rc=255/SIGSYS under proot — diagnose with ProcessSupervisor serve-path (not raw exec backgrounding); previous probe inconclusive.
+- #1643/#1654/#1632 (HIGH): persistent env end-to-end + bundled userland validation + disk import/export/serve from Pixel (python exec portion verified on vc207; serve+import/export still pending).
+- #1673 (HIGH): Pixel 8a (Android 17) python/proot rc=255 — blocked on Pixel 8a device access; vc207 seccomp fix likely relevant.
+- OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us/transient listener) and trigger an exec tool call to confirm `exec_done` lands (vc205+ emits it).
+- Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
