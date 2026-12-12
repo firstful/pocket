@@ -1,0 +1,370 @@
+--------- beginning of main
+12-11 19:13:47.720  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver -a com.sutliff.pocket.DEBUG_EXEC --es cmd "cat /etc/alpine-release" --es cwd /workspace'
+12-11 19:13:47.789  1701  3322 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+--------- beginning of system
+12-11 19:13:47.792  1701  3322 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }: 0
+12-11 19:13:47.793 25580 25580 W DefaultDispatch: type=1400 audit(0.0:151625): avc:  granted  { execute } for  name="proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:13:47.793 25580 25580 W DefaultDispatch: type=1400 audit(0.0:151626): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:13:47.793 25580 25580 W proot   : type=1400 audit(0.0:151627): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:13:47.801 25580 25580 W proot   : type=1400 audit(0.0:151628): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:13:47.801 25580 25580 W proot   : type=1400 audit(0.0:151629): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:13:47.821 25097 25114 I PocketDebugExec: rc=0
+12-11 19:13:47.821 25097 25114 I PocketDebugExec: 3.20.0
+12-11 19:13:47.845  3064  3486 W MediaProvider: isAppCloneUserPair for user 0: false
+12-11 19:13:47.880  1701  1785 I ActivityManager: Broadcast completed: result=0
+12-11 19:13:47.986 21862 25503 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:13:47.990 21862 25511 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:13:49.574 21862 25501 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-11 19:13:49.574 21862 25501 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-11 19:13:49.575 21862 25501 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-11 19:13:49.585 21862 25501 I FusedLocation: (REDACTED) location delivery to %s blocked - too close
+12-11 19:13:49.603 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.auth.aang.events.services.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-11 19:13:49.620  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:13:49.629 21862 25559 I hfku    : (REDACTED) Starting batch sync for corpora: %s
+12-11 19:13:49.630 21862 25503 W hfku    : Upload permissions denied for Corpus HULK_ONDEVICE_PERSONALIZATION
+12-11 19:13:49.630 21862 25588 W hfku    : Upload permissions denied for Corpus GELLER_CONFIG
+12-11 19:13:49.630 21862 25503 W hfku    : Upload permissions denied for Corpus PRIVACY_SETTINGS
+12-11 19:13:49.639 21862 25590 I hfpi    : (REDACTED) Setting isLegacySQLite mode to %s.
+12-11 19:13:49.641 21862 25503 I hfku    : (REDACTED) The syncToken for corpus %s is %s and the syncRequestReason is %s
+12-11 19:13:49.641 21862 25503 I hfku    : (REDACTED) The syncToken for corpus %s is %s and the syncRequestReason is %s
+12-11 19:13:49.642 21862 25503 I hfku    : (REDACTED) The syncToken for corpus %s is %s and the syncRequestReason is %s
+12-11 19:13:49.699  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:13:49.700  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:13:49.700  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:13:49.735  1701  2098 D TcpMetricsLogger: connect: uid=10164 netId=127 dst=[172.217.116.4]:443 latencyMs=30 err=0
+12-11 19:13:49.994 21862 25590 I hfpi    : (REDACTED) Writing data for these Geller corpora: %s
+12-11 19:13:49.998 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.000 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.007 21862 25590 I hfpi    : (REDACTED) Writing data for these Geller corpora: %s
+12-11 19:13:50.008 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.029 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.046 21862 25590 I hfpi    : (REDACTED) Writing data for these Geller corpora: %s
+12-11 19:13:50.083 21862 25590 I hfpi    : (REDACTED) Wrote %d elements for corpus %s
+12-11 19:13:50.084 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.086 21862 25590 I hfpi    : (REDACTED) Writing metadata key: %s, corpus: %s
+12-11 19:13:50.091 21862 25559 W hfku    : Upload permissions denied for Corpus HULK_ONDEVICE_PERSONALIZATION
+12-11 19:13:50.092 21862 25589 W hfku    : Upload permissions denied for Corpus PRIVACY_SETTINGS
+12-11 19:13:50.092 21862 25590 W hfku    : Upload permissions denied for Corpus GELLER_CONFIG
+12-11 19:13:50.114 21862 25511 W Auth    : [RequestTokenManager] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=343 ]
+12-11 19:13:50.114 21862 25511 W Auth    : bsjy: Long live credential not available.
+12-11 19:13:50.114 21862 25511 W Auth    : 	at anec.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1132)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at anej.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):26)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at aneh.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):128)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.114 21862 25511 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.114 21862 25511 W Auth    : [RequestTokenManager] Message is Long live credential not available. [CONTEXT service_id=343 ]
+12-11 19:13:50.143 21862 25511 I Auth    : (REDACTED) [GetToken] GetToken failed for app=%s with userRecoverable status: %s 
+12-11 19:13:50.145 21862 25511 W Auth    : [ChimeraGetToken] exception while trying to fetch auth tokens for app=com.google.android.gms, scope=oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=153 ]
+12-11 19:13:50.145 21862 25511 W Auth    : aneb: GetToken failed with status code and recovery intent: BadAuthentication
+12-11 19:13:50.145 21862 25511 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):313)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.145 21862 25511 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.145 21862 25511 W Auth    : [GoogleAuthUtil] [GoogleAuthUtil] error status:BAD_AUTHENTICATION with method:getTokenWithDetails
+12-11 19:13:50.147 21862 25511 W SemanticLocation: [Geller] getToken fails - recoverable auth exception [CONTEXT service_id=173 ]
+12-11 19:13:50.147 21862 25511 W SemanticLocation: com.google.android.gms.auth.UserRecoverableAuthException: BadAuthentication
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amdb.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):126)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggca.j(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):175)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ggbu.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1554)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.147 21862 25511 W SemanticLocation: 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.157 21862 25589 I hfpi    : (REDACTED) Setting isLegacySQLite mode to %s.
+12-11 19:13:50.260 21862 25511 I GoogleSignatureVerifier: package info is not set correctly
+12-11 19:13:50.271 21862 25511 I TFLite-in-PlayServices: Created interpreter.
+12-11 19:13:50.297 21862 25511 I GoogleSignatureVerifier: package info is not set correctly
+12-11 19:13:50.299 21862 25511 I TFLite-in-PlayServices: Created interpreter.
+12-11 19:13:50.314 21862 25511 I SemanticLocation: (REDACTED) [Inferrer] %s%s
+12-11 19:13:50.357 21862 25511 I SemanticLocation: (REDACTED) [OdlhCache] flushing %d segments
+12-11 19:13:50.359 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.semanticlocationhistory.zeroparty.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-11 19:13:50.367 21862 25597 I LocationHistory: (REDACTED) [API0] saving %d segments
+12-11 19:13:50.381 21862 25511 W Auth    : [RequestTokenManager] getToken() -> BAD_AUTHENTICATION. App: com.google.android.gms, Service: oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=343 ]
+12-11 19:13:50.381 21862 25511 W Auth    : bsjy: Long live credential not available.
+12-11 19:13:50.381 21862 25511 W Auth    : 	at anec.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1132)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at anej.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):26)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at aneh.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):128)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.381 21862 25511 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.381 21862 25511 W Auth    : [RequestTokenManager] Message is Long live credential not available. [CONTEXT service_id=343 ]
+12-11 19:13:50.389 21862 25511 I Auth    : (REDACTED) [GetToken] GetToken failed for app=%s with userRecoverable status: %s 
+12-11 19:13:50.392 21862 25511 W Auth    : [ChimeraGetToken] exception while trying to fetch auth tokens for app=com.google.android.gms, scope=oauth2:https://www.googleapis.com/auth/webhistory [CONTEXT service_id=153 ]
+12-11 19:13:50.392 21862 25511 W Auth    : aneb: GetToken failed with status code and recovery intent: BadAuthentication
+12-11 19:13:50.392 21862 25511 W Auth    : 	at aneg.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):313)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at afka.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1024)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at afka.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.392 21862 25511 W Auth    : 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.392 21862 25511 W Auth    : [GoogleAuthUtil] [GoogleAuthUtil] error status:BAD_AUTHENTICATION with method:getTokenWithDetails
+12-11 19:13:50.392 21862 25511 W SemanticLocation: [Geller] getToken fails - recoverable auth exception [CONTEXT service_id=173 ]
+12-11 19:13:50.392 21862 25511 W SemanticLocation: com.google.android.gms.auth.UserRecoverableAuthException: BadAuthentication
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amdb.h(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amcv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):126)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amdb.n(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):34)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amdb.p(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):64)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amdb.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amvv.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):42)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at amvv.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):6)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at gggv.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):28)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at gggb.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):200)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iolc.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iole.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):45)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ionz.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):4)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iong.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ionv.x(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):12)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggga.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iomz.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):20)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iopc.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iood.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):18)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iope.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):5)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ionb.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):44)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ioms.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ionb.execute(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):69)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ioks.f(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ioks.hv(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):38)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at iond.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):33)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at gggm.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):10)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggez.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):3)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggdc.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):9)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggeo.a(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):115)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggcm.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):612)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):411)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggca.m(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):76)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ggbw.b(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):1197)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at ionl.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):37)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at btqz.d(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):50)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at btqz.c(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):27)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at btqz.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):32)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at btxd.run(:com.google.android.gms@264531035@26.45.31 (260400-1020418964):8)
+12-11 19:13:50.392 21862 25511 W SemanticLocation: 	at java.lang.Thread.run(Thread.java:1571)
+12-11 19:13:50.402 21862 25597 I LocationHistory: [DataProvider] Opening SQLite [CONTEXT service_id=314 ]
+12-11 19:13:50.433 21862 25511 I GoogleSignatureVerifier: package info is not set correctly
+12-11 19:13:50.436 21862 25511 I TFLite-in-PlayServices: Created interpreter.
+12-11 19:13:50.446 21862 25511 I GoogleSignatureVerifier: package info is not set correctly
+12-11 19:13:50.448 21862 25511 I TFLite-in-PlayServices: Created interpreter.
+12-11 19:13:50.454 21862 25511 I SemanticLocation: (REDACTED) [Inferrer] %s%s
+12-11 19:13:50.485 21862 25511 I SemanticLocation: (REDACTED) [OdlhCache] flushing %d segments
+12-11 19:13:50.492 21862 25597 I LocationHistory: (REDACTED) [API0] saving %d segments
+12-11 19:13:50.504 21862 25597 I LocationHistory: [DataProvider] Opening SQLite [CONTEXT service_id=314 ]
+12-11 19:13:50.605 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-11 19:13:52.705  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:13:52.782  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:13:52.782  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:13:52.782  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:13:54.197  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.9585 raw data: VIRTUAL-NEUTRAL:24958.5 VIRTUAL-NEUTRAL-SKIN2:24780.5 VIRTUAL-QUIET-NEUTRAL:24333.1 VIRTUAL-SKIN:24958.5 disp_therm:24434 gnss_tcxo_therm:25277 neutral_therm:24317 quiet_therm:24340 skin_therm1:25347 skin_therm2:25862 
+12-11 19:13:54.199  2362  2554 D ImpulseStateSource: Notify clients: 296856
+12-11 19:13:54.403 21862 25585 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:13:54.404 21862 25585 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:13:54.661  2298 20689 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 47 up
+12-11 19:13:55.789  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:13:55.907  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:13:55.908  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:13:55.908  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:13:56.009  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/Download/pocket_debug_exec.txt'
+12-11 19:13:56.065  1701  1756 I system_server: Background young concurrent mark compact GC freed 9497KB AllocSpace bytes, 2(48KB) LOS objects, 83% free, 82MB/512MB, paused 764us,19.923ms total 122.877ms
+12-11 19:13:56.115  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-s' 'PocketDebugExec''
+12-11 19:13:56.305  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

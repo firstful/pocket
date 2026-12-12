@@ -2232,3 +2232,26 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us) and trigger an exec tool call to confirm `exec_done` event lands (vc205 now emits it).
 - Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
 
+
+## Run 2026-12-12T00:09Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — proot python fix VERIFIED on-device
+
+### Context
+- Script: HEAD==origin==a3276c5, no drift; CI 5903 (a3276c5) success; store vc207 sha 0991915e3fc6…; device vc207. Claim: todo #1736 (install vc207 + verify proot seccomp python exec). Delegation backend DB-locked twice — QA run inline by PM, evidence verified directly.
+- Shipped since vc205: `a3276c5` — ProotManager no longer sets PROOT_NO_SECCOMP=1 (keeps -0 fake root), so proot seccomp emulates getrandom/rseq etc. that Python 3.12 needs on Android 17.
+
+### QA Outcomes (ts 20261212T000912Z, Pixel 6a 27271JEGR25574, mDNS transport)
+- Launch PASS: `Displayed com.sutliff.pocket/.MainActivity +409ms`, FATAL=0. Evidence: `docs/pm/logs/20261212T000912Z-vc207-launch-full.log`, screenshot launch.png (2400x1080).
+- **Python exec (key vc207 acceptance) PASS via DebugExecReceiver release tool layer:** `python3 -V` → rc=0 `Python 3.12.13`; `python3 -c 'print(12345)'` → rc=0 output `12345`; `cat /etc/alpine-release` → rc=0 `3.20.0`. Evidence: `docs/pm/logs/20261212T000912Z-vc207-py-{alpine,pyver,pycode}.log` + `/sdcard/Download/pocket_debug_exec.txt` captures. (Inline nested-quote broadcast mangling reproduced first — fabricates failures; single-string `adb shell 'am broadcast …'` form works.)
+- Hello PASS: streamChat 200, `[DONE] after 9 lines (4 data)`, FATAL=0. Evidence: `...-vc207-hello-full.log`, hello.png.
+- Web search PASS: `WebSearchTool: start query_len=29 … response code=200 html_len=29168 duration_ms=1002 … parsed titles=10 snippets=10 … done result_count=8`; follow-up streams healthy. Evidence: `...-vc207-websearch-full.log`, websearch.png.
+- Settings UI reachable: settings.png captured (tap Settings [1791,127][1854,190]). No new permission dialogs observed; force-stop+relaunch after serve probe clean (`Displayed +193ms`, FATAL=0, `...-vc207-relaunch.log`).
+- Serve/bind probe (#1645) INCONCLUSIVE: script-file mode impossible (/sdcard not bound in guest: rc=2 can't open); inline bg http.server probe hung the broadcast 60s with no result file (guest sh did not exit promptly) — cleanup force-stop done. #1645 stays open; needs ProcessSupervisor serve-path testing, not raw exec backgrounding.
+- Stranded evidence reconciled: prior runs' untracked files (20261210T180204Z vc205 spotcheck, 20261211T000318Z, 20261211T181044Z-vc207 hello/websearch PASS logs+screenshots) verified (hello lines=9, web_search result_count=8 etc.) and committed with this entry.
+
+### Shipped
+- No new code this run. vc207 (a3276c5, CI 5903 success, store+device match) verified: proot Python exec fix works in release build. Todo #1736 completed.
+
+### Open / Next
+- #1645 serve E2E still open (probe inconclusive above); #1643/#1654/#1632 umbrella — python exec portion now verified, serve + disk import/export still pending. #1673 Pixel 8a Android 17 — same fix likely applies, device not connected.
+- OTEL exec_done: vc205+ emits it; this run did not capture ingest end-to-end (exec probes were rc=0 silent posts). Exercise with transient listener next focused run.
+- Carried: web_render on true JS/SPA; `web_fetch` 403 site-side.

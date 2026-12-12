@@ -1,0 +1,52 @@
+--------- beginning of main
+12-11 19:18:06.125  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver -a com.sutliff.pocket.DEBUG_EXEC --es cmd "sh /sdcard/Download/pocket_probe.sh" --es cwd /workspace'
+12-11 19:18:06.189  1701  2543 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+--------- beginning of system
+12-11 19:18:06.190  1701  2543 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }: 0
+12-11 19:18:06.193 26437 26437 W DefaultDispatch: type=1400 audit(0.0:151733): avc:  granted  { execute } for  name="proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.193 26437 26437 W DefaultDispatch: type=1400 audit(0.0:151734): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.197 26437 26437 W proot   : type=1400 audit(0.0:151735): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.201 26437 26437 W proot   : type=1400 audit(0.0:151736): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.201 26437 26437 W proot   : type=1400 audit(0.0:151737): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.201 26437 26437 W proot   : type=1400 audit(0.0:151738): avc:  denied  { ioctl } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/tmp/prooted-26437-iCCkkf" dev="dm-61" ino=2799971 ioctlcmd=0x5413 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file permissive=0 app=com.sutliff.pocket
+12-11 19:18:06.201 26437 26437 W proot   : type=1400 audit(0.0:151739): avc:  granted  { execute } for  name="prooted-26437-iCCkkf" dev="dm-61" ino=2799971 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.201 26439 26439 W proot   : type=1400 audit(0.0:151740): avc:  granted  { execute } for  name="prooted-26437-iCCkkf" dev="dm-61" ino=2799971 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.201 26439 26439 W proot   : type=1400 audit(0.0:151741): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/tmp/prooted-26437-iCCkkf" dev="dm-61" ino=2799971 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:06.218 26094 26129 I PocketDebugExec: rc=2
+12-11 19:18:06.218 26094 26129 I PocketDebugExec: sh: can't open '/sdcard/Download/pocket_probe.sh': No such file or directory
+12-11 19:18:06.226  3064 10844 W MediaProvider: isAppCloneUserPair for user 0: false
+12-11 19:18:06.231  1701  1785 I ActivityManager: Broadcast completed: result=0
+12-11 19:18:08.431  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:08.518  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:08.521  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:08.521  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:09.523  2362  3768 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-11 19:18:09.523  2362  3768 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-11 19:18:11.527  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:11.646  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:11.647  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:11.647  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:12.094 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-11 19:18:12.733   553 26417 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-11 19:18:14.499  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.5051 raw data: VIRTUAL-NEUTRAL:25505.1 VIRTUAL-NEUTRAL-SKIN2:25279.1 VIRTUAL-QUIET-NEUTRAL:24569.3 VIRTUAL-SKIN:25505.1 disp_therm:24551 gnss_tcxo_therm:26026 neutral_therm:24668 quiet_therm:24527 skin_therm1:26026 skin_therm2:26705 
+12-11 19:18:14.507  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.5051 raw data: VIRTUAL-SKIN:25505.1 
+12-11 19:18:14.508  2362  2554 I TemperatureStateSource: temperature was set
+12-11 19:18:14.509  2362  2554 D ImpulseStateSource: Notify clients: 296884
+12-11 19:18:14.510  2362  3768 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-11 19:18:14.538  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-11 19:18:14.555 21862 26440 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:18:14.555 21862 26440 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:18:14.653  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:14.767  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:14.768  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:14.769  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:15.465  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:15.615  1014  1209 I bthal.flowcontrol: HciEventPreProcess: HCI Event 0xe Opcode 0xfd59 Length 22 unhandled by ControllerActivityWatcher
+12-11 19:18:17.774  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:17.883  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:17.884  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:17.884  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:18.387  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797024596027
+12-11 19:18:18.390  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/Download/pocket_debug_exec.txt'
+12-11 19:18:18.395  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797024596027
+12-11 19:18:18.453  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

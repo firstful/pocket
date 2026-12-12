@@ -1,0 +1,99 @@
+--------- beginning of main
+12-11 19:15:58.014  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver -a com.sutliff.pocket.DEBUG_EXEC --es cmd "python3 -c 'print(12345)'" --es cwd /workspace'
+12-11 19:15:58.086  1701  3310 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+--------- beginning of system
+12-11 19:15:58.086  1701  3310 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }: 0
+12-11 19:15:58.089 25756 25756 W DefaultDispatch: type=1400 audit(0.0:151665): avc:  granted  { execute } for  name="proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:58.089 25756 25756 W DefaultDispatch: type=1400 audit(0.0:151666): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:58.089 25756 25756 W proot   : type=1400 audit(0.0:151667): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:58.089 25756 25756 W proot   : type=1400 audit(0.0:151668): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:58.089 25756 25756 W proot   : type=1400 audit(0.0:151669): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:58.151 25097 25114 I PocketDebugExec: rc=0
+12-11 19:15:58.151 25097 25114 I PocketDebugExec: 12345
+12-11 19:15:58.161  3064 10844 W MediaProvider: isAppCloneUserPair for user 0: false
+12-11 19:15:58.184  1701  1785 I ActivityManager: Broadcast completed: result=0
+12-11 19:16:00.747  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:16:00.876  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:16:00.876  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:16:00.879  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:16:00.879  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:16:00.879  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:16:00.882  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 104Mbps, Tx Link speed: 104Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 61Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:16:00.882  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:16:00.882  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:16:00.895 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:16:00.895 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:16:00.895 21862 25727 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:16:00.895 21862 25727 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:16:00.896 21862 25727 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:16:00.897 21862 25727 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:16:00.898 21862 25622 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:16:00.898 21862 25622 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:16:00.898  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 1]
+12-11 19:16:00.901 21862 22409 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:16:00.902 21862 22409 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:16:00.903  1023  1085 D CHRE    : @ 2971061.749: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:16:00.903  1023  1085 I CHRE    : @ 2971061.749: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:16:00.903  1023  1085 I CHRE    : @ 2971061.749: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:16:00.904 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:16:00.904 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:00.904 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:16:00.904 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:16:00.904 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:16:00.904 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:16:00.911 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:16:00.911 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:00.911 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:16:00.911 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:16:00.911 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:00.911 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:16:01.402 21862 25761 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:16:02.271 21862 21862 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.aang.events.services.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-11 19:16:03.885  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:16:04.004  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:16:04.004  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:16:04.006  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:16:04.006  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:16:04.006  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:16:04.013  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:16:04.014  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 78Mbps, Tx Link speed: 78Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 63Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:16:04.014  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:16:04.023 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:16:04.023 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:16:04.025 21862 25727 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:16:04.025  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 1]
+12-11 19:16:04.025 21862 25727 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:16:04.025 21862 25727 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:16:04.026 21862 25622 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:16:04.026 21862 25622 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:16:04.031  1023  1085 D CHRE    : @ 2971064.875: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:16:04.031  1023  1085 I CHRE    : @ 2971064.875: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:16:04.031  1023  1085 I CHRE    : @ 2971064.875: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:16:04.031 21862 25727 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:16:04.037 21862 22409 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:16:04.037 21862 22409 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:16:04.039 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:16:04.039 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:04.039 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:16:04.039 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:16:04.039 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:16:04.039 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:16:04.040 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:16:04.040 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:04.040 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:16:04.040 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:16:04.041 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:16:04.041 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:16:04.359  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.9419 raw data: VIRTUAL-NEUTRAL:24941.9 VIRTUAL-NEUTRAL-SKIN2:24747.6 VIRTUAL-QUIET-NEUTRAL:24286.1 VIRTUAL-SKIN:24941.9 disp_therm:24387 gnss_tcxo_therm:25300 neutral_therm:24270 quiet_therm:24293 skin_therm1:25347 skin_therm2:25862 
+12-11 19:16:04.361  2362  2491 D ImpulseStateSource: Notify clients: 296869
+12-11 19:16:04.483 21862 25761 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:16:04.483 21862 25761 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:16:04.523 21862 25761 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:16:07.014  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:16:07.123  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:16:07.123  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:16:07.123  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:16:07.195 21862 25727 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:16:07.202 21862 25727 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:16:08.228  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/Download/pocket_debug_exec.txt'
+12-11 19:16:08.345  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

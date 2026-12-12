@@ -1,0 +1,48 @@
+--------- beginning of main
+12-11 19:15:47.187  3064  3249 V AppSearchDbManager: Remove documents complete. Requested: 1, Success: 0, Failures: 1
+12-11 19:15:47.187  3064  3249 D AppSearchDbManager: deleteDocumentsByFileIds() took 5 ms
+12-11 19:15:47.201 21862 25631 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:15:47.203 21862 25631 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:15:47.247 21862 25628 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:15:47.248 21862 25631 I WalletGcmTaskService: Running GcmTask w/ tag INSTANTBUY_SYNC_GCM_TASK_STEP_3
+12-11 19:15:47.251 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.auth.aang.events.services.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-11 19:15:47.277  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver -a com.sutliff.pocket.DEBUG_EXEC --es cmd "python3 -V" --es cwd /workspace'
+12-11 19:15:47.283 21862 25628 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:15:47.284 21862 25628 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:15:47.314 21862 25727 I WalletGcmTaskService: Running GcmTask w/ tag INSTANTBUY_SYNC_GCM_TASK_STEP_2
+12-11 19:15:47.315 21862 25633 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:15:47.317  1701  3310 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+12-11 19:15:47.319 21862 25633 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:15:47.320 21862 25633 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+--------- beginning of system
+12-11 19:15:47.322  1701  3310 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }: 0
+12-11 19:15:47.321 25737 25737 W DefaultDispatch: type=1400 audit(0.0:151644): avc:  granted  { execute } for  name="proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:47.321 25737 25737 W DefaultDispatch: type=1400 audit(0.0:151645): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:47.321 25737 25737 W proot   : type=1400 audit(0.0:151646): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:47.325 25737 25737 W proot   : type=1400 audit(0.0:151647): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:47.325 25737 25737 W proot   : type=1400 audit(0.0:151648): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:15:47.347 25097 25114 I PocketDebugExec: rc=0
+12-11 19:15:47.347 25097 25114 I PocketDebugExec: Python 3.12.13
+12-11 19:15:47.353  3064  5901 W MediaProvider: isAppCloneUserPair for user 0: false
+12-11 19:15:47.370  1701  1785 I ActivityManager: Broadcast completed: result=0
+12-11 19:15:48.315  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:15:48.413  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:15:48.413  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:15:48.413  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:15:51.422  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:15:51.533  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:15:51.533  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:15:51.533  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:15:52.451 21862 22249 W gle.android.gms: Monitor::Inflate: Install failed 0x46b8cb8
+12-11 19:15:53.305 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-11 19:15:54.346  1876  1876 I pixel-thermal: VIRTUAL-SKIN:24.9315 raw data: VIRTUAL-NEUTRAL:24931.5 VIRTUAL-NEUTRAL-SKIN2:24763.7 VIRTUAL-QUIET-NEUTRAL:24293 VIRTUAL-SKIN:24931.5 disp_therm:24434 gnss_tcxo_therm:25207 neutral_therm:24293 quiet_therm:24293 skin_therm1:25324 skin_therm2:25862 
+12-11 19:15:54.348  2362  2554 D ImpulseStateSource: Notify clients: 296868
+12-11 19:15:54.476 21862 25622 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:15:54.478 21862 25622 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:15:54.539  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:15:54.657  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:15:54.658  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:15:54.658  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:15:57.585  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/Download/pocket_debug_exec.txt'
+12-11 19:15:57.665  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:15:57.696  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

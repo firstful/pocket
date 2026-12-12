@@ -1,0 +1,750 @@
+--------- beginning of main
+12-11 19:18:28.464  3064  3249 V AppSearchDbManager: Remove documents complete. Requested: 1, Success: 0, Failures: 1
+12-11 19:18:28.464  3064  3249 D AppSearchDbManager: deleteDocumentsByFileIds() took 8 ms
+12-11 19:18:28.583  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver -a com.sutliff.pocket.DEBUG_EXEC --es cmd "python3 -m http.server 18080 --bind 127.0.0.1 >/tmp/srv.log 2>&1 & sleep 2; wget -qO- http://127.0.0.1:18080/ | head -c 300; echo SERVE_PROBE_DONE; cat /tmp/srv.log" --es cwd /workspace'
+12-11 19:18:28.663  1701  1999 I ActivityManager: Broadcasting: Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+--------- beginning of system
+12-11 19:18:28.664  1701  1999 I ActivityManager: Enqueued broadcast Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400000 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }: 0
+12-11 19:18:28.665 26460 26460 W DefaultDispatch: type=1400 audit(0.0:151752): avc:  granted  { execute } for  name="proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:28.665 26460 26460 W DefaultDispatch: type=1400 audit(0.0:151753): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:28.665 26460 26460 W proot   : type=1400 audit(0.0:151754): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/bin/proot" dev="dm-61" ino=1718522 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:28.673 26460 26460 W proot   : type=1400 audit(0.0:151755): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:28.673 26460 26460 W proot   : type=1400 audit(0.0:151756): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:29.542  2362  2491 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-11 19:18:29.543  2362  2491 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-11 19:18:30.311  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:30.431  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:30.433  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:30.433  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:30.701 26460 26460 W proot   : type=1400 audit(0.0:151951): avc:  granted  { execute } for  name="busybox" dev="dm-61" ino=361293 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:30.701 26460 26460 W proot   : type=1400 audit(0.0:151952): avc:  granted  { execute } for  name="ld-musl-aarch64.so.1" dev="dm-61" ino=2930008 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:30.701 26464 26464 W sh      : type=1400 audit(0.0:151953): avc:  granted  { execute } for  name="prooted-26460-ndEkOp" dev="dm-61" ino=2382384 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:30.701 26464 26464 W sh      : type=1400 audit(0.0:151954): avc:  granted  { execute_no_trans } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/tmp/prooted-26460-ndEkOp" dev="dm-61" ino=2382384 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:30.701 26464 26464 W prooted-26460-n: type=1400 audit(0.0:151955): avc:  granted  { execute } for  path="/data/user/0/com.sutliff.pocket/files/proot_env/tmp/prooted-26460-ndEkOp" dev="dm-61" ino=2382384 scontext=u:r:untrusted_app_27:s0:c238,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c238,c257,c512,c768 tclass=file app=com.sutliff.pocket
+12-11 19:18:30.711  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=0 dst=[127.0.0.1]:18080 latencyMs=0 err=0
+12-11 19:18:31.340  1701  2104 I MdnsReplySender: Sending {MdnsReplyInfo: /192.168.1.2:5353 to /224.0.0.251:5353, answers: 3, additionalAnswers: 1, knownAnswers: 0, sendDelayMs 58}
+12-11 19:18:32.059 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-11 19:18:32.621  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797024596027
+12-11 19:18:33.443  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:33.562  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:33.563  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:33.563  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:34.527  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.3554 raw data: VIRTUAL-NEUTRAL:25355.3 VIRTUAL-NEUTRAL-SKIN2:25148.1 VIRTUAL-QUIET-NEUTRAL:24555.2 VIRTUAL-SKIN:25355.3 disp_therm:24551 gnss_tcxo_therm:25792 neutral_therm:24621 quiet_therm:24527 skin_therm1:25839 skin_therm2:26378 
+12-11 19:18:34.533  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.3554 raw data: VIRTUAL-SKIN:25355.3 
+12-11 19:18:34.535  2362  2554 I TemperatureStateSource: temperature was set
+12-11 19:18:34.535  2362  2554 D ImpulseStateSource: Notify clients: 296886
+12-11 19:18:34.537  2362  2554 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-11 19:18:34.562  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-11 19:18:34.563 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:18:34.563 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:18:36.044 21862 26469 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-11 19:18:36.069  1701  3062 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10164, SourcePkg: null, TargetUid: 10164, TargetPkg: com.google.android.gms
+12-11 19:18:36.573  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:36.688  1054  1149 E libbinder.IPCThreadState: binder thread pool (1 threads) starved for 115 ms
+12-11 19:18:36.728  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:36.729  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:36.729  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:39.600  2298 20689 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 47 up
+12-11 19:18:39.738  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:39.851  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:39.852  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:39.852  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:40.546 26094 26099 I .sutliff.pocket: Background young concurrent mark compact GC freed 2048KB AllocSpace bytes, 8(252KB) LOS objects, 97% free, 7707KB/256MB, paused 306us,1.442ms total 108.557ms
+12-11 19:18:42.861  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:42.982  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:42.983  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:42.983  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:43.890  6495  6517 D WM-DelayedWorkTracker: Scheduling work 0904688e-653d-44c0-9a73-646e1afefda9
+12-11 19:18:43.890  6495  6517 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-11 19:18:43.890  6495  6517 D WM-DelayedWorkTracker: Scheduling work 7b733832-f823-4ddc-89ac-dce84a849eef
+12-11 19:18:43.890  6495  6517 D WM-GreedyScheduler: Starting tracking for 7b733832-f823-4ddc-89ac-dce84a849eef
+12-11 19:18:43.890  1701  2004 D ActivityManager: sync unfroze 6495 com.google.android.apps.weather for 6
+12-11 19:18:43.892  6495  6516 D WM-WorkConstraintsTrack: NetworkRequestConstraintController register shared callback
+12-11 19:18:43.893  1701  1889 D ConnectivityService: requestNetwork for uid/pid:10113/6495 activeRequest: null callbackRequest: 91361 [NetworkRequest [ TRACK_DEFAULT id=91362, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ], NetworkRequest [ REQUEST id=91363, [ Transports: SATELLITE Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10113 RequestorUid: 10113 RequestorPkg: com.google.android.apps.weather UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|BLK
+12-11 19:18:43.900  1701  2098 D ConnectivityService: NetReassign [91362 : null → 127] [c 0] [a 2] [i 4]
+12-11 19:18:43.903  1701  2004 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{6a6766d androidx.work.systemjobscheduler:u0a113/103707 #TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker#@androidx.work.systemjobscheduler@com.google.android.apps.weather/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10113 TIME=-32s966ms:none NET READY}
+12-11 19:18:43.904  6495  6516 D WM-GreedyScheduler: Constraints not met: Cancelling work ID WorkGenerationalId(workSpecId=0904688e-653d-44c0-9a73-646e1afefda9, generation=19591)
+12-11 19:18:43.905  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-11 19:18:43.906  6495 13525 D WM-WorkConstraintsTrack: Not dispatching constraint state yet: isBlocked=null, capabilitiesInitialized=true
+12-11 19:18:43.906  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback true
+12-11 19:18:43.906  6495 13525 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onBlockedStatusChanged callback false
+12-11 19:18:43.906  6495  6512 D WM-GreedyScheduler: Constraints not met: Cancelling work ID WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594)
+12-11 19:18:43.906  6495  6512 D WM-GreedyScheduler: Constraints met: Scheduling work ID WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594)
+12-11 19:18:43.907  6495  6512 D WM-Processor: p: processing WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594)
+12-11 19:18:43.912  1701  1701 W ProcessStats: Tracking association SourceState{de74478 system/1000 ImpBg #2062991} whose proc state 6 is better than process ProcessState{23efbe5 com.google.android.apps.weather/10113 pkg=com.google.android.apps.weather} proc state 14 (0 skipped)
+12-11 19:18:43.923  6495  6495 D WM-WorkerWrapper: Starting work for com.google.apps.tiktok.contrib.work.TikTokListenableWorker
+12-11 19:18:43.924  6495  6495 I SyncManagerImpl: #sync(). Running Synclets and scheduling next sync.
+12-11 19:18:43.925  6495  6495 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594)
+12-11 19:18:43.928  6495  6516 D WM-Processor: Work WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594) is already enqueued for processing
+12-11 19:18:43.937  6495  6516 I SyncManagerImpl: Running synclets: [RegisteredLocationsSynclet]
+12-11 19:18:43.939  6495  6576 I SyncManagerImpl: Starting synclet: RegisteredLocationsSynclet
+12-11 19:18:43.963  6495  6520 I RegisteredLocationsSync: No air quality registrations found
+12-11 19:18:43.987  6495  6576 I RegisteredLocationsSync: No essentials weather registrations found
+12-11 19:18:44.015  6495  6575 I RegisteredLocationsSync: Found 2 current location registrations, 1 request current condition, 0 request hourly forecast, 1 request daily forecast, 0 request alert, 0 request air quality
+12-11 19:18:44.017  6495  6575 I LocalWeatherCacheAccess: Loading local weather from cache
+12-11 19:18:44.051  6495  6521 I LocationProviderImpl: Returning cached location (error=0), age=PT24M54.471S
+12-11 19:18:44.058  6495  6521 I EssentialsWeatherCacheA: Querying essentials weather cache for SEMANTIC_LOCATION_CURRENT
+12-11 19:18:44.070 21862 21862 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.auth.aang.events.services.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-11 19:18:44.072  6495  6499 W id.apps.weather: Reducing the number of considered missed Gc histogram windows from 114 to 100
+12-11 19:18:44.106  6495  6503 V ClearcutMetricXmitter: Transmission is done.
+12-11 19:18:44.160  6495  6521 I EssentialsWeatherCacheA: Essentials weather cache hit for SEMANTIC_LOCATION_CURRENT, data age=PT19M8.72275S
+12-11 19:18:44.161  6495  6521 I LocalWeatherCacheAccess: Returning local weather as cache hit
+12-11 19:18:44.169  6495  6511 I SyncManagerImpl: #sync() complete
+12-11 19:18:44.169  6495  6511 I SyncManagerImpl: Completed sync. Scheduling next wakeup
+12-11 19:18:44.169  6495  6511 I SyncWorkManagerPeriodic: Scheduling next periodic WorkManager workers
+12-11 19:18:44.172  6495  6512 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=7b733832-f823-4ddc-89ac-dce84a849eef, class=com.google.apps.tiktok.contrib.work.TikTokListenableWorker, tags={ com.google.apps.tiktok.contrib.work.TikTokListenableWorker,com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker,sync_constraint:connected,TikTokWorker#com.google.apps.tiktok.sync.impl.workmanager.SyncPeriodicWorker } ]
+12-11 19:18:44.181  6495  6495 D WM-Processor: p 7b733832-f823-4ddc-89ac-dce84a849eef executed; reschedule = false
+12-11 19:18:44.182  6495  6495 D WM-GreedyScheduler: Stopping tracking for WorkGenerationalId(workSpecId=7b733832-f823-4ddc-89ac-dce84a849eef, generation=19594)
+12-11 19:18:44.182  6495  6495 D WM-SystemJobService: 7b733832-f823-4ddc-89ac-dce84a849eef executed on JobScheduler
+12-11 19:18:44.197  6495  6512 D WM-SystemJobScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551, Job ID 103705
+12-11 19:18:44.218  6495  6512 D WM-GreedyScheduler: Cancelling work ID 31945722-4526-4141-ae2d-0843314fa551
+12-11 19:18:44.243  6495  6512 D WM-SystemJobScheduler: Scheduling work ID 31945722-4526-4141-ae2d-0843314fa551 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 103710
+12-11 19:18:44.255  6495  6512 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 103707
+12-11 19:18:44.261  6495  6512 D WM-GreedyScheduler: Starting tracking for 0904688e-653d-44c0-9a73-646e1afefda9
+12-11 19:18:44.265  6495  6512 D WM-SystemJobScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9, Job ID 103706
+12-11 19:18:44.267  6495  6512 D WM-GreedyScheduler: Cancelling work ID 0904688e-653d-44c0-9a73-646e1afefda9
+12-11 19:18:44.282  6495  6512 D WM-SystemJobScheduler: Scheduling work ID 0904688e-653d-44c0-9a73-646e1afefda9 (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 103711
+12-11 19:18:44.294  6495  6512 D WM-SystemJobScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef, Job ID 103707
+12-11 19:18:44.308  6495  6512 D WM-GreedyScheduler: Cancelling work ID 7b733832-f823-4ddc-89ac-dce84a849eef
+12-11 19:18:44.321  6495  6512 D WM-SystemJobScheduler: Scheduling work ID 7b733832-f823-4ddc-89ac-dce84a849eef (com.google.apps.tiktok.contrib.work.TikTokListenableWorker), Job ID 103712
+12-11 19:18:44.335  6495  6521 I SyncWorkManagerPeriodic: Successfully scheduled next periodic workers
+12-11 19:18:44.336  6495  6512 D WM-WorkConstraintsTrack: NetworkRequestConstraintController unregister shared callback
+12-11 19:18:44.538  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.3143 raw data: VIRTUAL-NEUTRAL:25314.2 VIRTUAL-NEUTRAL-SKIN2:25140.9 VIRTUAL-QUIET-NEUTRAL:24539.1 VIRTUAL-SKIN:25314.2 disp_therm:24504 gnss_tcxo_therm:25769 neutral_therm:24621 quiet_therm:24504 skin_therm1:25698 skin_therm2:26354 
+12-11 19:18:44.542  2362  2491 D ImpulseStateSource: Notify clients: 296887
+12-11 19:18:44.568 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:18:44.568 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:18:45.959 21862 26471 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-11 19:18:45.967 21862 26408 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-11 19:18:45.990  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:46.095  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:46.096  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:46.096  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:46.681  1701  1756 I system_server: Background young concurrent mark compact GC freed 8009KB AllocSpace bytes, 1(20KB) LOS objects, 83% free, 83MB/512MB, paused 983us,13.439ms total 155.524ms
+12-11 19:18:49.105  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:49.221  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:18:49.226  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:49.227  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:49.227  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:49.232  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:18:49.232  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 18ms
+12-11 19:18:49.235  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:18:49.238  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:18:49.239  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={20113} in 7ms
+12-11 19:18:49.565  2362  2491 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-11 19:18:49.565  2362  2491 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-11 19:18:52.233  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:52.351  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:52.352  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:52.354  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:54.211  1701  2012 D ActivityManager: freezing 6495 com.google.android.apps.weather
+12-11 19:18:54.227  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:18:54.230  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:18:54.230  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 6ms
+12-11 19:18:54.551  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2872 raw data: VIRTUAL-NEUTRAL:25287.2 VIRTUAL-NEUTRAL-SKIN2:25072.9 VIRTUAL-QUIET-NEUTRAL:24508.9 VIRTUAL-SKIN:25287.2 disp_therm:24527 gnss_tcxo_therm:25745 neutral_therm:24574 quiet_therm:24481 skin_therm1:25745 skin_therm2:26237 
+12-11 19:18:54.556  2362  2554 D ImpulseStateSource: Notify clients: 296888
+12-11 19:18:54.574 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:18:54.574 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:18:55.010  1701  2104 I MdnsReplySender: Sending {MdnsReplyInfo: /192.168.1.2:5353 to /224.0.0.251:5353, answers: 1, additionalAnswers: 6, knownAnswers: 0, sendDelayMs 81}
+12-11 19:18:55.362  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:55.483  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:55.483  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:55.483  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:58.488  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:18:58.584  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:18:58.584  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:18:58.586  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:18:58.586  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:18:58.586  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:18:58.593  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 104Mbps, Tx Link speed: 104Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 60Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:18:58.593  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:18:58.596  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:18:58.611 21862 21985 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:18:58.611 21862 21985 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:18:58.618 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:18:58.618 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:18:58.622  1023  1085 D CHRE    : @ 2971239.469: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:18:58.622  1023  1085 I CHRE    : @ 2971239.469: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:18:58.622  1023  1085 I CHRE    : @ 2971239.470: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:18:58.623  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 1]
+12-11 19:18:58.623 21862 26468 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:18:58.623 21862 26468 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:18:58.624 21862 26374 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:18:58.624 21862 26374 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:18:58.624 21862 26374 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:18:58.624 21862 26374 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:18:58.629 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:18:58.629 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:18:58.629 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:18:58.629 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:18:58.629 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:18:58.629 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:18:58.630 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:18:58.630 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:18:58.630 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:18:58.630 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:18:58.630 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:18:58.631 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:18:59.121 21862 26468 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:18:59.610  1701  2012 D ActivityManager: freezing 25783 com.google.android.apps.turbo
+12-11 19:18:59.622  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:18:59.624  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:18:59.624  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10131} in 5ms
+12-11 19:19:00.071   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x200c)
+12-11 19:19:01.589  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:01.689  2951  2951 I pixelstats: MmMetrics: kernel: old PSI sysfs node.
+12-11 19:19:01.699  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:19:01.699  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:19:01.700  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:01.703  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:01.703  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:01.704  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 78Mbps, Tx Link speed: 78Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 56Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:19:01.704  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:19:01.705  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:19:01.713 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:19:01.713 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:19:01.713 21862 26449 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:19:01.713 21862 26449 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:19:01.715 21862 26449 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:19:01.715 21862 26449 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:19:01.718  1023  1085 D CHRE    : @ 2971242.564: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:19:01.718  1023  1085 I CHRE    : @ 2971242.565: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:19:01.719  1023  1085 I CHRE    : @ 2971242.566: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:19:01.720  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 1]
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:01.722 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:19:01.722 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:01.722 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:01.723 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:01.723 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:01.723 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:19:01.723 21862 26468 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:19:01.723 21862 26468 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:19:01.737 21862 22410 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:19:01.737 21862 22410 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:19:02.213 21862 26468 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:19:02.631  2483  2504 W elephony.oemril: Reducing the number of considered missed Gc histogram windows from 141 to 100
+12-11 19:19:04.493  1701  2012 D ActivityManager: freezing 16549 com.android.externalstorage
+12-11 19:19:04.506  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:19:04.513  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:19:04.513  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10085} in 10ms
+12-11 19:19:04.566  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2159 raw data: VIRTUAL-NEUTRAL:25215.8 VIRTUAL-NEUTRAL-SKIN2:25042.7 VIRTUAL-QUIET-NEUTRAL:24469.1 VIRTUAL-SKIN:25215.8 disp_therm:24527 gnss_tcxo_therm:25628 neutral_therm:24551 quiet_therm:24434 skin_therm1:25581 skin_therm2:26190 
+12-11 19:19:04.572  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2159 raw data: VIRTUAL-SKIN:25215.8 
+12-11 19:19:04.573  2362  2554 I TemperatureStateSource: temperature was set
+12-11 19:19:04.574  2362  2554 D ImpulseStateSource: Notify clients: 296889
+12-11 19:19:04.575  2362  3768 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-11 19:19:04.580 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:19:04.581 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:19:04.597  1701  3314 D ActivityManager: sync unfroze 25783 com.google.android.apps.turbo for 6
+12-11 19:19:04.604  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-11 19:19:04.619  1701  3314 W ProcessStats: Tracking association SourceState{b05c91f com.google.android.pixelsystemservice/10284 ImpFg #2063007} whose proc state 5 is better than process ProcessState{7a7a482 com.google.android.apps.turbo/10131 pkg=com.google.android.apps.turbo} proc state 14 (1 skipped)
+12-11 19:19:04.707  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:04.819  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:04.819  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:04.819  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:05.479  1701  2012 D ActivityManager: freezing 4452 android.process.media
+12-11 19:19:05.494  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:19:05.496  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:19:05.496  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10073} in 6ms
+12-11 19:19:05.854  2439  2468 D libnfc_nci: ART-GC black_dense_end:0x20be000 mid_gen_end:0x20be000 post_compact_end:0x20bf000 black_allocations_begin:0x213e000 young:1 performed_compaction:1
+12-11 19:19:07.827  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:07.947  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:19:07.948  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:19:07.950  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:07.950  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:07.951  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:07.954  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 52Mbps, Tx Link speed: 52Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 38Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:19:07.954  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:19:07.956  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:19:07.966 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:19:07.966 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:19:07.967 21862 26374 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:19:07.967 21862 26374 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:19:07.967  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 0]
+12-11 19:19:07.969 21862 26374 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:19:07.970 21862 26374 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:19:07.970 21862 26468 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:19:07.971 21862 26468 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:19:07.971  1023  1085 D CHRE    : @ 2971248.818: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:19:07.971  1023  1085 I CHRE    : @ 2971248.818: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:19:07.972  1023  1085 I CHRE    : @ 2971248.818: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:19:07.974 21862 22410 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:19:07.974 21862 22410 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:19:07.977 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:07.977 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:07.977 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:07.977 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:07.977 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:19:07.977 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:19:07.978 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:07.978 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:07.978 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:07.978 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:07.979 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:07.979 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:19:08.463 21862 26468 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:19:10.958  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:11.076  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:11.077  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:11.077  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:11.231  1701  1701 V RebootReadinessManager: Reboot blocked by device interactivity
+12-11 19:19:14.086  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:14.204  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:14.206  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:14.206  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:14.577  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.195 raw data: VIRTUAL-NEUTRAL:25194.9 VIRTUAL-NEUTRAL-SKIN2:25042.7 VIRTUAL-QUIET-NEUTRAL:24485.2 VIRTUAL-SKIN:25194.9 disp_therm:24504 gnss_tcxo_therm:25511 neutral_therm:24551 quiet_therm:24457 skin_therm1:25605 skin_therm2:26190 
+12-11 19:19:14.579  2362  2554 D ImpulseStateSource: Notify clients: 296890
+12-11 19:19:14.585 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:19:14.585 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:19:16.014 21862 26479 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-11 19:19:16.040  1701  2813 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10164, SourcePkg: null, TargetUid: 10164, TargetPkg: com.google.android.gms
+12-11 19:19:17.214  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:17.336  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:17.337  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:17.337  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:18.356  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797024596027
+12-11 19:19:19.609  2362  2675 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-11 19:19:19.609  2362  2675 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-11 19:19:20.344  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:20.461  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:20.462  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:20.462  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:22.674  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797024596027
+12-11 19:19:23.470  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:23.598  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:23.599  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:23.599  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:24.588  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.2007 raw data: VIRTUAL-NEUTRAL:25200.7 VIRTUAL-NEUTRAL-SKIN2:25030.9 VIRTUAL-QUIET-NEUTRAL:24492.1 VIRTUAL-SKIN:25200.7 disp_therm:24574 gnss_tcxo_therm:25558 neutral_therm:24574 quiet_therm:24457 skin_therm1:25581 skin_therm2:26097 
+12-11 19:19:24.590  2362  2491 D ImpulseStateSource: Notify clients: 296891
+12-11 19:19:24.592 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:19:24.592 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:19:26.100  1876  1881 I pixel-thermal: VIRTUAL-USB-UI:0 raw data: USB2-MINUS-CHG:-1897 VIRTUAL-USB-UI:0 charger_skin_therm:26214 usb_pwr_therm2:24317 
+12-11 19:19:26.101  1876  1881 I pixel-thermal: VIRTUAL-USB-THROTTLING:0 raw data: USB2-MINUS-CHG:-1897 VIRTUAL-USB-THROTTLING:0 usb_pwr_therm2:24317 
+12-11 19:19:26.102  1876  1881 I pixel-thermal: Power rails total power: 245.90 mW for 60018 ms
+12-11 19:19:26.102  1876  1881 I pixel-thermal: Power rails [L8S_UFS_VCCQ: 11.14 mW] [S2S_VDD_G3D: 1.76 mW] [S10S_VDD2L: 12.56 mW] [S5S_VDDQ_MEM: 4.51 mW] [S4S_VDD2H_MEM: 12.82 mW] [S9S_VDD_AOC: 16.84 mW] 
+12-11 19:19:26.102  1876  1881 I pixel-thermal: Power rails [S10M_VDD_TPU: 13.19 mW] [L2S_VDD_AOC_RET: 6.06 mW] [L9S_GNSS_CORE: 5.98 mW] [S1M_VDD_MIF: 15.17 mW] [S5M_VDD_INT: 22.64 mW] [S4M_VDD_CPUCL0: 19.29 mW] 
+12-11 19:19:26.102  1876  1881 I pixel-thermal: Power rails [S2M_VDD_CPUCL2: 5.01 mW] [S3M_VDD_CPUCL1: 11.98 mW] [L15M_VDD_SLC_M: 13.54 mW] [VSYS_PWR_DISPLAY: 73.41 mW] 
+12-11 19:19:26.103  1876  1881 I pixel-thermal: CDEV log usbc-port state:0 fcc state:0 thermal-cpufreq-1 state:0 tpu_cooling state:0 thermal-gpufreq-0 state:0 thermal-cpufreq-2 state:0 thermal-cpufreq-0 state:0 
+12-11 19:19:26.609  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:26.729  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-11 19:19:26.729  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-11 19:19:26.731  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:26.731  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:26.731  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:26.737  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 127
+12-11 19:19:26.737  2764  2803 D IwlanDataService: onCapabilitiesChanged: 127 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=4098Kbps LinkDnBandwidth>=32912Kbps TransportInfo: <SSID: "SutliffSecure", BSSID: e0:63:da:77:fa:5c, MAC: 3a:87:33:4f:c4:a1, IP: /192.168.1.127, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 78Mbps, Tx Link speed: 78Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 36Mbps, Rx Link speed: 144Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 142Mbps, Frequency: 2462MHz, Net ID: 55, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffSecure"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 AdminUids: [10151] SSID: "SutliffSecure" UnderlyingNetworks: Null]
+12-11 19:19:26.737  2764  2803 D IwlanDataService: Network 127 connected using transport WIFI
+12-11 19:19:26.751 21862 21862 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-11 19:19:26.751 21862 21862 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-11 19:19:26.752 21862 26449 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-11 19:19:26.752 21862 26449 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-11 19:19:26.752 21862 26449 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-11 19:19:26.752 21862 26449 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-11 19:19:26.754  1023  1085 D CHRE    : @ 2971267.601: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x6e msgType 112 payload size 14
+12-11 19:19:26.754  1023  1085 I CHRE    : @ 2971267.601: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-11 19:19:26.754  1023  1085 I CHRE    : @ 2971267.601: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-11 19:19:26.755 21862 22410 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-11 19:19:26.756 21862 22410 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-11 19:19:26.758 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:26.758 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:26.758 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:26.758 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:26.758 21862 21862 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-11 19:19:26.758 21862 21862 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-11 19:19:26.760  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 1]
+12-11 19:19:26.761 21862 26468 I NearbyMediums: Wifi changed new SSID: "SutliffSecure"
+12-11 19:19:26.761 21862 26468 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-11 19:19:26.766 21862 21862 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-11 19:19:26.767 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:26.767 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-11 19:19:26.767 21862 21862 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-11 19:19:26.767 21862 21862 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-11 19:19:26.767 21862 21862 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-11 19:19:27.257 21862 26468 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-11 19:19:27.382  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-11 19:19:27.415  1028  1028 I BatteryDefender: Update Charge Levels: State=8 Time=345622 Stop=80 Start=70
+12-11 19:19:28.453  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:28.671  1701  1785 I ActivityManager: Broadcast completed: result=0
+12-11 19:19:28.673  1701  1999 E libbinder.IPCThreadState: Binder transaction failure. id: 243321099, cmd: BR_DEAD_REPLY (29189), error: -22 (Invalid argument)
+12-11 19:19:28.673  1701  1999 W ActivityManager: pid 1701 system sent binder code 1 with flags 1 and got error -32
+12-11 19:19:28.673  1701  1701 W AnrMainProcessD: type=1400 audit(0.0:151973): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:28.673  1701  1999 W libbinder.Binder: Binder transaction to android.app.IActivityManager, function: UNKNOWN_FUNCTION_NAME, code: 1598246212, took 60011ms. Data bytes: 760 Reply bytes: 4 Flags: 16
+12-11 19:19:28.676  1701 26483 D ActivityManager: created ANR temporary file:/data/anr/temp_anr_2299256704891746235.txt
+12-11 19:19:28.676  1701 26483 I ActivityManager: Collecting stacks for pid 26094 into temporary file temp_anr_2299256704891746235.txt
+12-11 19:19:28.680  1701 26484 I ActivityManager: dumpStackTraces pids={371=true, 682=true, 1887=true, 2336=true, 2529=true, 2662=true, 2764=true, 2914=true, 3064=true, 3640=true, 3931=true, 4256=true, 4258=true, 4452=true, 4635=true, 5476=true, 5683=true, 6495=true, 7235=true, 7751=true, 7777=true, 9034=true, 9225=true, 9239=true, 9534=true, 9676=true, 9809=true, 10356=true, 10401=true, 10919=true, 10958=true, 11075=true, 12315=true, 12554=true, 12721=true, 12920=true, 13021=true, 13470=true, 13581=true, 13942=true, 14040=true, 14246=true, 14520=true, 14736=true, 14894=true, 14957=true, 14973=true, 15158=true, 15778=true, 15861=true, 16133=true, 16429=true, 16489=true, 16549=true, 16888=true, 17234=true, 19358=true, 19823=true, 19947=true, 20020=true, 20137=true, 20188=true, 20513=true, 20599=true, 20780=true, 20985=true, 20998=true, 21219=true, 21781=true, 21815=true, 21862=true, 21947=true, 21990=true, 22434=true, 22483=true, 22536=true, 22589=true, 22872=true, 22902=true, 23102=true, 23177=true, 23201=true, 23356=true, 23379=true, 23401=true, 23466=true, 23677=true, 24137=true, 24166=true, 24437=true, 24730=true, 25017=true, 25170=true, 25367=true, 25442=true, 25783=true, 26510=true, 26633=true, 26725=true, 26728=true, 26777=true, 26898=true, 27009=true, 27045=true, 27441=true, 28447=true, 28476=true, 29952=true, 30013=true, 30269=true, 31404=true, 31578=true, 31621=true, 31788=true, 31934=true, 32026=true}
+12-11 19:19:28.681  1701 26484 I ActivityManager: Dumping to /data/anr/anr_2026-12-11-19-19-28-680
+12-11 19:19:28.711  1701 26485 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10160, 31621, 1)
+12-11 19:19:28.711  1701 26485 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10202, 27441, 1)
+12-11 19:19:28.715  1701 26485 E libprocessgroup: Unable to find usable controller for (uid, pid, v2_path): (10166, 19358, 1)
+12-11 19:19:28.799  1701 26483 E android.os.Debug: Failed to get binder state info for pid: 26094 status: -2: Success
+12-11 19:19:28.799  1701 26483 I system_server: libdebuggerd_client: started dumping process 26094
+12-11 19:19:28.801 26094 26095 I .sutliff.pocket: Thread[2,tid=26095,WaitingInMainSignalCatcherLoop,Thread*=0x7722e4ff50,peer=0x2003598,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:28.801 26094 26095 I .sutliff.pocket: 
+12-11 19:19:28.800   661   661 I tombstoned: registered intercept for pid 26094 and type kDebuggerdJavaBacktrace
+12-11 19:19:28.989   661   661 I tombstoned: received crash request for pid 26094
+12-11 19:19:28.989   661   661 I tombstoned: found intercept fd 512 for pid 26094 and type kDebuggerdJavaBacktrace
+12-11 19:19:28.989 26094 26095 I .sutliff.pocket: Wrote stack traces to tombstoned
+12-11 19:19:28.989   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:28.990  1701 26483 I system_server: libdebuggerd_client: done dumping process 26094
+12-11 19:19:28.989  1701  1701 W AnrConsumer: type=1400 audit(0.0:151974): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:28.994  1701 26484 I ActivityManager: Collecting stacks for pid 1701
+12-11 19:19:29.055  1701 26484 I system_server: libdebuggerd_client: started dumping process 1701
+12-11 19:19:29.056   661   661 I tombstoned: registered intercept for pid 1701 and type kDebuggerdJavaBacktrace
+12-11 19:19:29.056  1701  1753 I system_server: Thread[2,tid=1753,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e4ff50,peer=0x2005510,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:29.056  1701  1753 I system_server: 
+12-11 19:19:29.123  1701  2059 I AidlSensorManager: aidl_ssvc_poll: spurious wake up, back to work
+12-11 19:19:29.141  1701  2132 E system_server: poll() failed: Interrupted system call, sleeping 100ms
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 1701
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 79
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 92
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 66
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 1035
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 59
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 134
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 158
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 499
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 509
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 511
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 1198
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 6263
+12-11 19:19:29.342  1701 26485 I ActivityManager: Skipping next CPU consuming process, not a java proc: 23703
+12-11 19:19:29.634  1701  2012 D ActivityManager: freezing 25783 com.google.android.apps.turbo
+12-11 19:19:29.637  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-11 19:19:29.637  1701  2098 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-11 19:19:29.637  1701  2098 D InetDiagMessage: Destroyed live tcp sockets for uids={10131} in 1ms
+12-11 19:19:29.735  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:29.782   661   661 I tombstoned: received crash request for pid 1701
+12-11 19:19:29.782   661   661 I tombstoned: found intercept fd 512 for pid 1701 and type kDebuggerdJavaBacktrace
+12-11 19:19:29.783  1701  1753 I system_server: Wrote stack traces to tombstoned
+12-11 19:19:29.783   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:29.785  1701 26484 I system_server: libdebuggerd_client: done dumping process 1701
+12-11 19:19:29.789  1701 26484 I ActivityManager: Collecting stacks for pid 21678
+12-11 19:19:29.785  1701  1701 W AnrConsumer: type=1400 audit(0.0:151975): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:29.821  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:29.822  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:29.822  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:29.838  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 21678 status: -2: Success
+12-11 19:19:29.839  1701 26484 I system_server: libdebuggerd_client: started dumping process 21678
+12-11 19:19:29.840   661   661 I tombstoned: registered intercept for pid 21678 and type kDebuggerdJavaBacktrace
+12-11 19:19:29.841 21678 21681 I putmethod.latin: Thread[2,tid=21681,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e4ff50,peer=0x2003620,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:29.841 21678 21681 I putmethod.latin: 
+12-11 19:19:30.155   661   661 I tombstoned: received crash request for pid 21678
+12-11 19:19:30.155   661   661 I tombstoned: found intercept fd 512 for pid 21678 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.156 21678 21681 I putmethod.latin: Wrote stack traces to tombstoned
+12-11 19:19:30.156   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.156  1701 26484 I system_server: libdebuggerd_client: done dumping process 21678
+12-11 19:19:30.161  1701 26484 I ActivityManager: Collecting stacks for pid 19045
+12-11 19:19:30.157  1701  1701 W AnrConsumer: type=1400 audit(0.0:151976): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.218  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 19045 status: -2: Success
+12-11 19:19:30.219  1701 26484 I system_server: libdebuggerd_client: started dumping process 19045
+12-11 19:19:30.220   661   661 I tombstoned: registered intercept for pid 19045 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.220 19045 19048 I hbox:interactor: Thread[2,tid=19048,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e536f0,peer=0x20035d8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.220 19045 19048 I hbox:interactor: 
+12-11 19:19:30.285   661   661 I tombstoned: received crash request for pid 19045
+12-11 19:19:30.285   661   661 I tombstoned: found intercept fd 512 for pid 19045 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.285 19045 19048 I hbox:interactor: Wrote stack traces to tombstoned
+12-11 19:19:30.286   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.286  1701 26484 I system_server: libdebuggerd_client: done dumping process 19045
+12-11 19:19:30.290  1701 26484 I ActivityManager: Collecting stacks for pid 3136
+12-11 19:19:30.285  1701  1701 W AnrConsumer: type=1400 audit(0.0:151977): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.346  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 3136 status: -2: Success
+12-11 19:19:30.347  1701 26484 I system_server: libdebuggerd_client: started dumping process 3136
+12-11 19:19:30.348   661   661 I tombstoned: registered intercept for pid 3136 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.348  3136  3139 I malpowermanager: Thread[2,tid=3139,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e536f0,peer=0x2001d38,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.348  3136  3139 I malpowermanager: 
+12-11 19:19:30.383   661   661 I tombstoned: received crash request for pid 3136
+12-11 19:19:30.383   661   661 I tombstoned: found intercept fd 512 for pid 3136 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.384  3136  3139 I malpowermanager: Wrote stack traces to tombstoned
+12-11 19:19:30.384   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.384  1701 26484 I system_server: libdebuggerd_client: done dumping process 3136
+12-11 19:19:30.386  1701 26484 I ActivityManager: Collecting stacks for pid 3133
+12-11 19:19:30.381  1701  1701 W AnrConsumer: type=1400 audit(0.0:151978): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.438  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 3133 status: -2: Success
+12-11 19:19:30.439  1701 26484 I system_server: libdebuggerd_client: started dumping process 3133
+12-11 19:19:30.439   661   661 I tombstoned: registered intercept for pid 3133 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.440  3133  3141 I RestartDetector: Thread[2,tid=3141,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e536f0,peer=0x20016d8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.440  3133  3141 I RestartDetector: 
+12-11 19:19:30.485   661   661 I tombstoned: received crash request for pid 3133
+12-11 19:19:30.485   661   661 I tombstoned: found intercept fd 512 for pid 3133 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.486  3133  3141 I RestartDetector: Wrote stack traces to tombstoned
+12-11 19:19:30.486   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.486  1701 26484 I system_server: libdebuggerd_client: done dumping process 3133
+12-11 19:19:30.487  1701 26484 I ActivityManager: Collecting stacks for pid 2478
+12-11 19:19:30.485  1701  1701 W AnrConsumer: type=1400 audit(0.0:151979): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.536  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2478 status: -2: Success
+12-11 19:19:30.537  1701 26484 I system_server: libdebuggerd_client: started dumping process 2478
+12-11 19:19:30.537   661   661 I tombstoned: registered intercept for pid 2478 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.537  2478  2502 I snetworkmonitor: Thread[2,tid=2502,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002820,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.538  2478  2502 I snetworkmonitor: 
+12-11 19:19:30.577   661   661 I tombstoned: received crash request for pid 2478
+12-11 19:19:30.577   661   661 I tombstoned: found intercept fd 512 for pid 2478 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.578  2478  2502 I snetworkmonitor: Wrote stack traces to tombstoned
+12-11 19:19:30.578   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.578  1701 26484 I system_server: libdebuggerd_client: done dumping process 2478
+12-11 19:19:30.580  1701 26484 I ActivityManager: Collecting stacks for pid 2472
+12-11 19:19:30.577  1701  1701 W AnrConsumer: type=1400 audit(0.0:151980): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.627  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2472 status: -2: Success
+12-11 19:19:30.628  1701 26484 I system_server: libdebuggerd_client: started dumping process 2472
+12-11 19:19:30.629   661   661 I tombstoned: registered intercept for pid 2472 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.629  2472  2486 I nnon.imsservice: Thread[2,tid=2486,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x20027e8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.629  2472  2486 I nnon.imsservice: 
+12-11 19:19:30.672   661   661 I tombstoned: received crash request for pid 2472
+12-11 19:19:30.672   661   661 I tombstoned: found intercept fd 512 for pid 2472 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.672  2472  2486 I nnon.imsservice: Wrote stack traces to tombstoned
+12-11 19:19:30.673   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.673  1701 26484 I system_server: libdebuggerd_client: done dumping process 2472
+12-11 19:19:30.675  1701 26484 I ActivityManager: Collecting stacks for pid 2494
+12-11 19:19:30.669  1701  1701 W AnrConsumer: type=1400 audit(0.0:151981): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.730  1701 26484 I system_server: libdebuggerd_client: started dumping process 2494
+12-11 19:19:30.730   661   661 I tombstoned: registered intercept for pid 2494 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.731  2494  2499 I m.android.phone: Thread[2,tid=2499,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x20025e8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.731  2494  2499 I m.android.phone: 
+12-11 19:19:30.792   661   661 I tombstoned: received crash request for pid 2494
+12-11 19:19:30.792   661   661 I tombstoned: found intercept fd 512 for pid 2494 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.792  2494  2499 I m.android.phone: Wrote stack traces to tombstoned
+12-11 19:19:30.792   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.793  1701 26484 I system_server: libdebuggerd_client: done dumping process 2494
+12-11 19:19:30.794  1701 26484 I ActivityManager: Collecting stacks for pid 2483
+12-11 19:19:30.789  1701  1701 W AnrConsumer: type=1400 audit(0.0:151982): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:30.836  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2483 status: -2: Success
+12-11 19:19:30.837  1701 26484 I system_server: libdebuggerd_client: started dumping process 2483
+12-11 19:19:30.837   661   661 I tombstoned: registered intercept for pid 2483 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.838  2483  2498 I elephony.oemril: Thread[2,tid=2498,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x20026d8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.838  2483  2498 I elephony.oemril: 
+12-11 19:19:30.880   661   661 I tombstoned: received crash request for pid 2483
+12-11 19:19:30.880   661   661 I tombstoned: found intercept fd 512 for pid 2483 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.880  2483  2498 I elephony.oemril: Wrote stack traces to tombstoned
+12-11 19:19:30.881   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:30.881  1701 26484 I system_server: libdebuggerd_client: done dumping process 2483
+12-11 19:19:30.883  1701 26484 I ActivityManager: Collecting stacks for pid 2439
+12-11 19:19:30.942  1701 26484 I system_server: libdebuggerd_client: started dumping process 2439
+12-11 19:19:30.942   661   661 I tombstoned: registered intercept for pid 2439 and type kDebuggerdJavaBacktrace
+12-11 19:19:30.943  2439  2464 I libnfc_nci: Thread[2,tid=2464,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002890,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:30.943  2439  2464 I libnfc_nci: 
+12-11 19:19:30.999   661   661 I tombstoned: received crash request for pid 2439
+12-11 19:19:30.999   661   661 I tombstoned: found intercept fd 512 for pid 2439 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.000  2439  2464 I libnfc_nci: Wrote stack traces to tombstoned
+12-11 19:19:31.001  1701 26484 I system_server: libdebuggerd_client: done dumping process 2439
+12-11 19:19:31.001   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.003  1701 26484 I ActivityManager: Collecting stacks for pid 2431
+12-11 19:19:31.057  1701 26484 I system_server: libdebuggerd_client: started dumping process 2431
+12-11 19:19:31.057   661   661 I tombstoned: registered intercept for pid 2431 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.057  2431  2441 I com.android.se: Thread[2,tid=2441,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002970,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.057  2431  2441 I com.android.se: 
+12-11 19:19:31.107   661   661 I tombstoned: received crash request for pid 2431
+12-11 19:19:31.107   661   661 I tombstoned: found intercept fd 512 for pid 2431 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.107  2431  2441 I com.android.se: Wrote stack traces to tombstoned
+12-11 19:19:31.107   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.107  1701 26484 I system_server: libdebuggerd_client: done dumping process 2431
+12-11 19:19:31.110  1701 26484 I ActivityManager: Collecting stacks for pid 2437
+12-11 19:19:31.172  1701 26484 I system_server: libdebuggerd_client: started dumping process 2437
+12-11 19:19:31.172   661   661 I tombstoned: registered intercept for pid 2437 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.173  2437  2452 I nnon.rcsservice: Thread[2,tid=2452,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x20027c8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.173  2437  2452 I nnon.rcsservice: 
+12-11 19:19:31.223   661   661 I tombstoned: received crash request for pid 2437
+12-11 19:19:31.223   661   661 I tombstoned: found intercept fd 512 for pid 2437 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.224  2437  2452 I nnon.rcsservice: Wrote stack traces to tombstoned
+12-11 19:19:31.225   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.225  1701 26484 I system_server: libdebuggerd_client: done dumping process 2437
+12-11 19:19:31.228  1701 26484 I ActivityManager: Collecting stacks for pid 2394
+12-11 19:19:31.274  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2394 status: -2: Success
+12-11 19:19:31.275  1701 26484 I system_server: libdebuggerd_client: started dumping process 2394
+12-11 19:19:31.275   661   661 I tombstoned: registered intercept for pid 2394 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.276  2394  2419 I mrilhookservice: Thread[2,tid=2419,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002260,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.276  2394  2419 I mrilhookservice: 
+12-11 19:19:31.319   661   661 I tombstoned: received crash request for pid 2394
+12-11 19:19:31.319   661   661 I tombstoned: found intercept fd 512 for pid 2394 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.320  2394  2419 I mrilhookservice: Wrote stack traces to tombstoned
+12-11 19:19:31.320   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.320  1701 26484 I system_server: libdebuggerd_client: done dumping process 2394
+12-11 19:19:31.322  1701 26484 I ActivityManager: Collecting stacks for pid 2370
+12-11 19:19:31.368  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2370 status: -2: Success
+12-11 19:19:31.368  1701 26484 I system_server: libdebuggerd_client: started dumping process 2370
+12-11 19:19:31.369   661   661 I tombstoned: registered intercept for pid 2370 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.369  2370  2406 I camera.services: Thread[2,tid=2406,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x20020c8,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.369  2370  2406 I camera.services: 
+12-11 19:19:31.415   661   661 I tombstoned: received crash request for pid 2370
+12-11 19:19:31.415   661   661 I tombstoned: found intercept fd 512 for pid 2370 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.415  2370  2406 I camera.services: Wrote stack traces to tombstoned
+12-11 19:19:31.415   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.416  1701 26484 I system_server: libdebuggerd_client: done dumping process 2370
+12-11 19:19:31.413  1701  1701 W AnrConsumer: type=1400 audit(0.0:151988): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:31.417  1701 26484 I ActivityManager: Collecting stacks for pid 2383
+12-11 19:19:31.476  1701 26484 I system_server: libdebuggerd_client: started dumping process 2383
+12-11 19:19:31.477   661   661 I tombstoned: registered intercept for pid 2383 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.477  2383  2392 I oid.grilservice: Thread[2,tid=2392,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002880,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.477  2383  2392 I oid.grilservice: 
+12-11 19:19:31.528   661   661 I tombstoned: received crash request for pid 2383
+12-11 19:19:31.528   661   661 I tombstoned: found intercept fd 512 for pid 2383 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.528  2383  2392 I oid.grilservice: Wrote stack traces to tombstoned
+12-11 19:19:31.529   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.529  1701 26484 I system_server: libdebuggerd_client: done dumping process 2383
+12-11 19:19:31.530  1701 26484 I ActivityManager: Collecting stacks for pid 2362
+12-11 19:19:31.525  1701  1701 W AnrConsumer: type=1400 audit(0.0:151989): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:31.570  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2362 status: -2: Success
+12-11 19:19:31.570  1701 26484 I system_server: libdebuggerd_client: started dumping process 2362
+12-11 19:19:31.571   661   661 I tombstoned: registered intercept for pid 2362 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.571  2362  2378 I elsystemservice: Thread[2,tid=2378,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2002968,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.571  2362  2378 I elsystemservice: 
+12-11 19:19:31.610   661   661 I tombstoned: received crash request for pid 2362
+12-11 19:19:31.610   661   661 I tombstoned: found intercept fd 512 for pid 2362 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.610  2362  2378 I elsystemservice: Wrote stack traces to tombstoned
+12-11 19:19:31.610   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.610  1701 26484 I system_server: libdebuggerd_client: done dumping process 2362
+12-11 19:19:31.612  1701 26484 I ActivityManager: Collecting stacks for pid 2366
+12-11 19:19:31.609  1701  1701 W AnrConsumer: type=1400 audit(0.0:151990): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:31.659  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2366 status: -2: Success
+12-11 19:19:31.660  1701 26484 I system_server: libdebuggerd_client: started dumping process 2366
+12-11 19:19:31.660   661   661 I tombstoned: registered intercept for pid 2366 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.660  2366  2376 I id.hbmsvmanager: Thread[2,tid=2376,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e51b20,peer=0x2001fc0,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.660  2366  2376 I id.hbmsvmanager: 
+12-11 19:19:31.700   661   661 I tombstoned: received crash request for pid 2366
+12-11 19:19:31.700   661   661 I tombstoned: found intercept fd 512 for pid 2366 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.700  2366  2376 I id.hbmsvmanager: Wrote stack traces to tombstoned
+12-11 19:19:31.701   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.701  1701 26484 I system_server: libdebuggerd_client: done dumping process 2366
+12-11 19:19:31.703  1701 26484 I ActivityManager: Collecting stacks for pid 2348
+12-11 19:19:31.697  1701  1701 W AnrConsumer: type=1400 audit(0.0:151991): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:31.749  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2348 status: -2: Success
+12-11 19:19:31.749  1701 26484 I system_server: libdebuggerd_client: started dumping process 2348
+12-11 19:19:31.750   661   661 I tombstoned: registered intercept for pid 2348 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.750  2348  2351 I networksservice: Thread[3,tid=2351,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e552c0,peer=0x2002a18,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.750  2348  2351 I networksservice: 
+12-11 19:19:31.790   661   661 I tombstoned: received crash request for pid 2348
+12-11 19:19:31.790   661   661 I tombstoned: found intercept fd 512 for pid 2348 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.791  2348  2351 I networksservice: Wrote stack traces to tombstoned
+12-11 19:19:31.791  1701 26484 I system_server: libdebuggerd_client: done dumping process 2348
+12-11 19:19:31.791   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.793  1701 26484 I ActivityManager: Collecting stacks for pid 2298
+12-11 19:19:31.789  1701  1701 W AnrConsumer: type=1400 audit(0.0:151992): avc:  denied  { read } for  name="transactions" dev="binder" ino=1048588 scontext=u:r:system_server:s0 tcontext=u:object_r:binderfs_logs_transactions:s0 tclass=file permissive=0
+12-11 19:19:31.844  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 2298 status: -2: Success
+12-11 19:19:31.844  1701 26484 I system_server: libdebuggerd_client: started dumping process 2298
+12-11 19:19:31.845   661   661 I tombstoned: registered intercept for pid 2298 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.845  2298  2313 I rkstack.process: Thread[2,tid=2313,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e552c0,peer=0x2003618,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.845  2298  2313 I rkstack.process: 
+12-11 19:19:31.892   661   661 I tombstoned: received crash request for pid 2298
+12-11 19:19:31.892   661   661 I tombstoned: found intercept fd 512 for pid 2298 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.892  2298  2313 I rkstack.process: Wrote stack traces to tombstoned
+12-11 19:19:31.893  1701 26484 I system_server: libdebuggerd_client: done dumping process 2298
+12-11 19:19:31.893   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:31.895  1701 26484 I ActivityManager: Collecting stacks for pid 6263
+12-11 19:19:31.935  1701 26484 E android.os.Debug: Failed to get binder state info for pid: 6263 status: -2: Success
+12-11 19:19:31.937  1701 26484 I system_server: libdebuggerd_client: started dumping process 6263
+12-11 19:19:31.938   661   661 I tombstoned: registered intercept for pid 6263 and type kDebuggerdJavaBacktrace
+12-11 19:19:31.938  6263  6266 I ndroid.systemui: Thread[2,tid=6266,WaitingInMainSignalCatcherLoop,Thread*=0xb400007722e536f0,peer=0x2003510,"Signal Catcher"]: reacting to signal 3
+12-11 19:19:31.938  6263  6266 I ndroid.systemui: 
+12-11 19:19:32.234   661   661 I tombstoned: received crash request for pid 6263
+12-11 19:19:32.234   661   661 I tombstoned: found intercept fd 512 for pid 6263 and type kDebuggerdJavaBacktrace
+12-11 19:19:32.235  6263  6266 I ndroid.systemui: Wrote stack traces to tombstoned
+12-11 19:19:32.235  1701 26484 I system_server: libdebuggerd_client: done dumping process 6263
+12-11 19:19:32.235   661   661 W tombstoned: skipping tombstone file creation due to intercept
+12-11 19:19:32.239  1701 26484 I ActivityManager: dumpStackTraces nativepids=null
+12-11 19:19:32.239  1701 26484 I ActivityManager: dumpStackTraces extraPids=[]
+12-11 19:19:32.239  1701 26484 I ActivityManager: Done dumping
+12-11 19:19:32.240  1701 26484 E ActivityManager: ANR in com.sutliff.pocket
+12-11 19:19:32.240  1701 26484 E ActivityManager: PID: 26094
+12-11 19:19:32.240  1701 26484 E ActivityManager: Reason: Broadcast of Intent { act=com.sutliff.pocket.DEBUG_EXEC flg=0x400010 cmp=com.sutliff.pocket/.bridge.DebugExecReceiver (has extras) }
+12-11 19:19:32.240  1701 26484 E ActivityManager: ErrorId: 99a7b0be-5a7f-4865-a1c2-68262b10ce16
+12-11 19:19:32.240  1701 26484 E ActivityManager: Frozen: false
+12-11 19:19:32.240  1701 26484 E ActivityManager: Load: 0.84 / 0.73 / 0.62
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- Output from /proc/pressure/memory -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: some avg10=0.00 avg60=0.00 avg300=0.00 total=1246515558
+12-11 19:19:32.240  1701 26484 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=797012025
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- End output from /proc/pressure/memory -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- Output from /proc/pressure/cpu -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: some avg10=4.85 avg60=4.79 avg300=4.87 total=157417119834
+12-11 19:19:32.240  1701 26484 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- End output from /proc/pressure/cpu -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- Output from /proc/pressure/io -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: some avg10=0.00 avg60=0.00 avg300=0.03 total=6336158287
+12-11 19:19:32.240  1701 26484 E ActivityManager: full avg10=0.00 avg60=0.00 avg300=0.00 total=4683503408
+12-11 19:19:32.240  1701 26484 E ActivityManager: ----- End output from /proc/pressure/io -----
+12-11 19:19:32.240  1701 26484 E ActivityManager: 
+12-11 19:19:32.240  1701 26484 E ActivityManager: CPU usage from 66986ms to 0ms ago (2026-12-11 19:18:21.690 to 2026-12-11 19:19:28.676):
+12-11 19:19:32.240  1701 26484 E ActivityManager:   9.1% 1701/system_server: 4.8% user + 4.3% kernel / faults: 3963 minor 1 major
+12-11 19:19:32.240  1701 26484 E ActivityManager:   8.5% 1035/android.hardware.sensors-service.multihal: 2.5% user + 6% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   8.2% 6263/com.android.systemui: 3.3% user + 4.9% kernel / faults: 639 minor
+12-11 19:19:32.240  1701 26484 E ActivityManager:   3.7% 21862/com.google.android.gms: 2.2% user + 1.4% kernel / faults: 4312 minor 1 major
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.9% 1198/traced_probes: 0.6% user + 1.3% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.5% 1458/com.google.usf.non_wake_up: 0% user + 1.5% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.1% 134/perf_mon_update_client_task: 0% user + 1.1% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   0.8% 1189/dhd_rpm_state_thread: 0% user + 0.8% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   0% 6495/com.google.android.apps.weather: 0% user + 0% kernel / faults: 1305 minor 86 major
+12-11 19:19:32.240  1701 26484 E ActivityManager:   0.7% 1054/vendor.google.wifi_ext-service-vendor: 0.1% user + 0.5% kernel / faults: 5 minor 10 major
+12-11 19:19:32.240  1701 26484 E ActivityManager: 4.5% TOTAL: 1.5% user + 2% kernel + 0% iowait + 0.6% irq + 0.2% softirq
+12-11 19:19:32.240  1701 26484 E ActivityManager: CPU usage from 45ms to 637ms later (2026-12-11 19:19:28.721 to 2026-12-11 19:19:29.313):
+12-11 19:19:32.240  1701 26484 E ActivityManager:   126% 1701/system_server: 36% user + 89% kernel / faults: 3600 minor 16 major
+12-11 19:19:32.240  1701 26484 E ActivityManager:     58% 26485/AnrAuxiliaryTas: 11% user + 46% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     46% 1753/Signal Catcher: 27% user + 19% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     9.7% 26484/AnrConsumer: 0% user + 9.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     1.9% 2001/SensorService: 1.9% user + 0% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     1.9% 2183/ackgroundThread: 0% user + 1.9% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   25% 79/kcompactd0: 0% user + 25% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   13% 92/kswapd0: 0% user + 13% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   3.4% 66/rcuop/6: 0% user + 3.4% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   3.7% 1035/android.hardware.sensors-service.multihal: 3.7% user + 0% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     1.8% 1107/UsfHalWorker: 1.8% user + 0% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.6% 59/rcuop/5: 0% user + 1.6% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.7% 134/perf_mon_update_client_task: 0% user + 1.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.7% 158/eh_comp_thread: 0% user + 1.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.7% 499/logd: 0% user + 1.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.7% 509/sugov:0: 0% user + 1.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.7% 511/sugov:6: 0% user + 1.7% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   1.9% 1198/traced_probes: 0% user + 1.9% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     1.9% 1198/traced_probes: 0% user + 1.9% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   2.1% 6263/com.android.systemui: 2.1% user + 0% kernel / faults: 2 minor
+12-11 19:19:32.240  1701 26484 E ActivityManager:     2.1% 6301/SysUiBg: 2.1% user + 0% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:     2.1% 6327/IntrinsicQueueN: 2.1% user + 0% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager:   3.3% 23703/kworker/u16:0-async_vote_wq: 0% user + 3.3% kernel
+12-11 19:19:32.240  1701 26484 E ActivityManager: 28% TOTAL: 9.2% user + 18% kernel + 0.2% iowait + 0.4% irq + 0.2% softirq
+12-11 19:19:32.242  1701 26484 D ActivityManager: Completed ANR of com.sutliff.pocket in 3567ms, latency 2ms
+12-11 19:19:32.245  1701 26486 I DropBoxManagerService: add tag=data_app_anr isTagEnabled=true flags=0x6
+12-11 19:19:32.273  1701  1786 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Dialog$$ExternalSyntheticLambda2@ad44f81
+12-11 19:19:32.274  1701  1799 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.app.Dialog$$ExternalSyntheticLambda2@ad44f81
+12-11 19:19:32.274   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x200c)
+12-11 19:19:32.275  1701  1786 D WindowManager: setClientSurface Surface(name=VRI-Application Not Responding: com.sutliff.pocket#13279)/@0xb655826 for 7933413 Application Not Responding: com.sutliff.pocket
+12-11 19:19:32.276  1701  1799 D CoreBackPreview: Window{7933413 u0 Application Not Responding: com.sutliff.pocket}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.WindowOnBackInvokedDispatcher$OnBackInvokedCallbackWrapper@e664c67, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-11 19:19:32.276  1701  1786 I Surface : Creating surface for consumer unnamed-1701-506 with slotExpansion=1 for 64 slots
+12-11 19:19:32.276  1701  1786 I Surface : Creating surface for consumer VRI[pocket]#5(BLAST Consumer)5 with slotExpansion=1 for 64 slots
+12-11 19:19:32.293   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x240c)
+12-11 19:19:32.327   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x11262f)
+12-11 19:19:32.342   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x100427)
+12-11 19:19:32.353   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.370   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.386   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.404   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.421   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.437   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.453   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.470   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.487   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.505   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x5)
+12-11 19:19:32.520   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x1)
+12-11 19:19:32.537   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x1)
+12-11 19:19:32.555   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x1)
+12-11 19:19:32.570   566   566 D hwc-display: Display[0] can't skip validate (3), renderingState(3), geometryChanged(0x1)
+12-11 19:19:32.824  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:32.912  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:32.912  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:32.912  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:34.600 21862 26468 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-11 19:19:34.601 21862 26468 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-11 19:19:34.604  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.1503 raw data: VIRTUAL-NEUTRAL:25150.3 VIRTUAL-NEUTRAL-SKIN2:24990.8 VIRTUAL-QUIET-NEUTRAL:24445.1 VIRTUAL-SKIN:25150.3 disp_therm:24551 gnss_tcxo_therm:25488 neutral_therm:24527 quiet_therm:24410 skin_therm1:25511 skin_therm2:26073 
+12-11 19:19:34.608  2362  2491 D ImpulseStateSource: Notify clients: 296892
+12-11 19:19:35.920  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-11 19:19:36.037  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-11 19:19:36.038  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-11 19:19:36.038  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-11 19:19:36.216  1876  1881 I pixel-thermal: cellular-emergency:25.1503 raw data: VIRTUAL-SKIN:25150.3 cellular-emergency:25150.3 
+12-11 19:19:36.216  1876  1881 I pixel-thermal: VIRTUAL-SKIN-CPU:25.1503 raw data: VIRTUAL-SKIN:25150.3 VIRTUAL-SKIN-CPU:25150.3 
+12-11 19:19:36.217  1876  1881 I pixel-thermal: VIRTUAL-SKIN:25.1503 raw data: VIRTUAL-SKIN:25150.3 
+12-11 19:19:36.217  1876  1881 I pixel-thermal: VIRTUAL-SKIN-CPU-GPU:25.1503 raw data: VIRTUAL-SKIN:25150.3 VIRTUAL-SKIN-CPU-GPU:25150.3 
+12-11 19:19:36.217  1876  1881 I pixel-thermal: VIRTUAL-SKIN-HINT:25.1503 raw data: VIRTUAL-SKIN:25150.3 VIRTUAL-SKIN-HINT:25150.3 
+12-11 19:19:36.218  1876  1881 I pixel-thermal: VIRTUAL-SKIN-CHARGE:25.1503 raw data: VIRTUAL-SKIN:25150.3 VIRTUAL-SKIN-CHARGE:25150.3 
+12-11 19:19:37.697  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:cat /sdcard/Download/pocket_debug_exec.txt'
+12-11 19:19:37.757  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d' '-s' 'PocketDebugExec''
+12-11 19:19:37.953  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''
