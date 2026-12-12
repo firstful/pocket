@@ -2304,3 +2304,25 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end: trigger an exec tool call with listener at telemetry.ffilt.us/transient endpoint to confirm `exec_done` lands (vc205+ emits it).
 - Idea (new, low): first-byte gateway slowness produced a 120s SocketTimeout with only logcat evidence; consider a shorter first-byte timeout + visible "gateway slow — retry" hint so a hung model doesn't look like a dead app. Retry banner already exists from vc117 era.
 - Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+
+## Run 2026-12-12T18:03Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven
+
+### Context
+- Script (18:02:30Z): HEAD==origin/main==`3bc2df5` (docs-only ahead of code SHA `a3276c5`), no drift; CI run 5903 (`a3276c59`) completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6…cec1` size 52268572 — re-verified live from `https://apps.ffilt.us/apps.json` this run. Device Pixel 6a vc207 targetSdk 28.
+- Homelab MCP todo board: 285 open; Pocket hits exactly the 5 carried HIGH items (#1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255). Claimed board has no Pocket items. No new Pocket todos.
+
+### QA Outcomes (delegated subagent, ts 20261212T180308Z, evidence verified inline by PM — log greps + PNG hashes/sizes re-checked)
+- Identity PASS: Pixel 6a / 27271JEGR25574 / bluejay, `com.sutliff.pocket` vc207 `1.0.207-a3276c5` (dumpsys), transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`. Evidence: `docs/pm/logs/20261212T180308Z-identity.log`.
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity … +356ms`, `mCurrentFocus` Pocket MainActivity; FATAL EXCEPTION count 0 across all this-run logs. Evidence: `docs/pm/logs/20261212T180308Z-launch.log`, `docs/pm/screenshots/20261212T180308Z-launch.png` (224042 B).
+- Hello PASS (single attempt, no retry needed): `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 11 lines (5 data)`, `loop done, lines=11 data=5` (~1.6s). Evidence: `docs/pm/logs/20261212T180308Z-hello.log`, `docs/pm/screenshots/20261212T180308Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=35 max_results=8` -> `response code=200 html_len=27408 duration_ms=1121` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1121`; follow-up streams `lines=21 data=10`, `lines=53 data=26`, web_fetch also exercised (200). Evidence: `docs/pm/logs/20261212T180308Z-websearch.log`, `docs/pm/screenshots/20261212T180308Z-websearch.png`.
+- Settings UI reachable: screenshot captured (`docs/pm/screenshots/20261212T180308Z-settings.png`); no endpoint changes made. OTEL not exercised (no exec tool invoked; `Telemetry`/`exec_done` scan empty in `20261212T180308Z-settings.log`) — no regression signal.
+- Permission/dialogs PASS: no EnhancedConfirmation/GrantPermissions markers (launch log scan `none found`); no dialog tapped past.
+
+### Shipped
+- No code changes this run. Bookkeeping: QA evidence recorded + ledger updated. vc207 (`a3276c5`, CI 5903 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger exec with `exec_done` to telemetry.ffilt.us/transient listener.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint (from 12:04Z run). web_render on true JS/SPA page; `web_fetch` 403 site-side.
