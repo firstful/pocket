@@ -2279,3 +2279,28 @@ Timestamp: 20261203T000225Z
 - #1673 (HIGH): Pixel 8a (Android 17) python/proot rc=255 — blocked on Pixel 8a device access; vc207 seccomp fix likely relevant.
 - OTEL end-to-end: exercise with explicit endpoint (telemetry.ffilt.us/transient listener) and trigger an exec tool call to confirm `exec_done` lands (vc205+ emits it).
 - Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
+
+## Run 2026-12-12T12:04Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean on retry, transient gateway timeout on hello attempt 1
+
+### Context
+- Script (12:04:01Z): HEAD==origin/main==629373f (docs-only ahead of code SHA a3276c5), no drift; CI run 5903 (a3276c5) completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6…cec1` size 52268572 — re-verified live from `https://apps.ffilt.us/apps.json` (200) this run, matches. telemetry.ffilt.us 405 (up).
+- Device verified inline by PM after QA: Pixel 6a (27271JEGR25574, mDNS `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`), dumpsys versionCode=207 versionName=1.0.207-a3276c5 targetSdk=28.
+- Homelab MCP todo board: first `todo_list(open)` timed out at 300s; retry succeeded — 286 open, Pocket hits exactly the 5 carried HIGH items (#1632 package-manager/serve umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255). No new Pocket todos, none claimed.
+
+### QA Outcomes (delegated subagent, ts 20261212T121132Z, evidence verified inline by PM — file sizes + log greps re-checked)
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity … +385ms`; FATAL EXCEPTION count 0 and EnhancedConfirmation/GrantPermissions count 0 across all five this-run logs. Evidence: `docs/pm/logs/20261212T121132Z-vc207-launch.log` (329941 B), `docs/pm/screenshots/20261212T121132Z-vc207-launch.png` (236626 B).
+- Hello attempt 1 TIMEOUT (transient gateway, not app regression): `streamChat: executing request` 07:13:47 with no response, then `PocketAgent: stream.collect outer error` / `java.net.SocketTimeoutException: timeout` at `InferenceClient.kt:111` 07:15:47 (~120s, slow first byte). Retry PASS: `response code=200 content-type=text/event-stream` (model `ocg:muse-ember-1.1-free`), `[DONE] after 23 lines (11 data)`, `loop done, lines=23 data=11` in ~10s. Same build passed hello at 00:09Z and 06:05Z runs today. Evidence: `...-vc207-hello.log`, `...-vc207-hello-retry.log`, screenshots `...-hello.png`, `...-hello-timeout.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=36 … response code=200 html_len=27648 duration_ms=811 … parsed titles=10 snippets=10 … done result_count=8`; follow-up streams `lines=95 data=47` and `lines=63 data=31`. No timeout/"No results found". Evidence: `docs/pm/logs/20261212T121132Z-vc207-websearch.log`, screenshots `...-websearch.png`, `...-websearch-results.png`.
+- Settings/remote-agent + OTEL UI reachable: settings and settings-otel screenshots captured (`...-settings.png` 126414 B, `...-settings-otel.png` 228501 B). No `Telemetry`/`exec_done` lines in this run's logs (no exec tool invoked; posts are silent) — OTEL ingest E2E still not exercised.
+- Permission/dialogs PASS: 0 EnhancedConfirmation/GrantPermissions markers in all this-run logs; no dialog tapped past.
+
+### Shipped
+- No code changes this run. Bookkeeping: QA evidence recorded + ledger updated. vc207 (a3276c5, CI 5903 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1645 (HIGH): serve E2E python http.server rc=255/SIGSYS under proot — diagnose via ProcessSupervisor serve-path; vc207 seccomp change (PROOT_NO_SECCOMP unset) postdates the todo text, worth re-probing socket/bind steps in a focused session.
+- #1643/#1654/#1632 (HIGH): persistent env E2E + bundled userland validation + disk import/export/serve from Pixel (python exec verified on vc207; serve + import/export still pending).
+- #1673 (HIGH): Pixel 8a (Android 17) python/proot rc=255 — blocked on Pixel 8a device access; vc207 seccomp fix likely relevant.
+- OTEL end-to-end: trigger an exec tool call with listener at telemetry.ffilt.us/transient endpoint to confirm `exec_done` lands (vc205+ emits it).
+- Idea (new, low): first-byte gateway slowness produced a 120s SocketTimeout with only logcat evidence; consider a shorter first-byte timeout + visible "gateway slow — retry" hint so a hung model doesn't look like a dead app. Retry banner already exists from vc117 era.
+- Carried: web_render on true JS/SPA page; `web_fetch` 403 is site-side.
