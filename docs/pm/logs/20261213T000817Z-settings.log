@@ -1,0 +1,43 @@
+--------- beginning of main
+12-12 19:09:27.181  1876  1876 I pixel-thermal: VIRTUAL-SKIN:25.7873 raw data: VIRTUAL-NEUTRAL:25787.3 VIRTUAL-NEUTRAL-SKIN2:25421.8 VIRTUAL-QUIET-NEUTRAL:24462.1 VIRTUAL-SKIN:25787.3 disp_therm:24410 gnss_tcxo_therm:26542 neutral_therm:24691 quiet_therm:24364 skin_therm1:26635 skin_therm2:27127 
+12-12 19:09:27.181  2362  2675 D ImpulseStateSource: Notify clients: 305466
+12-12 19:09:27.199  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input tap 628 216'
+12-12 19:09:27.310 21852 21852 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-12 19:09:27.310 21852 21852 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-12 19:09:27.321   557   557 D libnos_datagram: Calling App 0x02 with params 0x000a
+12-12 19:09:27.369   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-12 19:09:27.369   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+12-12 19:09:27.369   557   557 I citadeld: Recorded atom for RPC call
+12-12 19:09:27.373   557   557 D libnos_datagram: Calling App 0x02 with params 0x000c
+12-12 19:09:27.377   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-12 19:09:27.377   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+12-12 19:09:27.377   557   557 I citadeld: Recorded atom for RPC call
+12-12 19:09:27.381   557   557 D libnos_datagram: Calling App 0x02 with params 0x000a
+12-12 19:09:27.393   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-12 19:09:27.393   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+12-12 19:09:27.393   557   557 I citadeld: Recorded atom for RPC call
+12-12 19:09:27.395   557   557 D libnos_datagram: Calling App 0x02 with params 0x000b
+12-12 19:09:27.399   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-12 19:09:27.399   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 11 app_status = 0
+12-12 19:09:27.399   557   557 I citadeld: Recorded atom for RPC call
+12-12 19:09:27.399   557   557 D libnos_datagram: Calling App 0x02 with params 0x000c
+12-12 19:09:27.404   557   557 D libnos_datagram: App 0x02 returning 0x0
+12-12 19:09:27.404   557   557 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+12-12 19:09:27.404   557   557 I citadeld: Recorded atom for RPC call
+12-12 19:09:27.806 21678  8101 I libbinder.IPCThreadState: oneway function results for code 2 on binder at 0xb400007733006100 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-12 19:09:27.905   557   575 D libnos_datagram: Calling App 0x00 with params 0x0200
+12-12 19:09:27.938   557   575 D libnos_datagram: App 0x00 returning 0x0
+12-12 19:09:28.070 21862 22038 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-12 19:09:28.070 21862 22038 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-12 19:09:28.815 19045  6785 I geci    : (REDACTED) HDM. appOpsListener %s %s
+12-12 19:09:28.816 19045  6785 I geci    : (REDACTED) HDM. Ignoring irrelevant audio permission changes for package %s
+12-12 19:09:29.293  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-12 19:09:29.418  1054  1054 E libbinder.IPCThreadState: binder thread pool (1 threads) starved for 124 ms
+12-12 19:09:29.422  1300  1300 I adbd    : adbd service requested 'exec:screencap '-p''
+12-12 19:09:29.444  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-12 19:09:29.444  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-12 19:09:29.444  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-12 19:09:29.561 22518 22518 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-12 19:09:29.561 22518 22518 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-12 19:09:29.561 22518 22518 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-12 19:09:29.798  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

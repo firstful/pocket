@@ -2326,3 +2326,28 @@ Timestamp: 20261203T000225Z
 - #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
 - OTEL end-to-end: trigger exec with `exec_done` to telemetry.ffilt.us/transient listener.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint (from 12:04Z run). web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-13T00:07Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — on-device clean; telemetry ingest found parked (503), restored
+
+### Context
+- Script (00:07:43Z): HEAD==origin/main==`77e5572` (docs-only ahead of code SHA `a3276c5`), no drift; CI run 5903 (`a3276c59`) completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` size 52268572 built 2026-12-11T03:29:06Z — re-verified live from `https://apps.ffilt.us/apps.json` (200) this run. Device Pixel 6a vc207 targetSdk 28.
+- Homelab MCP todo board: 286 open; Pocket hits exactly the 5 carried HIGH items (#1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255). No new Pocket todos, none claimed.
+- **Telemetry anomaly + fix:** `telemetry.ffilt.us` returned 503 this run (405/up at 2026-12-12T12:04Z). k3s ns `telemetry`: Service (10.43.240.108, ingest 80->8080) + IngressRoute `Host(`telemetry.ffilt.us`)` present, but Deployment `telemetry/telemetry` was `0/0` with 0 pods. Scaled 0->1 via homelab MCP (`k3s_scale_deployment`); pod `telemetry-658bd46fbd-lwz2h` Running 1/1 on reed-a320ms2h; `GET /` back to `405 method not allowed`; still `1/1` + 405 at 00:10:46Z (~2 min post-scale, no Flux revert observed). OTEL ingest path restored — the `exec_done` E2E post (still not exercised, below) can land again.
+
+### QA Outcomes (delegated subagent, ts 20261213T000817Z, evidence verified inline by PM — log greps + file sizes re-checked)
+- Identity PASS: Pixel 6a / 27271JEGR25574 / bluejay, `com.sutliff.pocket` vc207 `1.0.207-a3276c5` (dumpsys), transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`. Evidence: `docs/pm/logs/20261213T000817Z-identity.log`.
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity … +332ms`; FATAL EXCEPTION count 0. Evidence: `docs/pm/logs/20261213T000817Z-launch.log` (222765 B), `docs/pm/screenshots/20261213T000817Z-launch.png` (224278 B, 1080x2400).
+- Hello PASS (single attempt, no retry): `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 9 lines (4 data)`, `loop done, lines=9 data=4`. Evidence: `docs/pm/logs/20261213T000817Z-hello.log` (472791 B), `docs/pm/screenshots/20261213T000817Z-hello.png` (225085 B).
+- Web search PASS (real results): `WebSearchTool: start query_len=35 max_results=8` -> `response code=200 html_len=27273 duration_ms=1236` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1236`; follow-up streams `lines=27 data=13`, `lines=89 data=44`; WebFetchTool also exercised (200 x3). Evidence: `docs/pm/logs/20261213T000817Z-websearch.log` (108893 B), `docs/pm/screenshots/20261213T000817Z-websearch.png` (224944 B).
+- Settings UI reachable: screenshot captured (`docs/pm/screenshots/20261213T000817Z-settings.png` 127124 B; `...-settings.log` 4623 B); no endpoint changes made. No `Telemetry`/`exec_done` lines in any this-run log (no exec tool invoked; posts are silent) — OTEL ingest E2E still not exercised, but backend is back up (see Context).
+- Permission/dialogs PASS: EnhancedConfirmation/GrantPermissions/FATAL scan across all this-run logs = `none found`; no dialog tapped past.
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping: QA evidence recorded + ledger updated. vc207 (`a3276c5`, CI 5903 success) remains store tip + device build.
+- Infra: telemetry Deployment scaled 0->1 (image `reeds/telemetry:latest`); ingest `telemetry.ffilt.us` 503 -> 405 (up), pod Running 1/1.
+
+### Open / Next (carried, no new Pocket regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest restored this run; E2E still unproven).
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint (from 12:04Z run). web_render on true JS/SPA page; `web_fetch` 403 site-side.
+- Watch: if telemetry Deployment reverts to 0/0 (Flux pinning replicas), move the replica count into `reeds/sutliff-cluster` instead of ad-hoc scale.
