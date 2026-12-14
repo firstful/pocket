@@ -2530,3 +2530,109 @@ Timestamp: 20261203T000225Z
 - Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
 - QA hygiene: stranded 20261213T122503Z artifacts are uncommitted and web_search-unproven; next run should either capture clean web_search or discard.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+## Run 2026-12-05T00:07Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; fresh on-device QA PASS
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702 also green. HEAD=`d8884f3` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL catalog verified: `apps.ffilt.us/apps.json` Pocket row `1.0.117-72e33fd` vc=117 sha `1d9900e14631555d…` size 13521036 B (matches HEAD code SHA 72e33fd). No drift.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store). Ground truth = live adb rediscovery.
+- Homelab MCP todo board: scanned open todos (keyword grep pocket/web_search/web_render/otel/telemetry/sms/keystore/config-import/remote-agent/sutliff-apps/android-agent/com.sutliff.pocket) → 0 open Pocket-actionable todos (hits were unrelated: Jellyfin APK #54, dash #107, outage hardening #180, HA companion #264, profile-team reorg #311, os-keystore #355, lifecycle tags #380). No Pocket todos need action.
+- Repo housekeeping: stranded 20261204T120408Z delegated-QA evidence files (reconciled in 18:04Z run but never committed) found untracked; committed with this run.
+
+### QA Outcomes (inline by Rook; ts 20261205T000714Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 / versionName `1.0.117-72e33fd` (matches store tip). Evidence: `docs/pm/logs/20261205T000714Z-identity.log` (151 B).
+- Launch/no-crash PASS: `am force-stop`+`am start` MainActivity, foreground `com.sutliff.pocket/.MainActivity` (mCurrentFocus/mFocusedApp confirmed). Evidence: `docs/pm/logs/20261205T000714Z-launch.log` (203 B), `docs/pm/screenshots/20261205T000714Z-launch.png` (240,964 B).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 175 lines (87 data)`, `loop done, lines=175 data=87`, no gateway error. Evidence: `docs/pm/logs/20261205T000714Z-hello.log` (921 B), `docs/pm/screenshots/20261205T000714Z-hello.png` (100,686 B).
+- Web search PASS: `WebSearchTool: start query_len=13 max_results=8`, `response code=200 html_len=30081 duration_ms=908`, `parsed titles=10 snippets=10`, `done result_count=8 duration_ms=908`; follow-up stream `response code=200`, `loop done, lines=575 data=287`. Real titled/URL results, no timeout/No-results/NetworkOnMainThread. Evidence: `docs/pm/logs/20261205T000714Z-websearch.log` (1,043 B), `docs/pm/screenshots/20261205T000714Z-websearch.png` (197,995 B).
+- Crash/crypto/permission regression watch PASS: 0 matches for `FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|has crashed|ANR in com.sutliff.pocket` (crash), 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal` (crypto, vc117 key), 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission` (permission). Evidence: `docs/pm/logs/20261205T000714Z-crash.log` (0 B), `docs/pm/logs/20261205T000714Z-crypto.log` (0 B), `docs/pm/logs/20261205T000714Z-permission.log` (0 B).
+- OTEL not re-exercised this run; telemetry.ffilt.us 405 (up) per prior runs; prior 2026-11-16 E2E proof stands. No code change since.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Committed stranded 20261204T120408Z evidence + this run's evidence + ledger update.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-06T18:10Z (PM cron, vc117 `1.0.117-72e33fd`, CI run 1717 success) — clean/proven; fresh on-device QA PASS
+
+### Infra / state
+- CI: latest code run 1717 `72e33fdc2259` completed/success (push, run_number 121); 1710/1702 green; 1697 old failure superseded; 1684 stale in_progress on old SHA f4b1161d (long-standing, not HEAD-related). HEAD=`f934a6f` == origin_main (docs-only ahead of built SHA 72e33fdc; `git diff --name-only 72e33fdc..HEAD | grep -v '^docs/pm/'` = 0). No code drift.
+- Store BYTE-LEVEL verified: `apps.ffilt.us/apps.json` HTTP 200 with no-cache headers (`cache-control: no-store, no-cache, must-revalidate` / `expires: 0` / `pragma: no-cache`). Catalog Pocket row `com.sutliff.pocket` `1.0.117-72e33fd` vc=117 sha `1d9900e14631555d991df479eed29e64dfac1081ef688e432869bbc6c684e358` size 13,521,036 B. Matches device + HEAD code SHA.
+- Device: live at mDNS TLS transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17), versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd`. Ground truth = live adb rediscovery.
+- Homelab MCP todo board: 0 open Pocket-actionable todos (keyword scan pocket/web_search/web_render/otel/telemetry/sms/keystore/config-import/remote-agent/sutliff-apps/android-agent/com.sutliff.pocket → 2 hits, both unrelated: #54 Jellyfin APK, #264 HA companion fork). No Pocket todos need action.
+
+### QA Outcomes (delegated subagent deleg_5367fe94; evidence verified inline by Rook; ts 20261206T181149Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=117 minSdk=26 targetSdk=34, versionName `1.0.117-72e33fd` (matches store tip). Evidence: `docs/pm/logs/20261206T181149Z-identity.log`.
+- Launch/no-crash PASS: `am force-stop`+`am start` MainActivity, foreground `com.sutliff.pocket/.MainActivity` (mCurrentFocus confirmed), crash scan `NO_CRASH_FOUND`. Evidence: `docs/pm/logs/20261206T181149Z-launch.log`, `docs/pm/screenshots/20261206T181149Z-launch.png` (valid 1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 155 lines (77 data)`, `loop done, lines=155 data=77`, no gateway error. Evidence: `docs/pm/logs/20261206T181149Z-hello.log`, `docs/pm/screenshots/20261206T181149Z-hello.png` (valid 1080x2400 PNG).
+- Web search PASS: `WebSearchTool: start query_len=26 max_results=8`, `response code=200 html_len=28368 duration_ms=1041`, `parsed titles=10 snippets=10`, `done result_count=8 duration_ms=1041`; follow-up stream `response code=200`, `[DONE] after 189 lines (94 data)`, `loop done, lines=189 data=94`. Real titled/URL results, no timeout/No-results/NetworkOnMainThread. Evidence: `docs/pm/logs/20261206T181149Z-websearch.log`, `docs/pm/screenshots/20261206T181149Z-websearch.png` (valid 1080x2400 PNG).
+- Crypto regression watch PASS (vc117 key): 0 matches for `caller provided IV|KeyStoreException|AEADBadTagException|InvalidKeyException|SecretWrapException|self-heal`. Evidence: `docs/pm/logs/20261206T181149Z-crypto.log` (0 B).
+- Permission/dialogs PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity`. Evidence: `docs/pm/logs/20261206T181149Z-permission.log` (0 B).
+- Settings/UI reachable PASS: Settings screen rendered (Inference Server / Base URL / API Key / Model / Generation / Temperature / Max Tokens / System Prompt / Stream responses / Appearance). Evidence: `docs/pm/logs/20261206T181149Z-settings.log`, `docs/pm/screenshots/20261206T181149Z-settings.png` (valid 1080x2400 PNG).
+- OTEL not re-exercised this run; telemetry.ffilt.us 405 (up) per prior runs; prior 2026-11-16 E2E proof stands. No code change since.
+
+### Shipped
+- No Pocket code changes this run. Clean/proven at vc117/72e33fd. Fresh delegated QA (deleg_5367fe94) PASS with verified evidence.
+
+### Open / Next (all carried, none actionable this run)
+- Config-import END-TO-END still unexercised (needs real 6-word passphrase — credential, not done autonomously). UI/source/bytecode verified.
+- OTEL E2E verification: service up (telemetry 405); prior 2026-11-16 proof stands; endpoint unset by default, not exercised this run.
+- web_render on a true JS/SPA page still visually untested (static example.com proven vc107).
+- Debug-only adb broadcast QA hook — still an idea, not in source.
+- Carried ideas: SMS opt-in gating refinement; web_render on JS/SPA; debug-only adb broadcast test hook.
+- `web_fetch` site-side 401/403/HTTP2-reset from some sites is not a bug (gracefully handled).
+- Scheduler pre-run script device/store status unreliable — live mDNS rediscovery + byte-level store fetch is ground truth.
+
+## Run 2026-12-13T18:14Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — inline smoke: hello PASS, web_search not proven this run
+
+### Context
+- Script (18:05:42Z): HEAD==origin/main==`6085d00` (docs-only ahead of code SHA `a3276c5`), no drift; CI run 5903 (`a3276c59`) completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6…cec1` size 52268572. Device reported unreachable by script but was actually connected live.
+- Device (live, verified inline): Pixel 6a (27271JEGR25574, `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`), `versionCode=207 versionName=1.0.207-a3276c5` (dumpsys). apps.ffilt.us 200 (earlier), telemetry.ffilt.us 405 (up).
+- Homelab MCP todo board: 5 open Pocket HIGH todos (carried, no new): #1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255 (Pixel 8a not connected). No new Pocket todos, none claimed.
+- Stranded untracked evidence found: `docs/pm/logs+screenshots/20261213T122503Z-*` (prior run). 12:25:03Z identity/launch/hello PASS (hello: `streamChat 200 text/event-stream`, `[DONE] after 493 lines (246 data)`, `loop done`), but web_search NOT proven (no `WebSearchTool`/`result_count`/`parsed titles` markers in 122503Z-websearch.log; only stream lines). Not committed as a clean web_search pass.
+
+### QA Outcomes (inline, ts 20261213T181403Z, evidence verified)
+- Identity PASS: Pixel 6a / 27271JEGR25574 / vc207 `1.0.207-a3276c5`. Evidence: `docs/pm/logs/20261213T181403Z-identity.log`.
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity for user 0: +398ms`; no FATAL. Evidence: `docs/pm/logs/20261213T181403Z-launch.log` (458 B), `docs/pm/screenshots/20261213T181403Z-launch.png` (224215 B, 1080x2400).
+- Hello PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 387 lines (193 data)`, `loop done, lines=387 data=193`. Evidence: `docs/pm/logs/20261213T181403Z-hello.log` (1736 B), `docs/pm/screenshots/20261213T181403Z-hello.png` (226333 B).
+- Web search NOT PROVEN this run: inline send attempt (prompt "use web_search to find current weather in Phoenix AZ") did not produce PocketNet/WebSearchTool log lines (only uiautomator RuntimeInit + the input-text shell line captured); likely ADB input/send missed after keyboard/layout shift. No `WebSearchTool`/`result_count` evidence. Evidence of failed capture: `docs/pm/logs/20261213T181403Z-websearch.log` (444 B), `docs/pm/screenshots/20261213T181403Z-websearch.png` (226450 B). Prior clean web_search PASS remains 2026-12-13T07:11Z (ts 20261213T071114Z, `result_count=6`, 200, parsed titles=10). No regression signal from logs.
+- Permission/dialogs PASS: no EnhancedConfirmationDialog/GrantPermissionsActivity/FATAL EXCEPTION in this-run logs (only benign uiautomator AndroidRuntime lines). Evidence: `docs/pm/logs/20261213T181403Z-permission.log`.
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping: recorded inline QA evidence (ts 20261213T181403Z) + ledger update.
+
+### Open / Next (carried)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest 405 up this run; E2E still unproven).
+- Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
+- QA hygiene: stranded 20261213T122503Z artifacts are uncommitted and web_search-unproven; next run should either capture clean web_search or discard.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+## Run 2026-12-14T00:25Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; web_search re-verified PASS
+
+### Context
+- Script (00:11:47Z): HEAD==origin/main==`dea81a0` (docs-only ahead of code SHA `a3276c5`), no drift; CI run 5903 (`a3276c59`) completed/success (push); store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` size 52268572. Device Pixel 6a reported connected.
+- Live verify (2026-12-14T00:15:59Z): `adb devices -l` shows `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574, Android 17) connected. `dumpsys package com.sutliff.pocket`: versionCode=207 minSdk=26 targetSdk=28 versionName=`1.0.207-a3276c5` (matches store/HEAD code SHA).
+- Homelab MCP todo board: 5 open Pocket HIGH todos carried (no new, none claimed/actionable this run): #1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255 (Pixel 8a not connected). No new Pocket todos.
+- Prior run (2026-12-13T18:14Z, ts 20261213T181403Z) left web_search NOT PROVEN (ADB send miss); stranded untracked evidence 20261213T122503Z/20261213T181433Z present in worktree.
+
+### QA Outcomes (inline by Rook, ts 20261214T002527Z; evidence verified)
+- Identity PASS: Pixel 6a / 27271JEGR25574, Android 17, versionCode=207 versionName=`1.0.207-a3276c5`. Evidence: `docs/pm/logs/20261214T002527Z-identity.log` (151 B).
+- Launch/no-crash PASS: `am force-stop`+`am start -W` MainActivity (COLD, TotalTime 416ms), mCurrentFocus=`com.sutliff.pocket/.MainActivity`. Evidence: `docs/pm/logs/20261214T002527Z-launch.log` (203 B), `docs/pm/screenshots/20261214T002527Z-launch.png` (224509 B, 1080x2400).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 181 lines (90 data)`, `loop done, lines=181 data=90`. No FATAL/crash. Evidence: `docs/pm/logs/20261214T002527Z-hello.log` (731 B), `docs/pm/screenshots/20261214T002527Z-hello.png` (226329 B).
+- Web search PASS (real results, proven): `WebSearchTool: start query_len=35 max_results=8` -> `response code=200 html_len=29393 duration_ms=1302` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1302`; follow-up streams completed (`[DONE] after 399 lines (199 data)`, `loop done, lines=399 data=199`; subsequent turn also completed). No timeout/"No results found". Evidence: `docs/pm/logs/20261214T002527Z-websearch.log` (2364 B), `docs/pm/screenshots/20261214T002527Z-websearch.png` (233961 B).
+- Permission/dialog/crash watch PASS: 0 matches for `EnhancedConfirmationDialog|GrantPermissionsActivity|RuntimePermission|FATAL EXCEPTION|AndroidRuntime.*com.sutliff.pocket|has crashed|ANR in com.sutliff.pocket`. App remained focused post-test. Evidence: `docs/pm/logs/20261214T002527Z-permission.log` (0 B).
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping: committed stranded 20261213T122503Z/20261213T181433Z evidence + this run's QA evidence (ts 20261214T002527Z) + ledger update.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest 405 up per prior runs; E2E still unproven).
+- Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.

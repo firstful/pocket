@@ -1,0 +1,30 @@
+12-13 13:31:35.733 16158 16158 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-13 13:31:35.737 16158 16158 I AndroidRuntime: Using default boot image
+12-13 13:31:35.737 16158 16158 I AndroidRuntime: Leaving lock profiling enabled
+12-13 13:31:35.809 16158 16158 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-13 13:31:36.895 16158 16158 D AndroidRuntime: Shutting down VM
+12-13 13:31:40.467 14913 14927 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-13 13:31:41.485 14913 14927 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-13 13:31:41.485 14913 14927 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-8d636cf4b5934f2bb4e6db4b4a25ca7a","object":"chat.completion.chunk","created":1797186700,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-13 13:31:41.519 14913 14927 D PocketNet: streamChat: [DONE] after 15 lines (7 data)
+12-13 13:31:41.519 14913 14927 D PocketNet: streamChat: loop done, lines=15 data=7
+12-13 13:31:41.521 14913 14927 D WebSearchTool: start query_len=39 max_results=6
+12-13 13:31:42.490 14913 14927 D WebSearchTool: response code=200 html_len=28440 duration_ms=968
+12-13 13:31:42.495 14913 14927 D WebSearchTool: parsed titles=10 snippets=10
+12-13 13:31:42.499 14913 14927 D WebSearchTool: done result_count=6 duration_ms=968
+12-13 13:31:42.513 14913 14928 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-13 13:31:44.719 14913 14928 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-13 13:31:44.719 14913 14928 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-5e97f9285cc9429eb27963a6ec7389d7","object":"chat.completion.chunk","created":1797186702,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-13 13:31:45.175 14913 14928 D PocketNet: streamChat: [DONE] after 21 lines (10 data)
+12-13 13:31:45.175 14913 14928 D PocketNet: streamChat: loop done, lines=21 data=10
+12-13 13:31:45.176 14913 14928 D WebFetchTool: start url=https://weather.com/us/arizona/city/phoenix/today max_chars=2000
+12-13 13:31:45.835 14913 14928 D WebFetchTool: response code=200 html_len=368334 duration_ms=591
+12-13 13:31:45.880 14913 14928 D WebFetchTool: done cleaned_len=1503 duration_ms=591
+12-13 13:31:45.882 14913 14928 D WebFetchTool: start url=https://forecast.weather.gov/zipcity.php?inputstring=Phoenix,AZ max_chars=3000
+12-13 13:31:47.005 14913 14928 D WebFetchTool: response code=200 html_len=48077 duration_ms=1122
+12-13 13:31:47.056 14913 14928 D WebFetchTool: done cleaned_len=3562 duration_ms=1122
+12-13 13:31:47.071 14913 16202 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-13 13:31:49.075 14913 16202 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-13 13:31:49.076 14913 16202 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-ec5e3f9a2f174db0815f6e210a360c0c","object":"chat.completion.chunk","created":1797186707,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-13 13:31:49.078 14913 16202 D PocketNet: streamChat: [DONE] after 25 lines (12 data)
+12-13 13:31:49.078 14913 16202 D PocketNet: streamChat: loop done, lines=25 data=12
