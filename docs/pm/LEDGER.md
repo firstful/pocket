@@ -2659,3 +2659,27 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (telemetry.ffilt.us 405 up per prior runs; E2E still unproven).
 - Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-15T00:05Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; delegated QA PASS
+
+### Context
+- Script (00:01:31Z): HEAD==origin/main==`312b7ca` (docs-only ahead of code SHA `a3276c5`), no drift; CI runs 5903/5109/4253 completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` size 52268572. Device Pixel 6a reported connected.
+- Live verify: Gitea run 5903 completed/success job build success head_sha `a3276c59fe6cf7aba16f9c520ea0c810f499119c`; `git diff --name-only a3276c59..HEAD | grep -v '^docs/pm/'` = 0 (docs-only ahead). Store GET 200 with no-cache headers (`cache-control: no-store, no-cache, must-revalidate`, `expires: 0`, `pragma: no-cache`); Pocket row vc=207 matches device. telemetry Deployment 1/1 this run; telemetry.ffilt.us 405 (up).
+- Homelab MCP todo board: open Pocket-keyword hits = #1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255 (same 5 carried, none new/actionable this run; other hits #54/#264/#311/#1344/#1346 unrelated).
+
+### QA Outcomes (delegated subagent deleg_4abb5484; evidence verified inline by Rook; ts 20261215T000200Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574 (Android 17, bluejay), versionCode=207 minSdk=26 targetSdk=28, versionName=`1.0.207-a3276c5`, transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`. Evidence: `docs/pm/logs/20261215T000200Z-identity.log`.
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity for user 0: +280ms`. Evidence: `docs/pm/logs/20261215T000200Z-launch.log`, `docs/pm/screenshots/20261215T000200Z-launch.png` (226043 B, 1080x2400 PNG verified).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 11 lines (5 data)`, `loop done, lines=11 data=5`. No FATAL/crash. Evidence: `docs/pm/logs/20261215T000200Z-hello.log`, `docs/pm/screenshots/20261215T000200Z-hello.png` (228592 B, 1080x2400).
+- Web search PASS (real results): `WebSearchTool: start query_len=42 max_results=8` -> `response code=200 html_len=28520 duration_ms=959` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=959`; follow-up streams completed (`lines=27 data=13`, `lines=61 data=30`). No timeout/"No results found". Evidence: `docs/pm/logs/20261215T000200Z-websearch.log`, `docs/pm/screenshots/20261215T000200Z-websearch.png` (228486 B, 1080x2400).
+- Permission/dialog/crash watch PASS: 0-byte `docs/pm/logs/20261215T000200Z-permission.log` (no EnhancedConfirmationDialog/GrantPermissionsActivity/FATAL/ANR).
+- Stranded evidence 20261214T061339Z verified PASS and committed here: hello `lines=185 data=92`, web_search `result_count=5` (200, html_len=29515, parsed titles=10).
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping: QA evidence (ts 20261215T000200Z + stranded 20261214T061339Z) + ledger update.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest 405 up, Deployment 1/1 this run; E2E still unproven).
+- Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.

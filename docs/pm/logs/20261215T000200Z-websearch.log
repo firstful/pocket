@@ -1,0 +1,19 @@
+12-14 19:04:02.033  3006  3102 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-14 19:04:03.594  3006  3102 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-14 19:04:03.595  3006  3102 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-fc733f5e8a69433ca1c7a168d6d75d50","object":"chat.completion.chunk","created":1797293040,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-14 19:04:04.186  3006  3102 D PocketNet: streamChat: [DONE] after 15 lines (7 data)
+12-14 19:04:04.186  3006  3102 D PocketNet: streamChat: loop done, lines=15 data=7
+12-14 19:04:04.188  3006  3102 D WebSearchTool: start query_len=42 max_results=8
+12-14 19:04:05.149  3006  3102 D WebSearchTool: response code=200 html_len=28520 duration_ms=959
+12-14 19:04:05.155  3006  3102 D WebSearchTool: parsed titles=10 snippets=10
+12-14 19:04:05.160  3006  3102 D WebSearchTool: done result_count=8 duration_ms=959
+12-14 19:04:05.178  3006  3102 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-14 19:04:06.662  3006  3102 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-14 19:04:06.662  3006  3102 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-c8c0a7e90dfe4808b97b609504ebb52d","object":"chat.completion.chunk","created":1797293043,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-14 19:04:06.665  3006  3102 D PocketNet: streamChat: [DONE] after 27 lines (13 data)
+12-14 19:04:06.665  3006  3102 D PocketNet: streamChat: loop done, lines=27 data=13
+12-14 19:04:15.797  3006  3046 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-14 19:04:17.197  3006  3046 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-14 19:04:17.198  3006  3046 D PocketNet: streamChat: first data (241 bytes): {"id":"chatcmpl-b0632bceb1714b4b9d1c57d4478fdaf4","object":"chat.completion.chunk","created":1797293054,"model":"ocg:muse-ember-1.1-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-14 19:04:18.424  3006  3046 D PocketNet: streamChat: [DONE] after 61 lines (30 data)
+12-14 19:04:18.424  3006  3046 D PocketNet: streamChat: loop done, lines=61 data=30
