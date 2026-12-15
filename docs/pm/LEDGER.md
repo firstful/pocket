@@ -2706,3 +2706,26 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (telemetry.ffilt.us 405 up per prior runs; E2E still unproven).
 - Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-15T12:04Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; inline QA PASS
+
+### Context
+- Script (12:02:35Z): HEAD==origin/main==`3cd59ec` (docs-only ahead of code SHA `a3276c5`), no drift; CI run 5903 (`a3276c59fe6c`, push, #143) completed/success; runs 5109/4253 also success. Store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6…` size 52268572. Device Pixel 6a reported connected.
+- Live verify: `adb devices -l` shows `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` (Pixel 6a / bluejay / 27271JEGR25574) connected. `dumpsys package com.sutliff.pocket`: versionCode=207 minSdk=26 targetSdk=28 versionName=`1.0.207-a3276c5`. `git diff --name-only a3276c59..HEAD` = docs/pm only (no code drift). Store/CI/HEAD code SHA aligned.
+- Homelab MCP todo board: 5 open Pocket HIGH todos carried (no new, none actionable this run): #1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255 (Pixel 8a not connected). No new pocket/web_search/sms/otel todos.
+
+### QA Outcomes (inline by Rook; ts 20261215T120434Z; evidence verified)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=207 minSdk=26 targetSdk=28, versionName=`1.0.207-a3276c5`. Evidence: `docs/pm/logs/20261215T120434Z-identity.log`.
+- Launch/no-crash PASS: `am start -W` COLD TotalTime 190ms, mCurrentFocus=`com.sutliff.pocket/.MainActivity`. Evidence: `docs/pm/logs/20261215T120434Z-launch.log`, `docs/pm/screenshots/20261215T120434Z-launch.png` (1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 197 lines (98 data)`, `loop done, lines=197 data=98`. No FATAL/crash. Evidence: `docs/pm/logs/20261215T120434Z-hello.log`, `docs/pm/screenshots/20261215T120434Z-hello.png` (1080x2400 PNG).
+- Web search PASS (real results): `WebSearchTool: start query_len=63 max_results=3` -> `response code=200 html_len=30375 duration_ms=1051` -> `parsed titles=10 snippets=10` -> `done result_count=3 duration_ms=1051`; follow-up streams completed (`loop done, lines=33 data=16` then web_fetch 200 4619 chars then `loop done, lines=433 data=216`). No timeout/"No results found". Evidence: `docs/pm/logs/20261215T120434Z-websearch.log`, `docs/pm/screenshots/20261215T120434Z-websearch.png` (1080x2400 PNG).
+- Permission/dialog/crash watch PASS: 0 matches for EnhancedConfirmationDialog/GrantPermissionsActivity/RuntimePermission/FATAL EXCEPTION/ANR (pocket). Evidence: `docs/pm/logs/20261215T120434Z-permission.log` (0 B).
+
+### Shipped
+- No Pocket code changes this run. Bookkeeping: QA evidence (ts 20261215T120434Z) + ledger update.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (telemetry.ffilt.us 405 up per prior runs; E2E still unproven).
+- Watch: telemetry Deployment keeps getting parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`. Find/disable the parker.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
