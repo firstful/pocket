@@ -2870,3 +2870,27 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405 + deployment 1/1).
 - Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; find/disable the parker. Up this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-16T18:07Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; delegated QA PASS (evidence committed this run)
+
+### Context
+- Script: HEAD==origin/main==`c910f41` (docs-only ahead of code SHA `a3276c5`; `git diff a3276c5..origin/main -- . ':(exclude)docs'` empty this run), no drift; CI run 5903 (`a3276c59`) completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6…` size 52268572 (re-read live from `https://apps.ffilt.us/apps.json` this run); device Pixel 6a vc207.
+- Store cache headers verified live: `/apps.json` and `/version/com.sutliff.pocket.json` both HTTP 200 with `Cache-Control: no-store, no-cache, must-revalidate`, `Expires: 0`, `Pragma: no-cache`.
+- Telemetry: `https://telemetry.ffilt.us/` = 405 (up); k3s Deployment `telemetry/telemetry` 1/1 ready (not parked this run).
+- Homelab MCP todo board: 1959 todos (293 open / 0 claimed / 1666 completed). Carried Pocket HIGH items unchanged and still open: #1632, #1643, #1645, #1654, #1673 (#1673 needs Pixel 8a, not connected). This QA run tracked as #1963 (created, claimed, completed).
+
+### QA Outcomes (delegated subagent, ts 20261216T181156Z–181954Z; evidence verified inline by PM — log greps, FATAL counts, PNG headers re-checked)
+- Identity PASS (re-verified by PM): Pixel 6a / 27271JEGR25574 (Android 17), versionCode=207 minSdk=26 targetSdk=28, versionName=`1.0.207-a3276c5`, transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`.
+- Launch/no-crash PASS: `com.sutliff.pocket/.MainActivity` launched, FATAL EXCEPTION count 0 in launch log. Evidence: `docs/pm/logs/20261216T181156Z-launch.log` (107498 B), `docs/pm/screenshots/20261216T181156Z-launch.png` (1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 39 lines (19 data)`, `loop done, lines=39 data=19`. Evidence: `docs/pm/logs/20261216T181249Z-hello.log` (726 B), `docs/pm/screenshots/20261216T181249Z-hello-sent.png`, `docs/pm/screenshots/20261216T181249Z-hello-response.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=11 max_results=8` -> `response code=200 html_len=29276 duration_ms=839` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=839`; follow-up stream `loop done, lines=1283 data=640`. No timeout/NetworkOnMainThreadException. Evidence: `docs/pm/logs/20261216T181723Z-websearch.log` (1890 B), `docs/pm/screenshots/20261216T181723Z-websearch-sent.png`, `docs/pm/screenshots/20261216T181723Z-websearch-response.png`.
+- Permission/dialog watch PASS: no EnhancedConfirmationDialog/GrantPermissionsActivity markers in the full-session log (FATAL=0); `docs/pm/logs/20261216T181954Z-permission.log` contains only a benign system bluetooth log-buffer error (`bthal.debug_central: Source log buffer '/dev/logbuffer_btwakelock1' does not exist: Permission denied`), not an app dialog. Nothing tapped past. Full session: `docs/pm/logs/20261216T181954Z-full-session.log` (368771 B).
+
+### Shipped
+- No Pocket code changes. Bookkeeping: QA evidence (ts 20261216T181156Z–181954Z) committed + ledger updated. Stranded redundant `20261215T120420Z` artifacts remain untracked (superseded by the committed 120434Z set).
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405 + deployment 1/1).
+- Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; find/disable the parker. Up this run.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
