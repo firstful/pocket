@@ -2917,3 +2917,29 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405 + deployment 1/1).
 - Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; find/disable the parker. Up this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-17T06:13Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; QA PASS (inline on-device, evidence committed this run)
+
+### Context
+- Script (06:12Z): HEAD==origin/main==`f042cf4` (docs-only ahead of code SHA `a3276c5`), no drift; CI runs 5903/5109/4253 completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` size 52268572; device Pixel 6a vc207.
+- Live verify (this run): CI run 5903 completed/success head_sha `a3276c59fe6c` (gitea_list_action_runs). `https://apps.ffilt.us/apps.json` and `/version/com.sutliff.pocket.json` GET 200 with `Cache-Control: no-store, no-cache, must-revalidate`, `Expires: 0`, `Pragma: no-cache` (HEAD is 405 by design). Catalog row `com.sutliff.pocket 1.0.207-a3276c5 vc=207 sha 0991915e3fc6`. Telemetry `https://telemetry.ffilt.us/` = 405 (up).
+- Homelab MCP todo board: Pocket-related open = same 5 carried HIGH items (#1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255); none new/actionable (#1673 needs Pixel 8a, not connected). This QA run tracked as #2008 (created, claimed, completed).
+
+### QA Outcomes (inline on-device, ts 20261217T061344Z; all artifacts produced and re-read by Rook)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=207 minSdk=26 targetSdk=28, versionName=`1.0.207-a3276c5`, transport mDNS `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`.
+- Launch/no-crash PASS: `am start -W` COLD, `Displayed com.sutliff.pocket/.MainActivity for user 0: +222ms`; FATAL EXCEPTION count 0. Evidence: `docs/pm/logs/20261217T061344Z-launch-full.log` (167582 B), `docs/pm/screenshots/20261217T061344Z-launch.png` (224958 B, 1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 379 lines (189 data)`, `loop done, lines=379 data=189`. Evidence: `docs/pm/logs/20261217T061344Z-hello.log`, `docs/pm/screenshots/20261217T061344Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=43 max_results=6` -> `response code=200 html_len=28763 duration_ms=824` -> `parsed titles=10 snippets=10` -> `done result_count=6 duration_ms=824`; follow-up stream `response code=200`. No timeout/NetworkOnMainThreadException. Evidence: `docs/pm/logs/20261217T061344Z-websearch.log`, `docs/pm/screenshots/20261217T061344Z-websearch.png`.
+- Settings reachable PASS: gear opened settings (Inference Server / Base URL / API Key / Model / Generation / Appearance), `mCurrentFocus` stayed `com.sutliff.pocket/com.sutliff.pocket.MainActivity`. Evidence: `docs/pm/screenshots/20261217T061344Z-settings.png`.
+- Permission/dialog watch PASS: 0 `EnhancedConfirmationDialogActivity`/`GrantPermissionsActivity` markers; focus stayed Pocket; nothing tapped past. Evidence: `docs/pm/logs/20261217T061344Z-permission.log`.
+- ADB quirk (not an app bug): first web_search send missed after a force-stop relaunch because the composer moved from y≈1270 to y≈2106 (coordinate drift); re-dumped UI, re-typed, re-sent successfully. Same pitfall already documented in the mobile-app-iteration skill.
+
+### Shipped
+- No Pocket code changes. Bookkeeping: this run's QA evidence committed + ledger updated. vc207 (`a3276c5`, CI 5903 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
+- Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; find/disable the parker. Up this run.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+- Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log) still untracked by design (superseded sets already committed).
