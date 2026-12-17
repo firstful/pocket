@@ -1,0 +1,670 @@
+--------- beginning of main
+12-17 07:14:09.840  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:input tap 996 1312'
+12-17 07:14:09.939   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000a
+12-17 07:14:09.988   557 22497 D libnos_datagram: App 0x02 returning 0x0
+12-17 07:14:09.988   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 10 app_status = 0
+12-17 07:14:09.988   557 22497 I citadeld: Recorded atom for RPC call
+12-17 07:14:09.992   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000b
+12-17 07:14:09.997   557 22497 D libnos_datagram: App 0x02 returning 0x0
+12-17 07:14:09.997   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 11 app_status = 0
+12-17 07:14:09.997   557 22497 I citadeld: Recorded atom for RPC call
+12-17 07:14:09.999   557 22497 D libnos_datagram: Calling App 0x02 with params 0x000c
+12-17 07:14:10.004   557 22497 D libnos_datagram: App 0x02 returning 0x0
+12-17 07:14:10.004   557 22497 I citadeld: reportCitadelAppCalled app_id =  2 arg = 12 app_status = 0
+12-17 07:14:10.004   557 22497 I citadeld: Recorded atom for RPC call
+--------- beginning of system
+12-17 07:14:10.037  1701  2064 I ImeTracker: com.sutliff.pocket:8df939da: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+12-17 07:14:10.038  1701  2064 W InputChannel-JNI: Channel already disposed.
+12-17 07:14:10.038 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1658 onStartInput(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[mParcelledData.dataSize=404], hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-17 07:14:10.038 14135 14135 W SessionManager: SessionManager.beginSession():73 Try to begin an already begun session [INPUT_SESSION], end it first
+12-17 07:14:10.038 14135 14135 W SessionManager: SessionManager.endSession():121 Child session [INPUT_VIEW_SESSION] is not ended while ending session [{IME_SESSION=1797509628099, INPUT_VIEW_SESSION=1797509628098, INPUT_SESSION=1797509628062, TRAINING_CACHE_SESSION=1797509628099}], ending it now.
+12-17 07:14:10.039 14135 14135 W SessionManager: SessionManager.endSession():121 Child session [IME_SESSION] is not ended while ending session [{IME_SESSION=1797509628099, INPUT_VIEW_SESSION=1797509628098, INPUT_SESSION=1797509628062, TRAINING_CACHE_SESSION=1797509628099}], ending it now.
+12-17 07:14:10.039 14135 14135 I LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():347 Update input view padding, isNavbarOverInputWindow=true, bottom inset=126
+12-17 07:14:10.040 14135 16005 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-17 07:14:10.040 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1744 onStartInputView(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-17 07:14:10.041  1701  3310 W PackageConfigPersister: App-specific configuration not found for packageName: com.sutliff.pocket and userId: 0
+12-17 07:14:10.041 14135 14135 I InputBundle: InputBundle.consumeEvent():1086 Skip consuming an event as keyboard status is INACTIVE
+12-17 07:14:10.042 14135 14135 I AbstractIme: AbstractIme.onDeactivate():229 LatinIme.onDeactivate()
+12-17 07:14:10.042 14135 14135 W SessionManager: SessionManager.endSession():113 Try to end a not begun session [IME_SESSION].
+12-17 07:14:10.042 14135 14135 W ModuleManager: ModuleManager.loadModule():602 Module rjs is not available
+12-17 07:14:10.043 14135 14135 I KeyboardHeightUtil: KeyboardHeightUtil.getOemKeyboardHeightRatio():81 systemKeyboardHeightRatio:1.000000.
+12-17 07:14:10.050 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():809 End training cache session: /
+12-17 07:14:10.051 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.logInputActionCollection():993 logInputActionCollection: 53
+12-17 07:14:10.054 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.resolveConversationId():1341 Use dominating conversation id:  with count 53 / 53, all conversation ids: []
+12-17 07:14:10.063 14135 14165 E UserFeatureCache: UserFeatureCache.getStore():940 Wrong feature id provided -1 for protobuf shy.
+12-17 07:14:10.063 14135 14165 E UserFeatureCache: UserFeatureCache.getProto():862 Feature not enabled should not called: 19
+12-17 07:14:10.070 14135 14165 I OnDeviceWmrCalculator: OnDeviceWmrCalculator.calculateWmr():94 WMR: 0.0000 (0 / 5)
+12-17 07:14:10.083 14135 14135 I InputBundleManager: InputBundleManager.startInput():361 startInput2 restarting=true
+12-17 07:14:10.083 14135 14135 I InputBundleManager: InputBundleManager.loadActiveInputBundleId():570 loadActiveInputBundleId: en-US, ime_english_united_states
+12-17 07:14:10.083 14135 14135 I InputBundle: InputBundle.activateIme():622 activateIme: INACTIVE, keyboardType=prime
+12-17 07:14:10.083 14135 14135 I AbstractIme: AbstractIme.onActivate():111 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.sutliff.pocket, inputType=28001, inputTypeString=Normal[MultiLine|AutoCorrect], enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=2000004, privateImeOptions=null, actionName=SEND, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=Bundle[{android.support.text.emoji.emojiCompat_metadataVersion=12, androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED=true, android.support.text.emoji.emojiCompat_replaceAll=false}], hintText=null, hintLocales=[], initialToolType=1}, IncognitoMode = false, DeviceLocked = false
+12-17 07:14:10.083 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processBeginSession():314 Begin training cache session: /
+12-17 07:14:10.084 14135 14135 I Delight5Facilitator: Delight5Facilitator.initializeForIme():798 initializeForIme() : Locale = [en_US], layout = qwerty
+12-17 07:14:10.084 14135 14135 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1352 inline flag updated to:false
+12-17 07:14:10.084 14135 14135 I LatinIme: LatinIme.updateEnableInlineSuggestionsOnDecoderSideFlags():1352 inline flag updated to:false
+12-17 07:14:10.086 14135 14135 I LatinIme: LatinIme.resetInputContext():2769 resetInputContext(): reason=1, externalEditsInfo=ExternalEditsInfo{action=0, offset=-1, textLength=0, originalTextLength=0, hasEdits=false}
+12-17 07:14:10.086 14135 14135 I InputBundle: InputBundle.consumeEvent():1086 Skip consuming an event as keyboard status is INACTIVE
+12-17 07:14:10.086 14135 14135 I InputBundle: InputBundle.activateKeyboard():685 activateKeyboard: ACTIVE, type=KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-17 07:14:10.086 14135 14135 I KeyboardWrapper: KeyboardWrapper.activateKeyboard():586 activateKeyboard(): type=prime, status=INACTIVE, imeDef=ImeDef{stringId=ime_english_united_states, language=en-US, languageTag=en-US, processedConditions={device=phone, enable_pk_simulator=false, true=true, writing_helper_enable_by_word_revert=false, enable_number_row=false}, className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, label=0, keyEventInterpreter=null, inlineComposing=true, autoCapital=true, announceAutoSelectedCandidate=true, statusIcon=0, indicatorIcon=0, indicatorLabel=US, displayAppCompletions=true, extraValues=qeo{#0x7f0b02f1=TypedValue{t=0x3/d=0x0 "com.google.android.apps.inputmethod.libs.latin5.LatinIme"}}, processors=com.google.android.libraries.inputmethod.metadata.ProcessorsDef@407db68, unacceptableMetaKeys=4098, languageSpecificSettings=0, asciiCapable=true, alwaysShowSuggestions=false, useAsciiPasswordKeyboard=false, keyboardGroupDef=KeyboardGroupDef(variant=qwerty, variantLabel=0, pkLanguageTag=, pkLayoutType=, dynamicLayout=null, layoutSpecificSettings=[], layoutSpecificTheme=0, order=0, supportsSplitMode=true, supportsOneHandedMode=true, isVariantNameMandatory=false, keyboardDefInfos={prime=KeyboardDefInfo(kbType=prime, initialStates=0, keyboardSources=[Xml(resId=2132215130), Xml(resId=2132215792)], extraValues=qeo{}), digit=KeyboardDefInfo(kbType=digit, initialStates=0, keyboardSources=[Xml(resId=2132215753)], extraValues=qeo{}), symbol=KeyboardDefInfo(kbType=symbol, initialStates=0, keyboardSources=[Xml(resId=2132215933)], extraValues=qeo{})}, overrideKeyboardXmlConditions=com.google.android.libraries.inputmethod.metadata.OverrideKeyboardXmlConditionsDef@1), phenotypeFlagId=0, localizationLanguageTag=null, supportsInlineSuggestion=true}
+12-17 07:14:10.086 14135 14135 I KeyboardManager: KeyboardManager.requestKeyboard():253 Creating keyboard prime, imeId=ime_english_united_states, cacheKey=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,PILL_SHAPED_ACTION_KEYS,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup
+12-17 07:14:10.087 14135 14135 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():143 requestKeyboardDef(): type=prime, info=qga{defIds=[#0x7f17055a, #0x7f1707f0], defIdsCacheKey=2132215130,2132215792}
+12-17 07:14:10.087 14135 14135 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():232 requestKeyboardDef(): getOrCreate from cache, info=qga{defIds=[#0x7f17055a, #0x7f1707f0], defIdsCacheKey=2132215130,2132215792}
+12-17 07:14:10.087 14135 14135 I KeyboardDefManager: KeyboardDefManager$Companion$addFutureCallbackForKeyboardDefReceiver$<anonymous>.onSuccess():526 requestKeyboardDef onSuccess(): info=qga{defIds=[#0x7f17055a, #0x7f1707f0], defIdsCacheKey=2132215130,2132215792}
+12-17 07:14:10.087 14135 14135 I KeyboardWrapper: KeyboardWrapper.onKeyboardReady():226 onKeyboardReady(): type=prime(prime), kb=com.google.android.apps.inputmethod.latin.keyboard.LatinPrimeKeyboard@fb4f937
+12-17 07:14:10.087 14135 14135 I KeyboardWrapper: KeyboardWrapper.doActivateKeyboard():618 doActivateKeyboard(): prime
+12-17 07:14:10.090 16267 16267 D InsetsController: hide(ime())
+12-17 07:14:10.090 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.090 16267 16267 I ImeTracker: com.sutliff.pocket:b98625fd: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_BY_INSETS_API fromUser false userId 0 displayId 0
+12-17 07:14:10.090 14135 14135 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-17 07:14:10.090 16267 16267 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@96f228
+12-17 07:14:10.090 16267 16267 D InsetsController: Setting requestedVisibleTypes to 503 (was 511)
+12-17 07:14:10.091 14135 14135 W Keyboard: Keyboard.getKeyboardViewHelper():599 null helper is returned: keyboardDef=KeyboardDef{processedConditions={device=phone, enable_pk_simulator=false, language=en-US, free_cursor_del_swipe_delete=false, android_software_xr_api_spatial=false, free_cursor=false, enable_free_cursor_by_long_press_space=true, enable_scrub_move=true, layout_9key_split=false, expressions=normal, variant=qwerty, enable_action_key_down=false, free_cursor_in_split_keyboard_gap=false, show_comma_key=true, show_period_key=true, keyboard_mode=normal, pref_enable_flick_symbols=false, show_secondary_digits=true, enable_secondary_symbols=false, enable_number_row=false}, globalConditions={global_theme_key=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,PILL_SHAPED_ACTION_KEYS,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup, global_locale=en_US, global_density_dpi=420, global_orientation=1}, className=.latin.keyboard.LatinPrimeKeyboard, sources=[Xml(resId=2132215130), Xml(resId=2132215792)], initialStates=0, keyboardViewDefs=[KeyboardViewDef{direction=null, id=#0x7f0b021e, isScalable=true, layoutId=#0x7f0e03ad, type=BODY, touchable=true, defaultShow=true}, KeyboardViewDef{direction=null, id=#0x7f0b021e, isScalable=false, layoutId=#0x7f0e0241, type=FLOATING_CANDIDATES, touchable=false, defaultShow=false}, KeyboardViewDef{direction=LOCALE, id=#0x7f0b021e, isScalable=false, layoutId=#0x7f0e0547, type=HEADER, touchable=true, defaultShow=true}], persistentStates=0, persistentStatesPrefKey=null, popupBubbleLayoutId=#0x7f0e062d, recentKeyLayoutId=#0x0, recentKeyPopupLayoutId=#0x0, recentKeyType=null, rememberRecentKey=NONE, sessionStates=6597069766656}, type=WIDGET, helpersCreated={HEADER=pox@bca2b4, BODY=pox@51c4edd, FLOATING_CANDIDATES=pox@9031a52}, context.getResources().getConfiguration(): {1.0 ?mcc0mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded hdr widecg port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.9 s.39064 fontWeightAdjustment=0}
+12-17 07:14:10.091 16267 16267 D VRI[MainActivity]: WindowInsets changed: ime:null 
+12-17 07:14:10.091 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.091  1701  1760 I ImeTracker: system_server:0602357c: onRequestShow at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-17 07:14:10.092 16267 16286 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-17 07:14:10.093 16267 16336 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.view.ViewRootImpl$$ExternalSyntheticLambda14@96f228
+12-17 07:14:10.093  2035  2186 I twoshay.TouchContextService: Got new packet! ContextPacket{orientation: PORTRAIT, audioMode: NORMAL, adaptiveTouchSensitivity: OFF, screenProtectorMode: OFF, imeState: ImeState{displayId: 0, visible: false, top: 0, left: 0, bottom: 0, right: 0}, audioDeviceInfo: TYPE_UNKNOWN}
+12-17 07:14:10.095 14135 14135 I InputBundleManager: InputBundleManager.startInput():377 startInput() with KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-17 07:14:10.095 14135 14135 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():154 
+12-17 07:14:10.095 14135 14135 I NgaExtension: NgaExtension.onDeactivate():720 NgaExtension#onDeactivate [SDG]
+12-17 07:14:10.095 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@3e73ead, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.095 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@55c95e2, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.096  1701  1760 D CoreBackPreview: Window{2fa5cc0 u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d289d06, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@d022324, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@2761e8d, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@ce2dd73, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@6038430, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@7a82842, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.097 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@3e97053, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.097  1701  2064 W InputChannel-JNI: Channel already disposed.
+12-17 07:14:10.098 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.098 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener irw@c514c4d was not registered for notification class pgp
+12-17 07:14:10.098 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.098  1701  1788 I ImeTracker: system_server:0602357c: onCancelled at PHASE_SERVER_ALREADY_VISIBLE
+12-17 07:14:10.098 14135 14135 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():357 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-17 07:14:10.098 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener qla@46b2302 was not registered for notification class qlb
+12-17 07:14:10.098 14135 16003 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():223 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-17 07:14:10.099 14135 14135 I PkModeUpdater: PkModeUpdater.updateInputMethodEntry():97 End PK mode: disablePkMode=false, entry=pia{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_android_software_xr_api_spatial=false_device=phone_device_size=default_enable_action_key_down=false_enable_free_cursor_by_long_press_space=true_enable_number_row=false_enable_number_row_in_password=true_enable_pk_simulator=false_enable_pk_simulator_setting=false_enable_scrub_move=true_enable_secondary_digits=true_enable_secondary_symbols=false_enable_simplified_expression_keyboard=false_expressions=normal_four_or_more_letter_rows=false_free_cursor=false_free_cursor_del_swipe_delete=false_free_cursor_in_split_keyboard_gap=false_keyboard_font_size_setting=_keyboard_mode=normal_language=en-US_layout_9key_split=false_orientation=portrait_physical_keyboard=nokeys_pk_simulator_vk_ready=false_pref_enable_flick_symbols=false_rtl_layout=false_show_comma_key=true_show_period_key=true_show_secondary_digits=true_show_suggestion_strip=true_show_suggestions=true_split_with_duplicate_keys=true_true=true_variant=qwerty_writing_helper_enable_by_word_revert=false, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}, appEditorInfo=android.view.inputmethod.EditorInfo@3e13a8a
+12-17 07:14:10.099 14135 14135 I AccessoryInputModeManager: AccessoryInputModeManager.onModeStarted():394 Accessory input mode started: null
+12-17 07:14:10.099 14135 14135 W SupplementaryKeyboardsWrapper: SupplementaryKeyboardsWrapper.deactivateKeyboard():162 keyboard accessory_candidates_consumer is not activated before!
+12-17 07:14:10.099 14135 14135 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onActivate():147 
+12-17 07:14:10.099 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.099 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.099 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.099 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.099 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.100 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.100 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.100 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.100 14135 14135 I NgaExtension: NgaExtension.onActivate():680 NgaExtension#onActivate [SDG]
+12-17 07:14:10.100 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.100 14135 14135 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():245 not restoring primary. fallback is inside SD stack [SDG]
+12-17 07:14:10.100 14135 14135 I NgaVoiceInputHandler: NgaVoiceInputHandler.maybeCreateInputManager():268 VoiceInputHandler:activating [SDG]
+12-17 07:14:10.100 14135 14135 I ModelessCommandDetector: ModelessCommandDetector.<init>():86 Created modeless command detector with language code en [SDG]
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@d022324, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@2761e8d, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@5ad9245, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@3d67d9a, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@7a82842, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@3e97053, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@bb496cb, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.100 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@dd83ea8, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.100 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.101 14135 14135 I NgaExtension: NgaExtension.onActivate():705 NgaExtension: interaction type=4 [SDG]
+12-17 07:14:10.101 14135 16002 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():223 Handling KeyboardVisibilityEvent: KEYBOARD_OPENED [SD]
+12-17 07:14:10.101 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.101 14135 16002 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-17 07:14:10.101 14135 16003 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-17 07:14:10.102 14135 15999 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.102 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():262 S3 is available. [SD]
+12-17 07:14:10.102 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():269 SBG is available. [SD]
+12-17 07:14:10.102 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onWindowShown():2682 
+12-17 07:14:10.102 14135 14135 I VoiceImeUtils: VoiceImeUtils.shouldStartVoiceInputAutomaticallyInCurrentInputBox():158 No private IME option set to start voice input. [RD]
+12-17 07:14:10.102 14135 16001 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.102 14135 16001 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-17 07:14:10.102 14135 16001 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():104 Setting chosen ASR provider to: 6 [SD]
+12-17 07:14:10.102 14135 16001 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():354 Dictation is enabled. workprofile=false [SD]
+12-17 07:14:10.103 14135 16005 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-17 07:14:10.103 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():278 System Voice IME is available. [SD]
+12-17 07:14:10.103 14135 15999 I AsrProviderChoice: AsrProviderChoice.setEligibleFallbackProviders():142 Setting eligible fallback providers to: [5, 6, 7] [SD]
+12-17 07:14:10.103 14135 15999 I AsrProviderChoice: AsrProviderChoice.setChosenFallbackProvider():113 Setting chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.104 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.104 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.104 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.104 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.106 14135 14135 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():362 onKeyboardViewShown: keyboardType=prime, keyboardViewType=HEADER keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{7b75a3b V.E...... ........ 0,0-1080,116}
+12-17 07:14:10.106 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.106 14135 14135 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():362 onKeyboardViewShown: keyboardType=prime, keyboardViewType=BODY keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{b2cc7c7 V.E...... ........ 0,0-1080,725}
+12-17 07:14:10.106 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.107 14135 14135 I NewLanguagePromptExtension: NewLanguagePromptExtension$1.onKeyboardViewShown():98 Not show new language banner: no change in enabled input method entries
+12-17 07:14:10.107 14135 16005 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-17 07:14:10.107 14135 16005 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-17 07:14:10.108 14135 16017 I Delight5Decoder: Delight5DecoderWrapper.setKeyboardLayout():694 setKeyboardLayout()
+12-17 07:14:10.108 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1658 onStartInput(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-17 07:14:10.108 14135 16005 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():107 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-17 07:14:10.108 14135 14135 W SessionManager: SessionManager.beginSession():73 Try to begin an already begun session [INPUT_SESSION], end it first
+12-17 07:14:10.108 14135 14135 W SessionManager: SessionManager.endSession():121 Child session [INPUT_VIEW_SESSION] is not ended while ending session [{IME_SESSION=1797509650083, INPUT_VIEW_SESSION=1797509650042, INPUT_SESSION=1797509650039, TRAINING_CACHE_SESSION=1797509650083}], ending it now.
+12-17 07:14:10.108 14135 14135 W SessionManager: SessionManager.endSession():121 Child session [IME_SESSION] is not ended while ending session [{IME_SESSION=1797509650083, INPUT_VIEW_SESSION=1797509650042, INPUT_SESSION=1797509650039, TRAINING_CACHE_SESSION=1797509650083}], ending it now.
+12-17 07:14:10.108 14135 16005 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():160 #onKeyboardShownAgain scheduled [SD]
+12-17 07:14:10.108 14135 14135 I LatinInputMethodServiceBase: LatinInputMethodServiceBase.updateInputViewCoverNavigation():347 Update input view padding, isNavbarOverInputWindow=true, bottom inset=126
+12-17 07:14:10.108 14135 16001 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():163 #onKeyboardShownAgain [SD]
+12-17 07:14:10.108 14135 15999 I KeyboardEventHandler: KeyboardEventHandler.handleFieldChangedEvent():500 Handling FieldChangedEvent: fgPkg=com.sutliff.pocket, fieldType=1.6e+05, interactionType=FIELD_CHANGE [SD]
+12-17 07:14:10.108 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020469, callback=ulb@77b5d29, lastModifier=2, keyCodes=[56], actions=[0]}
+12-17 07:14:10.108 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020469, callback=ulb@c9f58ae, lastModifier=0, keyCodes=[317], actions=[0]}
+12-17 07:14:10.108 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020469, callback=ulb@39a3ac0, lastModifier=2, keyCodes=[56], actions=[0]}
+12-17 07:14:10.109 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020469, callback=ulb@711b3f9, lastModifier=0, keyCodes=[317], actions=[0]}
+12-17 07:14:10.109 14135 16002 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-17 07:14:10.109 16267 16267 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+12-17 07:14:10.109 16267 16267 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+12-17 07:14:10.109 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1744 onStartInputView(EditorInfo{EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, true)
+12-17 07:14:10.109 14135 16003 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.109 14135 14135 I InputBundle: InputBundle.consumeEvent():1086 Skip consuming an event as keyboard status is INACTIVE
+12-17 07:14:10.109 14135 16003 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():262 S3 is available. [SD]
+12-17 07:14:10.109 14135 16003 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():269 SBG is available. [SD]
+12-17 07:14:10.110 14135 15999 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-17 07:14:10.110 14135 14135 I AbstractIme: AbstractIme.onDeactivate():229 LatinIme.onDeactivate()
+12-17 07:14:10.110 14135 16004 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-17 07:14:10.110 14135 14135 W SessionManager: SessionManager.endSession():113 Try to end a not begun session [IME_SESSION].
+12-17 07:14:10.110 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1759 onStartInputView() : Dummy InputConnection bound
+12-17 07:14:10.110 14135 14135 W ModuleManager: ModuleManager.loadModule():602 Module rjs is not available
+12-17 07:14:10.110 14135 14135 I KeyboardHeightUtil: KeyboardHeightUtil.getOemKeyboardHeightRatio():81 systemKeyboardHeightRatio:1.000000.
+12-17 07:14:10.110  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=130 dst=[192.168.1.2]:80 latencyMs=13 err=0
+12-17 07:14:10.111 14135 15999 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.111 14135 15999 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-17 07:14:10.111 14135 15999 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():104 Setting chosen ASR provider to: 6 [SD]
+12-17 07:14:10.111 14135 15999 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():354 Dictation is enabled. workprofile=false [SD]
+12-17 07:14:10.112 14135 16005 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-17 07:14:10.113 14135 16005 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-17 07:14:10.113 14135 16003 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():278 System Voice IME is available. [SD]
+12-17 07:14:10.113 14135 16003 I AsrProviderChoice: AsrProviderChoice.setEligibleFallbackProviders():142 Setting eligible fallback providers to: [5, 6, 7] [SD]
+12-17 07:14:10.113 14135 16003 I AsrProviderChoice: AsrProviderChoice.setChosenFallbackProvider():113 Setting chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.113 14135 16003 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():107 Keyboard notified that eligibility=ELIGIBLE [SD]
+12-17 07:14:10.114 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():809 End training cache session: /
+12-17 07:14:10.115 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.checkInputActions():1187 checkInputActions: no text change
+12-17 07:14:10.115 14135 14165 W NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.logInputActionCollection():977 checkInputActions failed
+12-17 07:14:10.115 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.resolveConversationId():1341 Use dominating conversation id:  with count 3 / 3, all conversation ids: []
+12-17 07:14:10.115 14135 14165 I NebulaeTrainingCacheMetricsProcessor: NebulaeTrainingCacheMetricsProcessor.processEndSession():866 No input action collection / expression events / mozc commands in this session, skip logging.
+12-17 07:14:10.117 14135 14165 E UserFeatureCache: UserFeatureCache.getStore():940 Wrong feature id provided -1 for protobuf shy.
+12-17 07:14:10.117 14135 14165 E UserFeatureCache: UserFeatureCache.getProto():862 Feature not enabled should not called: 19
+12-17 07:14:10.127 16267 16267 I ImeTracker: com.sutliff.pocket:8df939da: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-17 07:14:10.128 14135 14135 I InputContextChangeTracker: InputContextChangeTracker.fixLyingSelectionRangeFromSurroundingText():1831 fixLyingSelectionRangeFromSurroundingText(): [-1, -1]([-1, -1]) -> [0, 0]([0, 0])
+12-17 07:14:10.128 14135 14135 I InputBundleManager: InputBundleManager.startInput():361 startInput2 restarting=true
+12-17 07:14:10.128 14135 14135 I InputBundleManager: InputBundleManager.loadActiveInputBundleId():570 loadActiveInputBundleId: und-Latn-x-password, password
+12-17 07:14:10.128 14135 14135 I InputBundle: InputBundle.activateIme():622 activateIme: INACTIVE, keyboardType=prime
+12-17 07:14:10.128 14135 14135 I AbstractIme: AbstractIme.onActivate():111 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.sutliff.pocket, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}, IncognitoMode = false, DeviceLocked = false
+12-17 07:14:10.130 14135 14135 I InputBundle: InputBundle.activateKeyboard():685 activateKeyboard: ACTIVE, type=KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-17 07:14:10.130 14135 14135 I KeyboardWrapper: KeyboardWrapper.activateKeyboard():586 activateKeyboard(): type=prime, status=INACTIVE, imeDef=ImeDef{stringId=password, language=und-Latn-x-password, languageTag=und-Latn-x-password, processedConditions={language=en-US, variant=qwerty, enable_number_row=true, device=phone, enable_pk_simulator=false, true=true, writing_helper_enable_by_word_revert=false, enable_number_row_in_password=true}, className=com.google.android.libraries.inputmethod.ime.password.PasswordIme, label=2132019304, keyEventInterpreter=null, inlineComposing=true, autoCapital=true, announceAutoSelectedCandidate=true, statusIcon=0, indicatorIcon=0, indicatorLabel=null, displayAppCompletions=false, extraValues=qeo{}, processors=com.google.android.libraries.inputmethod.metadata.ProcessorsDef@407db68, unacceptableMetaKeys=4098, languageSpecificSettings=0, asciiCapable=false, alwaysShowSuggestions=false, useAsciiPasswordKeyboard=false, keyboardGroupDef=KeyboardGroupDef(variant=qwerty, variantLabel=0, pkLanguageTag=, pkLayoutType=, dynamicLayout=null, layoutSpecificSettings=[], layoutSpecificTheme=2132083635, order=0, supportsSplitMode=true, supportsOneHandedMode=true, isVariantNameMandatory=false, keyboardDefInfos={prime=KeyboardDefInfo(kbType=prime, initialStates=0, keyboardSources=[Xml(resId=2132215130), Xml(resId=2132215792), Xml(resId=2132215322)], extraValues=qeo{}), digit=KeyboardDefInfo(kbType=digit, initialStates=0, keyboardSources=[Xml(resId=2132215753)], extraValues=qeo{}), symbol=KeyboardDefInfo(kbType=symbol, initialStates=0, keyboardSources=[Xml(resId=2132215933)], extraValues=qeo{})}, overrideKeyboardXmlConditions=com.google.android.libraries.inputmethod.metadata.OverrideKeyboardXmlConditionsDef@e0cd7d5a), phenotypeFlagId=0, localizationLanguageTag=null, supportsInlineSuggestion=false}
+12-17 07:14:10.130 14135 14135 I KeyboardManager: KeyboardManager.requestKeyboard():253 Creating keyboard prime, imeId=password, cacheKey=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,PILL_SHAPED_ACTION_KEYS,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup
+12-17 07:14:10.131 14135 14135 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():143 requestKeyboardDef(): type=prime, info=qga{defIds=[#0x7f17055a, #0x7f1707f0, #0x7f17061a], defIdsCacheKey=2132215130,2132215792,2132215322}
+12-17 07:14:10.131 14135 14135 I KeyboardDefManager: KeyboardDefManager.requestKeyboardDef():232 requestKeyboardDef(): getOrCreate from cache, info=qga{defIds=[#0x7f17055a, #0x7f1707f0, #0x7f17061a], defIdsCacheKey=2132215130,2132215792,2132215322}
+12-17 07:14:10.131 14135 14135 I KeyboardDefManager: KeyboardDefManager$Companion$addFutureCallbackForKeyboardDefReceiver$<anonymous>.onSuccess():526 requestKeyboardDef onSuccess(): info=qga{defIds=[#0x7f17055a, #0x7f1707f0, #0x7f17061a], defIdsCacheKey=2132215130,2132215792,2132215322}
+12-17 07:14:10.132 14135 14135 I KeyboardWrapper: KeyboardWrapper.onKeyboardReady():226 onKeyboardReady(): type=prime(prime), kb=com.google.android.apps.inputmethod.latin.keyboard.LatinPasswordKeyboard@ec783b8
+12-17 07:14:10.132 14135 14135 I KeyboardWrapper: KeyboardWrapper.doActivateKeyboard():618 doActivateKeyboard(): prime
+12-17 07:14:10.138 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.138 14135 14135 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-17 07:14:10.139 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.139 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.139 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.139 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.140 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.140 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.140 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.140 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.140 14135 14135 W Keyboard: Keyboard.getKeyboardViewHelper():599 null helper is returned: keyboardDef=KeyboardDef{processedConditions={device=phone, enable_pk_simulator=false, language=en-US, free_cursor_del_swipe_delete=false, android_software_xr_api_spatial=false, free_cursor=false, enable_free_cursor_by_long_press_space=false, layout_9key_split=false, expressions=normal, variant=qwerty, enable_action_key_down=false, free_cursor_in_split_keyboard_gap=false, show_comma_key=true, show_period_key=true, keyboard_mode=normal, pref_enable_flick_symbols=false, show_secondary_digits=false, enable_secondary_symbols=false, enable_number_row=true, show_suggestion_strip=true}, globalConditions={global_theme_key=theme,!gsf,!pgsf,!use_system_font,BORDER,FLAVOR_DPI=XXHDPI,KEYBOARD_WIDTH_CATEGORY=NORMAL,KEY_BORDER_SHAPE=1,LIGHT_THEME=false,PHYSICAL_DIAGONAL=5.9809904,PILL_SHAPED_ACTION_KEYS,POPUP,SCREEN_SHORTEST_WIDTH=411,SCREEN_SHORTEST_WIDTH_NO_SCALE=411,SW400DP,XXHDPI,bottom4dp,density_2.625,enable_popup_on_keypress=true,font_scale_1.0,noshadow,overlay_builtin_dynamic_color_dark_base.binarypb:gm3-dark-ff0c082e-ffe3e3ff-27d72ef6077ef8eb26b388f5c036b740,pgsans,silkpopup, global_locale=en_US, global_density_dpi=420, global_orientation=1}, className=.latin.keyboard.LatinPasswordKeyboard, sources=[Xml(resId=2132215130), Xml(resId=2132215792), Xml(resId=2132215322)], initialStates=0, keyboardViewDefs=[KeyboardViewDef{direction=null, id=#0x7f0b021e, isScalable=true, layoutId=#0x7f0e02e7, type=BODY, touchable=true, defaultShow=true}, KeyboardViewDef{direction=null, id=#0x7f0b021e, isScalable=false, layoutId=#0x7f0e0241, type=FLOATING_CANDIDATES, touchable=false, defaultShow=false}, KeyboardViewDef{direction=LOCALE, id=#0x7f0b021e, isScalable=false, layoutId=#0x7f0e0547, type=HEADER, touchable=true, defaultShow=true}], persistentStates=0, persistentStatesPrefKey=null, popupBubbleLayoutId=#0x7f0e062d, recentKeyLayoutId=#0x0, recentKeyPopupLayoutId=#0x0, recentKeyType=null, rememberRecentKey=NONE, sessionStates=6597069766656}, type=WIDGET, helpersCreated={HEADER=pox@7f23d82, BODY=pox@56dfc93, FLOATING_CANDIDATES=pox@f7b84d0}, context.getResources().getConfiguration(): {1.0 ?mcc0mnc [en_US] ldltr sw411dp w411dp h914dp 420dpi nrml long compactNeeded hdr widecg port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 0 - 1080, 2400) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} as.9 s.39064 fontWeightAdjustment=0}
+12-17 07:14:10.140 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.141 14135 14135 I InputBundleManager: InputBundleManager.startInput():377 startInput() with KeyboardTypeAndPayload(keyboardType=prime, payload=null)
+12-17 07:14:10.141 14135 14135 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():154 
+12-17 07:14:10.141 14135 14135 I NgaExtension: NgaExtension.onDeactivate():720 NgaExtension#onDeactivate [SDG]
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@5ad9245, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@3d67d9a, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@1eb6b7f, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@f37a74c, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@bb496cb, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@dd83ea8, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@26b6caa, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.141 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@855409b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.142 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.142 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener irw@c514c4d was not registered for notification class pgp
+12-17 07:14:10.142 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.142 14135 14135 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():357 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-17 07:14:10.142 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener qla@46b2302 was not registered for notification class qlb
+12-17 07:14:10.142 14135 14135 W SmartEdit: SmartEdit.setGenAiVoiceEditManager():827 Cannot set LC UI delegate: promotionManager is null
+12-17 07:14:10.142 14135 14135 I NgaInputManager: NgaInputManager.onDeactivate():492 SmartEdit: unloading models false [SDG]
+12-17 07:14:10.142 14135 16001 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():223 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-17 07:14:10.142 14135 14135 I PkModeUpdater: PkModeUpdater.updateInputMethodEntry():97 End PK mode: disablePkMode=false, entry=pia{languageTag=en-US, variant=qwerty, hasLocalizedResources=true, conditionCacheKey=_android_software_xr_api_spatial=false_device=phone_device_size=default_enable_action_key_down=false_enable_free_cursor_by_long_press_space=true_enable_number_row=false_enable_number_row_in_password=true_enable_pk_simulator=false_enable_pk_simulator_setting=false_enable_scrub_move=true_enable_secondary_digits=true_enable_secondary_symbols=false_enable_simplified_expression_keyboard=false_expressions=normal_four_or_more_letter_rows=false_free_cursor=false_free_cursor_del_swipe_delete=false_free_cursor_in_split_keyboard_gap=false_keyboard_font_size_setting=_keyboard_mode=normal_language=en-US_layout_9key_split=false_orientation=portrait_physical_keyboard=nokeys_pk_simulator_vk_ready=false_pref_enable_flick_symbols=false_rtl_layout=false_show_comma_key=true_show_period_key=true_show_secondary_digits=true_show_suggestion_strip=true_show_suggestions=true_split_with_duplicate_keys=true_true=true_variant=qwerty_writing_helper_enable_by_word_revert=false, imeDef.stringId=ime_english_united_states, imeDef.className=com.google.android.apps.inputmethod.libs.latin5.LatinIme, imeDef.languageTag=en-US}, appEditorInfo=android.view.inputmethod.EditorInfo@b7cc8bb
+12-17 07:14:10.142 14135 14135 I AccessoryInputModeManager: AccessoryInputModeManager.onModeStarted():394 Accessory input mode started: null
+12-17 07:14:10.142 14135 14135 W SupplementaryKeyboardsWrapper: SupplementaryKeyboardsWrapper.deactivateKeyboard():162 keyboard accessory_candidates_consumer is not activated before!
+12-17 07:14:10.143 14135 14135 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onActivate():147 
+12-17 07:14:10.143 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.143 14135 14135 I NewLanguagePromptExtension: NewLanguagePromptExtension.onActivate():189 Not activated NewLanguagePromptExtension: not a normal text input box.
+12-17 07:14:10.143 14135 14135 I NgaExtension: NgaExtension.onActivate():680 NgaExtension#onActivate [SDG]
+12-17 07:14:10.144 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.144 14135 14135 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():245 not restoring primary. fallback is inside SD stack [SDG]
+12-17 07:14:10.144 14135 14135 I NgaVoiceInputHandler: NgaVoiceInputHandler.maybeCreateInputManager():268 VoiceInputHandler:activating [SDG]
+12-17 07:14:10.144 14135 14135 I ModelessCommandDetector: ModelessCommandDetector.<init>():86 Created modeless command detector with language code en [SDG]
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@1eb6b7f, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@f37a74c, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@a7a714e, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@4fc326f, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@26b6caa, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@855409b, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@7997b7c, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.144 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@de18c05, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.144 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.144 14135 14135 I NgaExtension: NgaExtension.onActivate():705 NgaExtension: interaction type=4 [SDG]
+12-17 07:14:10.145 14135 15999 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():223 Handling KeyboardVisibilityEvent: KEYBOARD_OPENED [SD]
+12-17 07:14:10.145 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020469, callback=ulb@a32da7d, lastModifier=2, keyCodes=[56], actions=[0]}
+12-17 07:14:10.145 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020469, callback=ulb@fe74d72, lastModifier=0, keyCodes=[317], actions=[0]}
+12-17 07:14:10.145 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020469, callback=ulb@290545a, lastModifier=2, keyCodes=[56], actions=[0]}
+12-17 07:14:10.145 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020469, callback=ulb@8c3868b, lastModifier=0, keyCodes=[317], actions=[0]}
+12-17 07:14:10.145 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.145 14135 15999 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.145 14135 16001 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-17 07:14:10.145 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():262 S3 is available. [SD]
+12-17 07:14:10.145 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():269 SBG is available. [SD]
+12-17 07:14:10.145 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.145 14135 16004 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-17 07:14:10.145 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():195 AssistantDictationEligibility = 1 [SDG]
+12-17 07:14:10.145 14135 14135 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():380 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-17 07:14:10.145 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():203 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-17 07:14:10.145 14135 14135 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():142 restoring primary [SDG]
+12-17 07:14:10.145 14135 14135 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():245 not restoring primary. fallback is inside SD stack [SDG]
+12-17 07:14:10.146 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.146 14135 14135 I NgaExtension: NgaExtension.onDictatingStateChanged():1051 Dictating state changed: dictating=false, status=0 [SDG]
+12-17 07:14:10.146 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.146 14135 16001 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatusInternal():119 repeatCheckTimes = 1, locked = false
+12-17 07:14:10.146 14135 16003 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.146 14135 16003 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-17 07:14:10.146 14135 16003 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():104 Setting chosen ASR provider to: 6 [SD]
+12-17 07:14:10.146 14135 16003 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():354 Dictation is enabled. workprofile=false [SD]
+12-17 07:14:10.146 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():278 System Voice IME is available. [SD]
+12-17 07:14:10.146 14135 15999 I AsrProviderChoice: AsrProviderChoice.setEligibleFallbackProviders():142 Setting eligible fallback providers to: [5, 6, 7] [SD]
+12-17 07:14:10.147 14135 15999 I AsrProviderChoice: AsrProviderChoice.setChosenFallbackProvider():113 Setting chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.147 14135 15999 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-17 07:14:10.147 14135 15999 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-17 07:14:10.147 14135 16002 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-17 07:14:10.147 14135 16002 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-17 07:14:10.147 14135 16002 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-17 07:14:10.147 14135 16002 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-17 07:14:10.147 14135 16002 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():107 Keyboard notified that eligibility=NON_ELIGIBLE_UNSUPPORTED_INPUT_FIELD [SD]
+12-17 07:14:10.147 14135 16002 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():160 #onKeyboardShownAgain scheduled [SD]
+12-17 07:14:10.147 14135 16002 I KeyboardUiManagerImpl: KeyboardUiManagerImpl.onKeyboardShownAgain():163 #onKeyboardShownAgain [SD]
+12-17 07:14:10.147 14135 16002 I KeyboardEventHandler: KeyboardEventHandler.handleFieldChangedEvent():500 Handling FieldChangedEvent: fgPkg=com.sutliff.pocket, fieldType=0, interactionType=FIELD_CHANGE [SD]
+12-17 07:14:10.147 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.147 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.147 14135 16004 I SpeechEnhancementLogger: SpeechEnhancementLogger.logAtInfo():24 Speech enhancement is disabled because device model is not supported [SD]
+12-17 07:14:10.147 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.147 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.147 14135 15999 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.148 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():262 S3 is available. [SD]
+12-17 07:14:10.148 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():269 SBG is available. [SD]
+12-17 07:14:10.148 14135 16002 I PackageStatusChecker: PackageStatusChecker.isPackageSuspended():24 Current package suspended=false [SD]
+12-17 07:14:10.149 14135 16001 I SbgChecker: SbgChecker.updateLanguagePackVersion():516 updateLanguagePackVersion(): locale en-US [SD]
+12-17 07:14:10.149 14135 16001 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.onLangIdAvailable():131 Automatic language switching and lang-id is available [SD]
+12-17 07:14:10.149 14135 16001 I AsrProviderChoice: AsrProviderChoice.setChosenProvider():104 Setting chosen ASR provider to: 6 [SD]
+12-17 07:14:10.149 14135 16001 I EligibilityChecker: EligibilityChecker.getDictationConfigEligibilityForLocale():354 Dictation is enabled. workprofile=false [SD]
+12-17 07:14:10.149 14135 15999 I LimitedFeaturesEligibilityChecker: LimitedFeaturesEligibilityChecker.getDictationConfigEligibilityForLocale():278 System Voice IME is available. [SD]
+12-17 07:14:10.149 14135 14135 I VoiceImeUtils: VoiceImeUtils.shouldStartVoiceInputAutomaticallyInCurrentInputBox():158 No private IME option set to start voice input. [RD]
+12-17 07:14:10.149 14135 15999 I AsrProviderChoice: AsrProviderChoice.setEligibleFallbackProviders():142 Setting eligible fallback providers to: [5, 6, 7] [SD]
+12-17 07:14:10.149 14135 15999 I AsrProviderChoice: AsrProviderChoice.setChosenFallbackProvider():113 Setting chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.149 14135 15999 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-17 07:14:10.149 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():195 AssistantDictationEligibility = 1 [SDG]
+12-17 07:14:10.150 14135 15999 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():380 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():203 AssistantDictationEligibility(inputField) = 1 [SDG]
+12-17 07:14:10.150 14135 16004 I EligibilityUtilKt: EligibilityUtilKt.isDictationSupportedInInputField():79 Field type is not set or TYPE_NULL. [SD]
+12-17 07:14:10.150 14135 14135 I NgaInputHandlerFactory: NgaInputHandlerFactory.restorePrimary():142 restoring primary [SDG]
+12-17 07:14:10.150 14135 14135 I NgaVoiceInputHandlerSwitcher: NgaVoiceInputHandlerSwitcher.restorePrimary():245 not restoring primary. fallback is inside SD stack [SDG]
+12-17 07:14:10.150 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.150 14135 16004 I EligibilityUtilKt: EligibilityUtilKt.getDictationInputFieldEligibility():28 Dictation is not enabled in the currently focused input field: 0.0e+00 workprofile=false [SD]
+12-17 07:14:10.150 14135 16004 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():59 Automatic switching disabled because Gboard setting is not shown [SD]
+12-17 07:14:10.150 14135 14135 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():362 onKeyboardViewShown: keyboardType=prime, keyboardViewType=HEADER keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{a888002 V.E...... ........ 0,0-1080,116}
+12-17 07:14:10.150 14135 16004 I MultilangConditionManagerImpl: MultilangConditionManagerImpl.isAutomaticSwitchingEnabled():74 Automatic switching disabled because there aren't enough supported keyboard languages [SD]
+12-17 07:14:10.150 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.150 14135 14135 I GoogleInputMethodService: GoogleInputMethodService$1.onKeyboardViewShown():362 onKeyboardViewShown: keyboardType=prime, keyboardViewType=BODY keyboardView=com.google.android.libraries.inputmethod.widgets.SoftKeyboardView{b82450e V.E...... ........ 0,0-1080,826}
+12-17 07:14:10.150 14135 16004 I KeyboardEligibilityNotifier: KeyboardEligibilityNotifier.notifyEligibility():107 Keyboard notified that eligibility=NON_ELIGIBLE_UNSUPPORTED_INPUT_FIELD [SD]
+12-17 07:14:10.150 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.150 14135 14135 I NewLanguagePromptExtension: NewLanguagePromptExtension$1.onKeyboardViewShown():88 Not show new language banner: not prime keyboard, or the extension not activated.
+12-17 07:14:10.150 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():195 AssistantDictationEligibility = 10 [SDG]
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():380 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():203 AssistantDictationEligibility(inputField) = 10 [SDG]
+12-17 07:14:10.150 14135 14135 I NgaStateManager: NgaStateManager.restoreEligibleClientType():302 Resetting client type to 0 [SDG]
+12-17 07:14:10.150 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@a7a714e, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.150 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@4fc326f, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.150 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@c620067, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.151 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@883be14, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.151 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@7997b7c, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.151 14135 14135 I HardKeyTracker: HardKeyTracker.unregisterKeySequence():259 Unregister key sequence rhk{labelResId=2132020476, callback=ulb@de18c05, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.151 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@ee8a780, lastModifier=2, keyCodes=[32], actions=[0]}
+12-17 07:14:10.151 14135 14135 I HardKeyTracker: HardKeyTracker.registerKeySequence():201 Register key sequence rhk{labelResId=2132020476, callback=ulb@91881b9, lastModifier=0, keyCodes=[319], actions=[0]}
+12-17 07:14:10.151 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.151 14135 14135 I NgaExtension: NgaExtension.onDictatingStateChanged():1051 Dictating state changed: dictating=false, status=0 [SDG]
+12-17 07:14:10.151 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.152 14135 14135 W NgaExtension: NgaExtension.handleUiCommand():1225 cannot update UI in state NgaState{connected=true, keyboardVisible=true, dictationEligible=false, currentFieldEligibilityUpToDate=true, dictating=false, languageIndicatorVisible=false, keyboardTypeSupported=true, config=# kxi@adbafd8a, clientType=0, eligibilityByLanguageTag={}, currentEligibility=10, autoStarted=false} [SDG]
+12-17 07:14:10.156 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.156 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.156 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.156 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.156 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():195 AssistantDictationEligibility = 10 [SDG]
+12-17 07:14:10.156 14135 14135 I NgaStateManager: NgaStateManager.buildConfigEligibilityPerLanguageTag():380 AssistantDictationEligibility(config, en-US) = 1 [SDG]
+12-17 07:14:10.156 14135 14135 I NgaStateManager: NgaStateManager.setAssistantDictationEligibility():203 AssistantDictationEligibility(inputField) = 10 [SDG]
+12-17 07:14:10.156 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.174  1701  1789 I ImeTracker: system_server:a94654e2: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+12-17 07:14:10.195 16267 16267 I ImeTracker: system_server:a94654e2: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+12-17 07:14:10.198  1701  1761 D AccessibilityManagerService: .getAccessibilityShortcutTargets {shortcutType=1, userId=0}
+12-17 07:14:10.198  1701  1761 V AccessibilityUserState: updateShortcutTargets: type:accessibility_button_targets, current:{}, new:[]
+12-17 07:14:10.312 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onFinishInputView():1910 onFinishInputView(false)
+12-17 07:14:10.313 14135 14135 I EmojiAndGlobeKeyExtension: EmojiAndGlobeKeyExtension.onDeactivate():154 
+12-17 07:14:10.313 14135 14135 I NgaExtension: NgaExtension.onDeactivate():720 NgaExtension#onDeactivate [SDG]
+12-17 07:14:10.313 14135 14135 W AccessPointsManager: AccessPointsManager.addAccessPoint():1105 The holder controller #0x7f0b2924 is not registered
+12-17 07:14:10.313 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener irw@c514c4d was not registered for notification class pgp
+12-17 07:14:10.314 14135 14135 I AsrProviderChoice: AsrProviderChoice.resetFallbackProvider():123 Reset chosen fallback ASR provider to: 5 [SD]
+12-17 07:14:10.314 14135 14135 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id spell_check_add_to_dictionary not found in tooltipManager.
+12-17 07:14:10.314 14135 14135 I NgaVoiceInputHandler: NgaVoiceInputHandler.shutdownInternalLegacy():357 VoiceInputHandler:deactivating with reason: SHUTDOWN_UNIVERSAL_EXTENSION_ON_DEACTIVATE [SDG]
+12-17 07:14:10.314 14135 14135 W NotificationCenter: NotificationCenter.unregisterListener():597 Listener qla@46b2302 was not registered for notification class qlb
+12-17 07:14:10.314 14135 14135 W SmartEdit: SmartEdit.setGenAiVoiceEditManager():827 Cannot set LC UI delegate: promotionManager is null
+12-17 07:14:10.314 14135 14135 I NgaInputManager: NgaInputManager.onDeactivate():492 SmartEdit: unloading models false [SDG]
+12-17 07:14:10.314 14135 14135 I UniversalDictationUiProvider: UniversalDictationUiProvider.onDeactivate():69 onDeactivate() [UD]
+12-17 07:14:10.314 14135 16002 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardVisibilityEvent():223 Handling KeyboardVisibilityEvent: KEYBOARD_CLOSED [SD]
+12-17 07:14:10.314 14135 14135 I AbstractIme: AbstractIme.onDeactivate():229 PasswordIme.onDeactivate()
+12-17 07:14:10.314 14135 14135 I HiddenStateTrimModule: HiddenStateTrimModule.setTagReady():324 UiVisibility_Visible is unready
+12-17 07:14:10.315 14135 14135 I PrimesLoggerHolder: FrameMetricServiceImpl.stopAsFuture():215 Measurement not found: OnConfigurationChanged
+12-17 07:14:10.315 14135 14135 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-17 07:14:10.315 14135 14135 I GoogleInputMethodService: GoogleInputMethodService.onWindowHidden():2674 
+12-17 07:14:10.315  1701  1785 D HintManagerService: Sent cleanup message for uid 10192
+12-17 07:14:10.315 14135 14135 D ImeBackCallbackSender: Unregister OnBackInvokedCallback at app window (packageName=com.sutliff.pocket)
+12-17 07:14:10.316 14135 14135 I ImeTracker: com.sutliff.pocket:b98625fd: onHidden
+12-17 07:14:10.322 14135 14135 W TooltipLifecycleManager: TooltipLifecycleManager.dismissTooltips():152 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.
+12-17 07:14:10.329  1701  3319 I ImeTracker: system_server:f263e270: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-17 07:14:10.329 14135 14135 I KeyboardModeUtils: KeyboardModeUtils.getKeyboardBottomOffset():440 inch: 0.000000 ydpi: 429.295013 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126
+12-17 07:14:10.329  1701  1788 I ImeTracker: system_server:f263e270: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-17 07:14:10.329 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.330 14135 14135 I BaseKeyboardSizeHelper: BaseKeyboardSizeHelper.calculateMaxKeyboardBodyHeight():79 leave 281 height for app when ime window height:2142, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1745
+12-17 07:14:10.330 14135 14135 I KeyboardViewManager: KeyboardViewManager.updateKeyboardBottomFrame():491 Set bottomFrameHeight = 16 while holderPaddingBottom = 16; navigationHeight = 126
+12-17 07:14:10.505   557   575 D libnos_datagram: Calling App 0x00 with params 0x0200
+12-17 07:14:10.538   557   575 D libnos_datagram: App 0x00 returning 0x0
+12-17 07:14:10.915 14135 16003 I KeyboardEventHandler: KeyboardEventHandler.handleKeyboardHidden():287 Keyboard closed, ending dictation. [SD]
+12-17 07:14:11.092  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:11.166  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:11.166  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:11.166  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:11.167  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-17 07:14:11.167  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-17 07:14:11.174  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 130
+12-17 07:14:11.174  2764  2803 D IwlanDataService: onCapabilitiesChanged: 130 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=17917Kbps LinkDnBandwidth>=27973Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: e6:63:da:77:fa:5c, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 104Mbps, Tx Link speed: 104Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 51Mbps, Rx Link speed: 130Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 89Mbps, Frequency: 2462MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-17 07:14:11.174  2764  2803 D IwlanDataService: Network 130 connected using transport WIFI
+12-17 07:14:11.179 15194 15453 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-17 07:14:11.179 15194 15453 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-17 07:14:11.188 15194 15194 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-17 07:14:11.188 15194 15194 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-17 07:14:11.189 15194 16393 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-17 07:14:11.189 15194 16393 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-17 07:14:11.190 15194 16393 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-17 07:14:11.190  1023  1085 D CHRE    : @ 3446160.937: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x81 msgType 112 payload size 14
+12-17 07:14:11.191  1023  1085 I CHRE    : @ 3446160.937: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-17 07:14:11.191  1023  1085 I CHRE    : @ 3446160.937: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-17 07:14:11.191 15194 16393 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-17 07:14:11.194 15194 16422 I NearbyMediums: Wifi changed new SSID: [REDACTED]
+12-17 07:14:11.194 15194 16422 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-17 07:14:11.194  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 1] [i 2]
+12-17 07:14:11.195 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:11.195 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:11.195 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:11.195 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:11.195 15194 15194 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-17 07:14:11.195 15194 15194 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-17 07:14:11.196 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:11.196 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:11.196 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:11.196 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:11.196 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:11.197 15194 15194 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-17 07:14:11.315 14135 16000 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager.closeStream():110 Closing stream. [SDG]
+12-17 07:14:11.315 14135 16000 I Interaction: Interaction$KeyboardEventStreamObserver.onCompleted():144 Interaction#2 completed by the client [SD]
+12-17 07:14:11.315 14135 16002 I Interaction: Interaction.shutdownAndForget():91 Shutting down Interaction#2 [SD]
+12-17 07:14:11.316 14135 16002 I KeyboardActiveSessionStreamManager: KeyboardActiveSessionStreamManager$AssistantEventObserver.onCompleted():240 Assistant event stream completed. [SDG]
+12-17 07:14:11.316 14135 16002 I InteractionManager: InteractionManager.forgetInteraction$<anonymous>():50 Forgetting Interaction#2 [SD]
+12-17 07:14:11.318  1701  2013 D HintManagerService: Starts cleaning for 10192
+12-17 07:14:11.318  9541  9560 I ggkr    : (REDACTED) HDM. appOpsListener %s %s
+12-17 07:14:11.319  9541  9560 I ggkr    : (REDACTED) HDM. Ignoring irrelevant audio permission changes for package %s
+12-17 07:14:12.454 16267 16286 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-17 07:14:12.454 16267 16286 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-31465b13d33c4bbbad6a321f0d17902d","object":"chat.completion.chunk","created":1797509649,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-17 07:14:14.172  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:14.277  1054  1149 E libbinder.IPCThreadState: binder thread pool (1 threads) starved for 105 ms
+12-17 07:14:14.308  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:14.309  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-17 07:14:14.309  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-17 07:14:14.309  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:14.309  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:14.311  2764  2803 D IwlanDataService: onCapabilitiesChanged: 130 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=17917Kbps LinkDnBandwidth>=27973Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: e6:63:da:77:fa:5c, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 78Mbps, Tx Link speed: 78Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 38Mbps, Rx Link speed: 130Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 89Mbps, Frequency: 2462MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-17 07:14:14.311  2764  2803 D IwlanDataService: Network 130 connected using transport WIFI
+12-17 07:14:14.312  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 130
+12-17 07:14:14.320 15194 15453 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-17 07:14:14.321 15194 15453 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-17 07:14:14.323 15194 15194 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-17 07:14:14.323 15194 15194 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-17 07:14:14.324 15194 16347 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-17 07:14:14.324 15194 16347 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-17 07:14:14.325 15194 16347 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-17 07:14:14.325 15194 16347 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-17 07:14:14.327  1023  1085 D CHRE    : @ 3446164.073: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x81 msgType 112 payload size 14
+12-17 07:14:14.327  1023  1085 I CHRE    : @ 3446164.073: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-17 07:14:14.327  1023  1085 I CHRE    : @ 3446164.073: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-17 07:14:14.328 15194 16422 I NearbyMediums: Wifi changed new SSID: [REDACTED]
+12-17 07:14:14.328 15194 16422 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-17 07:14:14.329 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:14.329 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:14.329 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:14.329 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:14.329 15194 15194 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-17 07:14:14.329 15194 15194 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-17 07:14:14.330  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 2] [i 3]
+12-17 07:14:14.330 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:14.331 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:14.331 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:14.331 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:14.331 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:14.331 15194 15194 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-17 07:14:16.068 16267 16286 D PocketNet: streamChat: [DONE] after 329 lines (164 data)
+12-17 07:14:16.068 16267 16286 D PocketNet: streamChat: loop done, lines=329 data=164
+12-17 07:14:16.070 16267 16286 D WebSearchTool: start query_len=42 max_results=8
+12-17 07:14:16.302  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=130 dst=[52.149.246.39]:443 latencyMs=46 err=0
+12-17 07:14:16.657  1876  1876 I pixel-thermal: VIRTUAL-SKIN:26.3581 raw data: VIRTUAL-NEUTRAL:26358.1 VIRTUAL-NEUTRAL-SKIN2:26085.5 VIRTUAL-QUIET-NEUTRAL:25213.4 VIRTUAL-SKIN:26358.1 disp_therm:25113 gnss_tcxo_therm:26987 neutral_therm:25394 quiet_therm:25136 skin_therm1:27033 skin_therm2:27699 
+12-17 07:14:16.659  1876  1876 I pixel-thermal: VIRTUAL-SKIN:26.3581 raw data: VIRTUAL-SKIN:26358.1 
+12-17 07:14:16.660  2362  3768 I TemperatureStateSource: temperature was set
+12-17 07:14:16.660  2362  3768 D ImpulseStateSource: Notify clients: 344361
+12-17 07:14:16.660  2362  2675 D ImpulseConnection: bindService: com.google.android.apps.turbo
+12-17 07:14:16.669  1701  1999 D ActivityManager: sync unfroze 1873 com.google.android.apps.turbo for 6
+12-17 07:14:16.678  2362  2362 D ImpulseConnection: onServiceConnected: ComponentInfo{com.google.android.apps.turbo/com.google.android.apps.turbo.adaptiveplatform.impulse.ImpulseClientService} service is null false
+12-17 07:14:16.680  1701  1997 W ProcessStats: Tracking association SourceState{8b4332 com.google.android.pixelsystemservice/10284 ImpFg #2327361} whose proc state 5 is better than process ProcessState{7a7a482 com.google.android.apps.turbo/10131 pkg=com.google.android.apps.turbo} proc state 14 (5 skipped)
+12-17 07:14:17.107 16267 16286 D WebSearchTool: response code=200 html_len=28948 duration_ms=1036
+12-17 07:14:17.113 16267 16286 D WebSearchTool: parsed titles=10 snippets=10
+12-17 07:14:17.117 16267 16286 D WebSearchTool: done result_count=8 duration_ms=1036
+12-17 07:14:17.150 16267 16285 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-17 07:14:17.160  1701  2098 D TcpMetricsLogger: connect: uid=10494 netId=130 dst=[192.168.1.2]:80 latencyMs=5 err=0
+12-17 07:14:17.312  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:17.384  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:17.385  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:17.385  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:17.877  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797509634226
+12-17 07:14:18.036 15194 15194 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-17 07:14:18.596 16267 16285 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-17 07:14:18.596 16267 16285 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-f7a75112e8a54f3eb323600b823207d1","object":"chat.completion.chunk","created":1797509656,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-17 07:14:20.006   553 16419 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-17 07:14:20.351 14135 14165 I ProtoxDbBufferWrapper: ProtoxDbBufferWrapper.flushToStorage():173 Flushed 9 data item(s) to storage.
+12-17 07:14:20.387  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:20.468  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:20.468  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:20.468  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:21.088  2298 21328 D IpClient/wlan0: interfaceLinkStateChanged: ifindex 47 up
+12-17 07:14:21.605  1701  1701 V RebootReadinessManager: Reboot blocked by device interactivity
+12-17 07:14:21.971  1701  2098 W AppOps  : Noting op not finished: uid 10164 pkg com.google.android.gms code 169 startTime of in progress event=1797509634226
+12-17 07:14:22.991 16267 16285 D PocketNet: streamChat: [DONE] after 227 lines (113 data)
+12-17 07:14:22.991 16267 16285 D PocketNet: streamChat: loop done, lines=227 data=113
+12-17 07:14:23.475  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:23.598  1701  2131 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-17 07:14:23.598  1701  2131 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-17 07:14:23.599  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:23.600  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:23.600  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:23.611  2764  2803 D IwlanDataService: onCapabilitiesChanged: 130 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=17917Kbps LinkDnBandwidth>=27973Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: e6:63:da:77:fa:5c, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11n, RSSI: -64, Link speed: 104Mbps, Tx Link speed: 104Mbps, Max Supported Tx Link speed: 144Mbps, Calculated Tx : 52Mbps, Rx Link speed: 130Mbps, Max Supported Rx Link speed: 144Mbps, Calculated Rx : 89Mbps, Frequency: 2462MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -64 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
+12-17 07:14:23.611  2764  2803 D IwlanDataService: Network 130 connected using transport WIFI
+12-17 07:14:23.617  2764  3229 D IwlanNetworkService: onCapabilitiesChanged: 130
+12-17 07:14:23.637 15194 15194 I MagicTether: (REDACTED) [ActiveNetworkTracker] setActiveNetwork: %s
+12-17 07:14:23.638 15194 15194 I MagicTether: (REDACTED) [TetherService] onActiveNetworkChanged: network=%s isLost=%s
+12-17 07:14:23.639 15194 16393 I MagicTether: [WifiConnectionHandler] Ignoring getWifiConfigurationByNetworkId when checking connected state [CONTEXT service_id=276 ]
+12-17 07:14:23.639 15194 16393 I MagicTether: [WifiConnectionHandler] No networkId set, can't be connected. [CONTEXT service_id=276 ]
+12-17 07:14:23.641 15194 16393 I MagicTether: (REDACTED) [TetherService] TRANSPORT_CELLULAR [%s], TRANSPORT_ETHERNET [%s], TRANSPORT_WIFI [%s]
+12-17 07:14:23.643 15194 16393 I MagicTether: (REDACTED) [TetherService] setRoles hasActiveNetworkConnection=%s canActiveNetworkBeTethered=%s isConnectedToInstantTether=%s isWifiEnabled=%s isHosting=%s
+12-17 07:14:23.646 15194 15453 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-17 07:14:23.646 15194 15453 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-17 07:14:23.650 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:23.650 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:23.650 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:23.650 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyClientRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:23.650 15194 15194 I MagicTether: [TetherService] Stopping Nearby client role [CONTEXT service_id=276 ]
+12-17 07:14:23.651 15194 15194 I MagicTether: [ClientTetherRole] Client role already stopped [CONTEXT service_id=276 ]
+12-17 07:14:23.652  1701  2098 D ConnectivityService: NetReassign [no changes] [c 0] [a 3] [i 5]
+12-17 07:14:23.652 15194 16422 I NearbyMediums: Wifi changed new SSID: [REDACTED]
+12-17 07:14:23.652 15194 16422 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-17 07:14:23.653 15194 15194 I MagicTether: (REDACTED) [LaunchUtils] Instant Wifi for status account: name: %s | type: %s | isLaunched: %s
+12-17 07:14:23.653 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:23.654 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantWifiEnabled=%s
+12-17 07:14:23.654 15194 15194 I MagicTether: (REDACTED) [TetherService] startNearbyHostRole: start: %s isInstantHotspotEnabled: %s isInstantWifiEnabled: %s
+12-17 07:14:23.654 15194 15194 I MagicTether: (REDACTED) [TidepoolFeatureStatusManager] isInstantHotspotEnabled=%s
+12-17 07:14:23.654  1023  1085 D CHRE    : @ 3446173.399: Parsed nanoapp message from host: app ID 0x476f6f676c00100b endpoint 0x81 msgType 112 payload size 14
+12-17 07:14:23.654  1023  1085 I CHRE    : @ 3446173.399: [NanoMinion] received MSG Type 0x70, Version 1, 10 bytes
+12-17 07:14:23.654  1023  1085 I CHRE    : @ 3446173.399: [AR] context-signal: has_bt=0, bt=0, has_wifi=1, wifi=1
+12-17 07:14:23.654 15194 15194 I MagicTether: [HostTetherRole] Nearby host role already started [CONTEXT service_id=276 ]
+12-17 07:14:24.869 15194 15241 W Settings: Setting airplane_mode_on has moved from android.provider.Settings.System to android.provider.Settings.Global, returning read-only value.
+12-17 07:14:24.873  1035  1035 D usf_sensor_hal: pressure: Enter Batch. Period = 100000000, latency = 0.
+12-17 07:14:24.875  1035  1035 D usf_sensor_hal: pressure: Enter Activate. Enable = 1.
+12-17 07:14:24.876  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1573: USF: Received start sampling request for ICP10101 Pressure Sensor (active:2).
+12-17 07:14:24.876  1278  1278 D AOC     : A3:MSG: icp10101_device.cc, 161: USF: ICP10101: Barometer stops sampling.
+12-17 07:14:24.877  1278  1278 D AOC     : A3:MSG: icp10101_device.cc, 147: USF: ICP10101: Barometer starts sampling: period_ns = 40000000, max_latency_ns = 10000
+12-17 07:14:24.883  1701  2300 D WifiLockManager: Low latency mode is not activated
+12-17 07:14:24.885  1701  2093 E Nl80211Native: getChannelsMhzForBand: Wiphy index not recorded for band 16
+12-17 07:14:24.886  1701  2093 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{224}, nlmsg_type{28()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{4578}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }, StructNlAttr{ nla_len{180}, nla_type{-32724}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D003C14000008000E005014000008000F0064140000080010007814000008001100711600000800120085160000080013009916000008001400AD16000008001500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{00010000}, }]} }
+12-17 07:14:24.927  1701  2093 I Nl80211Proxy: Received NLMSG_ERROR with error 0 for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{224}, nlmsg_type{28()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{4578}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }, StructNlAttr{ nla_len{180}, nla_type{-32724}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D003C14000008000E005014000008000F0064140000080010007814000008001100711600000800120085160000080013009916000008001400AD16000008001500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{00010000}, }]} }
+12-17 07:14:25.260  1873  2977 W Turbo.PowerBrainMaintenanceWindowImpl: PowerBrain is not active
+12-17 07:14:25.966  1234  1234 W wificond: No handler for scan result notification from interface with index: 47
+12-17 07:14:25.968  1701  2086 D WifiNative: Scan result ready event
+12-17 07:14:25.969  1701  2093 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4579}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+12-17 07:14:25.984  1701  2093 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4579}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+12-17 07:14:25.985  1701  2093 W Nl80211Utils: Malformed NEW_INTERFACE response: missing attributes
+12-17 07:14:25.985  1701  2093 I Nl80211Proxy: Sending Nl80211 message: GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4580}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }]} }
+12-17 07:14:25.988  1701  2093 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4580}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }]} }
+12-17 07:14:26.003  1701  2093 W IE_Capabilities: Unknown RSN cipher suite: 6ac0f00
+12-17 07:14:26.004  1701  2093 W IE_Capabilities: Unknown RSN cipher suite: 6ac0f00
+12-17 07:14:26.006  1701  2093 W IE_Capabilities: Unknown RSN cipher suite: 6ac0f00
+12-17 07:14:26.025  1701  2086 D RttServiceImpl: isConnecting: false
+12-17 07:14:26.025  1701  2086 D RttServiceImpl: isScanning: true
+12-17 07:14:26.027  1054  1149 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:26.103  1054  1054 D WifiHAL : Start debug command: mType GET_FEATURE
+12-17 07:14:26.103  1054  1054 I WifiHAL : CreateRequest mType = GET_FEATURE
+12-17 07:14:26.103  1054  1054 D WifiHAL : In DebugCommand::handleResponse, mType:GET_FEATURE
+12-17 07:14:26.103  1054  1054 D WifiHAL : len = 4, expected len = 4
+12-17 07:14:26.603  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:26.669  1876  1876 I pixel-thermal: VIRTUAL-SKIN:26.4516 raw data: VIRTUAL-NEUTRAL:26451.6 VIRTUAL-NEUTRAL-SKIN2:26197.8 VIRTUAL-QUIET-NEUTRAL:25258.4 VIRTUAL-SKIN:26451.6 disp_therm:25207 gnss_tcxo_therm:27033 neutral_therm:25488 quiet_therm:25160 skin_therm1:27127 skin_therm2:27854 
+12-17 07:14:26.673  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:26.674  2362  2491 D ImpulseStateSource: Notify clients: 344362
+12-17 07:14:26.676  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:26.676  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:26.882  1035  1035 D usf_sensor_hal: pressure: Enter Activate. Enable = 0.
+12-17 07:14:26.884  1278  1278 D AOC     : A3:MSG: usf_sensor.cc, 1581: USF: Received stop sampling request for ICP10101 Pressure Sensor (active:1).
+12-17 07:14:26.885  1278  1278 D AOC     : A3:MSG: icp10101_device.cc, 161: USF: ICP10101: Barometer stops sampling.
+12-17 07:14:26.885  1278  1278 D AOC     : A3:MSG: icp10101_device.cc, 147: USF: ICP10101: Barometer starts sampling: period_ns = 40000000, max_latency_ns = 10000
+12-17 07:14:29.683  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:29.805  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:29.807  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:29.807  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:31.547  1701  2104 I MdnsReplySender: Sending {MdnsReplyInfo: /192.168.1.2:5353 to /224.0.0.251:5353, answers: 3, additionalAnswers: 1, knownAnswers: 0, sendDelayMs 100}
+12-17 07:14:31.652  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:31.680  2362  3768 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+12-17 07:14:31.680  2362  3768 D ImpulseConnection: unbindService for releasing a CONNECTED connection com.google.android.apps.turbo
+12-17 07:14:32.813  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:32.915  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:32.916  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:32.916  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:33.040 15194 16434 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-17 07:14:33.045 15194 15194 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-17 07:14:33.114 15194 16393 I Icing   : Storage manager: low false usage 51.23MB avail 32.99GB capacity 110.27GB
+12-17 07:14:33.140 15194 16393 D nativeloader: Load /data/app/~~T_htj826TR8SZxDV1lgQsA==/com.google.android.gms-YGKB8v4QEgVoy6gyfLIyVg==/base.apk!/lib/arm64-v8a/libAppDataSearch.so using class loader ns clns-9 (caller=/data/app/~~T_htj826TR8SZxDV1lgQsA==/com.google.android.gms-YGKB8v4QEgVoy6gyfLIyVg==/base.apk!1): ok
+12-17 07:14:33.150 15194 16393 E native  : E0000 00:00:1797509673.148660   16393 model-utils.cc:41] Not a valid Model flatbuffer
+12-17 07:14:33.150 15194 16393 E native  : E0000 00:00:1797509673.150531   16393 model-provider-from-fb.cc:105] Unable to initialize ModelProviderFromFlatbuffer
+12-17 07:14:33.150 15194 16393 I native  : I0000 00:00:1797509673.150631   16393 model-api.cc:46] Registered model under key tmp-segmentation-model
+12-17 07:14:33.174 15194 16393 I native  : I0000 00:00:1797509673.174599   16393 permission-checker.cc:82] Creating PermissionChecker based on ACL with config_version 1 having 9 permissions defined.
+12-17 07:14:33.176 15194 16393 W native  : W0000 00:00:1797509673.176637   16393 words-map.cc:34] INVALID_ARGUMENT: Empty URI
+12-17 07:14:33.176 15194 16393 W native  : W0000 00:00:1797509673.176681   16393 words-map.cc:38] WordsMap was not properly initialized
+12-17 07:14:33.191 15194 15194 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-17 07:14:33.191 15194 15194 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-17 07:14:33.199 15194 15194 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-17 07:14:33.199 15194 15194 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-17 07:14:33.215 15194 15237 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-17 07:14:33.218 15194 16440 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=ContactsIndexer serviceId=33
+12-17 07:14:33.265  1701  2300 W ApplicationInfo: Large ApplicationInfo parcel: size=22052 package=com.google.android.googlequicksearchbox splits=5 sharedLibs=8 resDirs=1 overlayPaths=1
+12-17 07:14:33.265  1701  2300 W PackageInfo: Large parcel: size=22504 pkg=com.google.android.googlequicksearchbox uid=10166 prevAllowSquashing=false
+12-17 07:14:33.265 15194 16393 W Icing   : Package com.google.android.googlequicksearchbox targets Android P and isn't allowed to use AppDataSearch indexing API
+12-17 07:14:33.277 15194 16393 I Icing   : updateResources: need to parse cyhx{com.google.android.gms}
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.search.googleapp.dev package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.search.googleapp.search.dev package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.search.googleapp.search.toast.advancedplatform.dev package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.contacts package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.youtube.music package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin.dev package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin.canary package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin.dev package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.inputmethod.latin.canary package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.youtube.music package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.youtube.music package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.315 15194 16438 W ShimCertificateManager: com.google.android.apps.youtube.music package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.316 15194 16438 W ShimCertificateManager: com.google.android.googlequicksearchbox package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.316 15194 16438 W ShimCertificateManager: com.google.android.apps.nexuslauncher package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.316 15194 16438 W ShimCertificateManager: com.google.android.carassistant package is not registered for Icing AppSearch Shim !!
+12-17 07:14:33.359 15194 16393 I Icing   : Internal init done: storage state 0
+12-17 07:14:33.362 15194 16393 I Icing   : Post-init done
+12-17 07:14:33.376  1701  2300 D ActivityManager: sync unfroze 2900 android.process.acore for 7
+12-17 07:14:33.383 15194 15237 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=36
+12-17 07:14:33.388 15194 16393 I Icing   : Using regular flags by method 2
+12-17 07:14:33.412 15194 16393 E native  : E0000 00:00:1797509673.412560   16393 document-store.cc:1359] Failed to update per-doc-data with usage report
+12-17 07:14:33.412 15194 16393 E native  : E0000 00:00:1797509673.412755   16393 document-store.cc:1359] Failed to update per-doc-data with usage report
+12-17 07:14:33.413 15194 16393 I Icing   : Usage reports ok 2, Failed Usage reports 2, indexed 0, rejected 0
+12-17 07:14:33.419 15194 16393 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-17 07:14:33.424 15194 16393 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-17 07:14:33.426  1701  1997 W ActivityManager: Skipping manifest association check for null package. SourceUid: 10164, SourcePkg: null, TargetUid: 10164, TargetPkg: com.google.android.gms
+12-17 07:14:33.428  1701  1997 W ProcessStats: Tracking association SourceState{8473634 com.google.android.gms/10164 BFgs #2327381} whose proc state 4 is better than process ProcessState{7bc103a android.process.acore/10074 pkg=com.android.providers.contacts (sub)} proc state 14 (4 skipped)
+12-17 07:14:35.923  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:35.981  6263  6272 W System  : A resource failed to call release. 
+12-17 07:14:36.000  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:36.000  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:36.000  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:36.682  1876  1876 I pixel-thermal: VIRTUAL-SKIN:26.4377 raw data: VIRTUAL-NEUTRAL:26437.7 VIRTUAL-NEUTRAL-SKIN2:26127.6 VIRTUAL-QUIET-NEUTRAL:25251.2 VIRTUAL-SKIN:26437.7 disp_therm:25183 gnss_tcxo_therm:27057 neutral_therm:25464 quiet_therm:25160 skin_therm1:27221 skin_therm2:27676 
+12-17 07:14:36.686  2362  2491 D ImpulseStateSource: Notify clients: 344363
+12-17 07:14:38.910  1876  1881 I pixel-thermal: VIRTUAL-USB-UI:0 raw data: USB2-MINUS-CHG:-3017 VIRTUAL-USB-UI:0 charger_skin_therm:27966 usb_pwr_therm2:24949 
+12-17 07:14:38.911  1876  1881 I pixel-thermal: VIRTUAL-USB-THROTTLING:0 raw data: USB2-MINUS-CHG:-3017 VIRTUAL-USB-THROTTLING:0 usb_pwr_therm2:24949 
+12-17 07:14:38.911  1876  1881 I pixel-thermal: Power rails total power: 428.79 mW for 60068 ms
+12-17 07:14:38.911  1876  1881 I pixel-thermal: Power rails [L8S_UFS_VCCQ: 25.55 mW] [S2S_VDD_G3D: 10.48 mW] [S10S_VDD2L: 13.56 mW] [S5S_VDDQ_MEM: 7.74 mW] [S4S_VDD2H_MEM: 26.42 mW] [S9S_VDD_AOC: 16.99 mW] 
+12-17 07:14:38.911  1876  1881 I pixel-thermal: Power rails [S10M_VDD_TPU: 13.19 mW] [L2S_VDD_AOC_RET: 6.61 mW] [L9S_GNSS_CORE: 5.31 mW] [S1M_VDD_MIF: 37.19 mW] [S5M_VDD_INT: 25.77 mW] [S4M_VDD_CPUCL0: 56.40 mW] 
+12-17 07:14:38.911  1876  1881 I pixel-thermal: Power rails [S2M_VDD_CPUCL2: 59.39 mW] [S3M_VDD_CPUCL1: 28.68 mW] [L15M_VDD_SLC_M: 15.36 mW] [VSYS_PWR_DISPLAY: 80.15 mW] 
+12-17 07:14:38.912  1876  1881 I pixel-thermal: CDEV log usbc-port state:0 fcc state:0 thermal-cpufreq-1 state:0 tpu_cooling state:0 thermal-gpufreq-0 state:0 thermal-cpufreq-2 state:0 thermal-cpufreq-0 state:0 
+12-17 07:14:39.006  1054  1054 I WifiHAL : Creating message to get link statistics; iface = 47
+12-17 07:14:39.116  1701  2086 I MlConnectedScorer: 1. stats.getStatusDataStall()=0
+12-17 07:14:39.117  1701  2086 I MlConnectedScorer: 2. stats.getStatusDataStall()=0
+12-17 07:14:39.117  1701  2086 I MlConnectedScorer: handleL2DataStallInMlScorer is true, shouldBlockBssid=false mBlockCurrentBssid=false
+12-17 07:14:40.046  1300  1300 I adbd    : adbd service requested 'exec:screencap '-p''
+12-17 07:14:40.186 16446 16446 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-17 07:14:40.186 16446 16446 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-17 07:14:40.187 16446 16446 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-17 07:14:40.742  1300  1300 I adbd    : adbd service requested 'shell,v2:export ANDROID_LOG_TAGS=''; exec logcat '-d''

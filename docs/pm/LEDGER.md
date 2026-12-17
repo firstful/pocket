@@ -2942,4 +2942,28 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
 - Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; find/disable the parker. Up this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+
+## Run 2026-12-17T12:09Z (PM cron, vc207 `1.0.207-a3276c5`, CI run 5903 success) — clean/proven; delegated QA PASS (evidence committed this run)
+
+### Context
+- Script (12:09:58Z): HEAD==origin/main==`aec2989` (docs-only ahead of code SHA `a3276c5`), no drift; CI runs 5903/5109/4253 completed/success; store tip `1.0.207-a3276c5` vc=207 sha256 `0991915e3fc6e290c237b56afef0a56e8df5b8dd3bb7a045df7c59c35584cec1` size 52268572; device Pixel 6a vc207.
+- Live verify (this run): CI run 5903 completed/success head_sha `a3276c59fe6c` (gitea_get_action_run, job 6750 build success). `https://apps.ffilt.us/apps.json` and `/version/com.sutliff.pocket.json` GET 200 with `Cache-Control: no-store, no-cache, must-revalidate`, `Expires: 0`, `Pragma: no-cache` (HEAD 405 by design). Catalog row `com.sutliff.pocket 1.0.207-a3276c5 vc=207 sha 0991915e3fc6 size 52268572 built 2026-12-11T03:29:06Z`. `git diff a3276c5..origin/main -- . ':(exclude)docs'` empty (no code drift). Telemetry `https://telemetry.ffilt.us/` = 405 (up); k3s `telemetry/telemetry` Deployment 1/1 ready (not parked this run).
+- Homelab MCP todo board: 297 open; Pocket-related = the same 5 carried HIGH items (#1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS, #1654 bundled userland, #1673 Pixel 8a rc=255); none new/actionable this run (#1673 needs Pixel 8a, not connected). This QA run tracked as #2011 (created, claimed, completed).
+
+### QA Outcomes (delegated subagent deleg_49d5a2de, ts 20261217T121223Z; evidence verified inline by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574 (Android 17 / SDK 37, bluejay), versionCode=207 minSdk=26 targetSdk=28, versionName=`1.0.207-a3276c5`, transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`. Evidence: `docs/pm/logs/20261217T121223Z-identity.log` (524 B).
+- Launch/no-crash PASS: `ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +570ms`; FATAL EXCEPTION count 0. Evidence: `docs/pm/logs/20261217T121223Z-launch.log` (328122 B), `docs/pm/screenshots/20261217T121223Z-launch.png` (1080x2400 PNG).
+- Hello stream PASS: `PocketNet: streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 171 lines (85 data)`, `loop done, lines=171 data=85`. Evidence: `docs/pm/logs/20261217T121223Z-hello.log` (121544 B), `docs/pm/screenshots/20261217T121223Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=42 max_results=8` -> `response code=200 html_len=28948 duration_ms=1036` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1036`. Evidence: `docs/pm/logs/20261217T121223Z-websearch.log` (124021 B), `docs/pm/screenshots/20261217T121223Z-websearch.png`.
+- Settings reachable: screenshot captured (`docs/pm/screenshots/20261217T121223Z-settings.png`, 128836 B, 1080x2400 PNG); content not re-verified by PM (image not OCR'd).
+- Permission/dialog watch PASS: CLEAN (0 matches) for EnhancedConfirmationDialogActivity|GrantPermissionsActivity|RuntimePermission|FATAL EXCEPTION|ANR in com.sutliff.pocket. Evidence: `docs/pm/logs/20261217T121223Z-permission.log`.
+
+### Shipped
+- No Pocket code changes. Bookkeeping: QA evidence (ts 20261217T121223Z) committed + ledger updated. vc207 (`a3276c5`, CI 5903 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS via ProcessSupervisor serve-path; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (device not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
+- Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; cluster has `runner-keeper` (gitea-runner) and `node-gatekeeper` (node-scout) cronjobs on */5 as candidate parkers. Up this run.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
 - Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log) still untracked by design (superseded sets already committed).
