@@ -86,6 +86,15 @@ class AgentBridgeService : Service() {
 
     fun getActiveSessions(): List<RunningSession> = activeSessions.values.toList()
 
+    /** Human-readable summary of what the bridge is doing right now (used by Settings UI). */
+    fun describeActivity(): String {
+        val sessions = activeSessions.values.toList()
+        if (sessions.isEmpty()) return "Idle"
+        return sessions.joinToString("; ") { s ->
+            "${s.title.take(40)} (${s.status.name.lowercase()}, ${(System.currentTimeMillis() - s.startedAt) / 1000}s)"
+        }
+    }
+
     fun getActiveSessionCount(): Int = activeSessions.size
 
     fun runAgentSession(sessionId: String, prompt: String, onEvent: (AgentEvent) -> Unit) {

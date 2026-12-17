@@ -3,6 +3,7 @@ package com.sutliff.pocket.triggers
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import com.sutliff.pocket.datastore.getPermissionOptIns
 import com.sutliff.pocket.datastore.readConfig
 import com.sutliff.pocket.runtime.HeadlessAgentRuntime
 import com.sutliff.pocket.telemetry.Telemetry
@@ -10,11 +11,24 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 class NotificationTriggerService : NotificationListenerService() {
 
     private val TAG = "NotificationTriggerService"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessionRunning = AtomicBoolean(false)
+    private val recent = ConcurrentHashMap<String, Long>()
+
+    companion object {
+        /** Deliberate command token — avoids firing on casual mentions of "pocket"/"agent". */
+        private val COMMAND_RE = Regex("""(?i)(^|\s)(@pocket|/pocket|!pocket|!agent)\b""")
+        private const val DEDUPE_WINDOW_MS = 120_000L
+        private const val MIN_INTERVAL_MS = 10_000L
+        @Volatile private var lastHandledAtMs: Long = 0L
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
@@ -22,9 +36,7 @@ class NotificationTriggerService : NotificationListenerService() {
         // Both the DataStore flag AND the system Notification Listener grant are
         // required; Settings > Permissions explains the blast radius.
         val optIn = try {
-            kotlinx.coroutines.runBlocking {
-                com.sutliff.pocket.datastore.getPermissionOptIns(applicationContext)
-            }
+            runBlocking { getPermissionOptIns(applicationContext) }
         } catch (e: Exception) {
             null
         }
@@ -34,59 +46,83 @@ class NotificationTriggerService : NotificationListenerService() {
             Log.d(TAG, "Notification received but notification opt-in off — ignoring")
             return
         }
+
         val pkg = sbn.packageName ?: return
-        val extras = sbn.notification?.extras ?: return
-        val title = extras.getString("android.title") ?: ""
-        val text = extras.getCharSequence("android.text")?.toString() ?: ""
+        if (pkg == packageName) return // never react to our own notifications
+
+        val extras = sbn.notification?.extras
+        val title = extras?.getCharSequence("android.title")?.toString()?.trim().orEmpty()
+        val text = extras?.getCharSequence("android.text")?.toString()?.trim().orEmpty()
         val fullText = "$title $text".trim()
         if (fullText.isBlank()) return
 
-        // Skip our own notifications to avoid feedback loops
-        if (pkg == packageName) return
-
-        Log.d(TAG, "Notification from $pkg: $fullText")
-
-        scope.launch {
-            val rules = loadTriggerRules()
-            for (rule in rules) {
-                if (rule.matches(pkg, fullText)) {
-                    Log.d(TAG, "Notification trigger matched: ${rule.name}")
-                    Telemetry.log(applicationContext, "notification_trigger_matched", mapOf("rule" to rule.name, "pkg" to pkg))
-                    startAgentSession(rule, pkg, fullText)
-                    break
-                }
-            }
+        // Only act on an explicit command token. This prevents the old broad match
+        // (bare "agent/run/exec/pocket") from firing on unrelated notifications.
+        if (!COMMAND_RE.containsMatchIn(fullText)) {
+            Log.d(TAG, "Ignored notification from $pkg (no trigger command)")
+            return
         }
-    }
 
-    private fun loadTriggerRules(): List<TriggerRule> {
-        return listOf(
-            TriggerRule(
-                name = "keyword_agent",
-                senderPattern = ".*",
-                bodyPattern = ".*\\b(agent|run|exec|pocket)\\b.*",
-                promptTemplate = "Notification from {sender}: {body}\n\nProcess this notification and take appropriate action."
-            )
-        )
-    }
+        val dedupeKey = "$pkg|${sbn.key}|${fullText.hashCode()}"
+        val now = System.currentTimeMillis()
+        val last = recent[dedupeKey]
+        if (last != null && (now - last) < DEDUPE_WINDOW_MS) {
+            Log.d(TAG, "Ignored duplicate notification from $pkg within dedupe window")
+            TriggerLog.append(applicationContext, TriggerLog.Entry(
+                ts = now, event = "ignored_duplicate", pkg = pkg, preview = fullText.take(160)
+            ))
+            return
+        }
+        if ((now - lastHandledAtMs) < MIN_INTERVAL_MS) {
+            Log.d(TAG, "Ignored notification from $pkg (rate limited)")
+            TriggerLog.append(applicationContext, TriggerLog.Entry(
+                ts = now, event = "ignored_rate_limited", pkg = pkg, preview = fullText.take(160)
+            ))
+            return
+        }
+        if (!sessionRunning.compareAndSet(false, true)) {
+            Log.d(TAG, "Ignored notification from $pkg (agent session already running)")
+            TriggerLog.append(applicationContext, TriggerLog.Entry(
+                ts = now, event = "ignored_busy", pkg = pkg, preview = fullText.take(160)
+            ))
+            return
+        }
 
-    private fun startAgentSession(rule: TriggerRule, pkg: String, text: String) {
-        val prompt = rule.promptTemplate
-            .replace("{sender}", pkg)
-            .replace("{body}", text)
+        recent[dedupeKey] = now
+        lastHandledAtMs = now
+        // best-effort prune
+        if (recent.size > 200) {
+            val cutoff = now - DEDUPE_WINDOW_MS
+            recent.entries.removeIf { it.value < cutoff }
+        }
+
+        Log.d(TAG, "Notification trigger matched from $pkg: ${fullText.take(120)}")
+        Telemetry.log(applicationContext, "notification_trigger_matched", mapOf("rule" to "command_token", "pkg" to pkg))
+        TriggerLog.append(applicationContext, TriggerLog.Entry(
+            ts = now, event = "matched", pkg = pkg, preview = fullText.take(160)
+        ))
 
         scope.launch {
             try {
+                val config = readConfig(applicationContext)
                 val runtime = HeadlessAgentRuntime(
-                    inferenceConfig = readConfig(applicationContext),
+                    inferenceConfig = config,
                     workingDir = applicationContext.filesDir.absolutePath,
                     appContext = applicationContext
                 )
+                val prompt = "Notification from $pkg: $fullText\n\nProcess this notification and take appropriate action."
+                TriggerLog.append(applicationContext, TriggerLog.Entry(
+                    ts = System.currentTimeMillis(), event = "agent_started", pkg = pkg, preview = fullText.take(160)
+                ))
                 runtime.run(
                     sessionId = "notif_${System.currentTimeMillis()}",
                     prompt = prompt,
                     onComplete = { result ->
                         Log.d(TAG, "Agent session completed: ${result.take(200)}")
+                        TriggerLog.append(applicationContext, TriggerLog.Entry(
+                            ts = System.currentTimeMillis(), event = "agent_completed", pkg = pkg,
+                            preview = fullText.take(120), detail = result.take(300)
+                        ))
                         // Post a notification with the result
                         try {
                             val nm = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -109,6 +145,12 @@ class NotificationTriggerService : NotificationListenerService() {
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
                 Telemetry.logError(applicationContext, "NotificationTriggerService", e)
+                TriggerLog.append(applicationContext, TriggerLog.Entry(
+                    ts = System.currentTimeMillis(), event = "agent_failed", pkg = pkg,
+                    preview = fullText.take(120), detail = (e.message ?: e::class.java.simpleName).take(300)
+                ))
+            } finally {
+                sessionRunning.set(false)
             }
         }
     }

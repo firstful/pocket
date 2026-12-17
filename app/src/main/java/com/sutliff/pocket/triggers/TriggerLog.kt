@@ -1,0 +1,59 @@
+package com.sutliff.pocket.triggers
+
+import android.content.Context
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/**
+ * Small on-device activity log for notification triggers so the user can see
+ * "wtf it's doing" from Settings (and we can debug over ADB via the file).
+ * Bounded to the most recent [MAX] entries. No notification bodies beyond a
+ * short preview; no PII beyond the source package name.
+ */
+object TriggerLog {
+    private const val MAX = 100
+    private const val FILE = "trigger_log.json"
+    private val json = Json { ignoreUnknownKeys = true }
+    private val lock = Any()
+
+    @Serializable
+    data class Entry(
+        val ts: Long,
+        val event: String,
+        val pkg: String = "",
+        val preview: String = "",
+        val detail: String = ""
+    )
+
+    fun append(context: Context, entry: Entry) {
+        try {
+            synchronized(lock) {
+                val f = file(context)
+                val list = readUnlocked(f).toMutableList()
+                list.add(entry)
+                val trimmed = if (list.size > MAX) list.takeLast(MAX) else list
+                f.writeText(json.encodeToString(trimmed))
+            }
+        } catch (_: Exception) {
+            // never crash the trigger path because of logging
+        }
+    }
+
+    fun read(context: Context): List<Entry> = try {
+        synchronized(lock) { readUnlocked(file(context)) }
+    } catch (_: Exception) { emptyList() }
+
+    fun clear(context: Context) {
+        try { synchronized(lock) { file(context).delete() } } catch (_: Exception) {}
+    }
+
+    private fun file(context: Context): File = File(context.filesDir, FILE)
+
+    private fun readUnlocked(f: File): List<Entry> {
+        if (!f.exists()) return emptyList()
+        return try { json.decodeFromString<List<Entry>>(f.readText()) } catch (_: Exception) { emptyList() }
+    }
+}

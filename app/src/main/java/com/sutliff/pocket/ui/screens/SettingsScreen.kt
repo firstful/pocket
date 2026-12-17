@@ -501,12 +501,53 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Blast radius: this grants system Notification Listener access — Pocket can read titles/bodies of notifications from ALL apps (not just Pocket's). Only messages matching the keyword rule reach the agent.",
+                text = "Blast radius: grants system Notification Listener access (can read titles/bodies from all apps). Pocket ignores its own notifications and only acts on an explicit command token (@pocket /pocket !pocket !agent). Matches are deduped/rate-limited and run one at a time.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             notifNotice?.let { notice ->
                 Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            // Trigger activity log ("wtf it's doing")
+            var triggerLog by remember { mutableStateOf(com.sutliff.pocket.triggers.TriggerLog.read(context)) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Trigger activity (recent)", style = MaterialTheme.typography.titleSmall)
+                Row {
+                    TextButton(onClick = { triggerLog = com.sutliff.pocket.triggers.TriggerLog.read(context) }) { Text("Refresh") }
+                    TextButton(onClick = {
+                        com.sutliff.pocket.triggers.TriggerLog.clear(context)
+                        triggerLog = emptyList()
+                    }) { Text("Clear") }
+                }
+            }
+            if (triggerLog.isEmpty()) {
+                Text(
+                    text = "No trigger activity recorded yet. When enabled, matched/ignored/started/completed events appear here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val fmt = remember { java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US) }
+                triggerLog.takeLast(20).asReversed().forEach { e ->
+                    val whenStr = fmt.format(java.util.Date(e.ts))
+                    val line = buildString {
+                        append(whenStr); append("  "); append(e.event)
+                        if (e.pkg.isNotBlank()) { append("  ["); append(e.pkg); append("]") }
+                        if (e.preview.isNotBlank()) { append("\n"); append(e.preview.take(140)) }
+                        if (e.detail.isNotBlank()) { append("\n→ "); append(e.detail.take(200)) }
+                    }
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
             }
 
             // ── Telemetry (OTEL) ──

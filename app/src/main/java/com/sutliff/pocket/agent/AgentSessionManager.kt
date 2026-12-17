@@ -168,6 +168,7 @@ class AgentSessionManager(private val context: Context) {
         notes += "Location tool is ${if (optIns.locationEnabled) "enabled" else "disabled"} by default. " +
             "Tell the user to enable it in Settings > Permissions if they ask for location tasks."
         notes += "Notification-listener triggers are ${if (optIns.notificationListenerEnabled && NotificationOptIns.isListenerEnabled(context)) "enabled" else "disabled"} by default. " +
+            "When enabled, Pocket only acts on explicit command tokens (@pocket /pocket !pocket !agent), dedupes/rate-limits, runs one session at a time, and records activity in Settings > Permissions > Trigger activity. " +
             "If the user asks to act on notifications, instruct them to enable Notification access in Settings > Permissions (grants system Notification Listener access, which can read all app notifications)."
         val messagesForModel = listOf(ChatMessage(role = "system", content = notes.joinToString("\n"))) + currentMessages
 
