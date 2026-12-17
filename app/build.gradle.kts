@@ -7,7 +7,12 @@ plugins {
 
 import java.io.ByteArrayOutputStream
 
-val gitCommitCount: Int = try {
+// Versioning comes from CI (reeds/ci-pipelines android-version.yml) via
+// VERSION_CODE/VERSION_NAME, or from git for a local build.
+val providedVersionCode: Int? = (System.getenv("VERSION_CODE") ?: project.findProperty("versionCode")?.toString())?.toIntOrNull()
+val providedVersionName: String? = System.getenv("VERSION_NAME") ?: project.findProperty("versionName")?.toString()
+
+val gitCommitCount: Int = providedVersionCode ?: try {
     ByteArrayOutputStream().use { baos ->
         project.exec {
             commandLine("git", "-C", project.rootDir, "rev-list", "--count", "HEAD")
@@ -65,8 +70,8 @@ android {
         // rootfs under filesDir and must exec those binaries, so it targets 28
         // exactly like Termux/UserLAnd. compileSdk stays 34.
         targetSdk = 28
-        versionCode = gitCommitCount
-        versionName = "1.0.$gitCommitCount-$gitCommitHash"
+        versionCode = providedVersionCode ?: gitCommitCount
+        versionName = providedVersionName ?: "1.0.$gitCommitCount-$gitCommitHash"
 
         buildConfigField("String", "GIT_HASH", "\"$gitCommitHash\"")
     }

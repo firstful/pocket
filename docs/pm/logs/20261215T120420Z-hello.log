@@ -1,0 +1,55 @@
+12-15 07:05:35.200  1701  1785 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] flags= 0 errorCallbackToken=null taskFragmentOrganizer=null }
+12-15 07:05:35.227  1701  2064 W ActivityManager: pid 1701 system sent binder code 6 with flags 1 and got error -32
+12-15 07:05:35.227  1701  2064 W ActivityManager: pid 1701 system sent binder code 4 with flags 1 and got error -32
+12-15 07:05:35.227  1701  2064 D ActivityManager: Too many transaction errors, throttling transaction error callback.
+12-15 07:05:35.231   566   620 E hwc-display: [PrimaryDisplay] resetColorMappingInfoForClientComp:: resetColorMappingInfo() idx=2 error(-22)
+12-15 07:05:35.231   566   620 E hwc-display: Fail to open file /data/vendor/log/hwc/PrimaryDisplay_hwc_error_log0.txt, error: Permission denied
+12-15 07:05:35.231   566   620 E hwc-display: Fail to open file /data/log/PrimaryDisplay_hwc_error_log0.txt, error: No such file or directory
+12-15 07:05:35.231   566   620 E hwc-display: Unable to open log file for PrimaryDisplay_hwc_error_log0.txt
+12-15 07:05:35.250  1701  1785 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] flags= 0 errorCallbackToken=null taskFragmentOrganizer=null }
+12-15 07:05:35.255  1701  2996 E libbinder.IPCThreadState: Binder transaction failure. id: 261710280, cmd: BR_DEAD_REPLY (29189), error: -22 (Invalid argument)
+12-15 07:05:35.255  1701  2996 W ActivityManager: pid 1701 system sent binder code 7 with flags 1 and got error -32
+12-15 07:05:35.255  1701  2996 D ActivityManager: Too many transaction errors, throttling transaction error callback.
+12-15 07:05:37.609 12292 12292 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-15 07:05:37.612 12292 12292 I AndroidRuntime: Using default boot image
+12-15 07:05:37.612 12292 12292 I AndroidRuntime: Leaving lock profiling enabled
+12-15 07:05:37.690 12292 12292 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-15 07:05:38.787 12292 12311 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:38.787 12292 12310 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:38.788 12292 12314 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:38.788 12292 12292 D AndroidRuntime: Shutting down VM
+12-15 07:05:40.281 12321 12321 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-15 07:05:40.285 12321 12321 I AndroidRuntime: Using default boot image
+12-15 07:05:40.285 12321 12321 I AndroidRuntime: Leaving lock profiling enabled
+12-15 07:05:40.358 12321 12321 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-15 07:05:41.500 12321 12335 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:41.500 12321 12330 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:41.500 12321 12331 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:41.500 12321 12336 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:41.503 12321 12321 D AndroidRuntime: Shutting down VM
+12-15 07:05:51.062 12380 12380 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-15 07:05:51.065 12380 12380 I AndroidRuntime: Using default boot image
+12-15 07:05:51.065 12380 12380 I AndroidRuntime: Leaving lock profiling enabled
+12-15 07:05:51.137 12380 12380 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-15 07:05:52.229 12380 12389 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:52.229 12380 12393 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:52.229 12380 12391 W libbinder.IPCThreadState: call to talkWithDriver in joinThreadPool returned error: -9 (Bad file descriptor), FD: -1
+12-15 07:05:52.231 12380 12380 D AndroidRuntime: Shutting down VM
+12-15 07:06:02.616 12129 12201 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-15 07:06:05.270 12129 12201 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-15 07:06:05.271 12129 12201 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-7111318874c3479c8da6c74ff40fc1fc","object":"chat.completion.chunk","created":1797336362,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-15 07:06:05.783 12129 12201 D PocketNet: streamChat: [DONE] after 33 lines (16 data)
+12-15 07:06:05.783 12129 12201 D PocketNet: streamChat: loop done, lines=33 data=16
+12-15 07:06:06.534  1701  2093 I Nl80211Proxy: Received NLMSG_ERROR with error 0 for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{224}, nlmsg_type{28()}, nlmsg_flags{5(NLM_F_REQUEST|NLM_F_ACK)}, nlmsg_seq{4299}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{33}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{-32723}, nla_value{04000000}, }, StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }, StructNlAttr{ nla_len{180}, nla_type{-32724}, nla_value{080000006C09000008000100710900000800020076090000080003007B09000008000400800900000800050085090000080006008A090000080007008F0900000800080094090000080009009909000008000A009E09000008000B00A309000008000C00A809000008000D003C14000008000E005014000008000F0064140000080010007814000008001100711600000800120085160000080013009916000008001400AD16000008001500C1160000}, }, StructNlAttr{ nla_len{8}, nla_type{158}, nla_value{00010000}, }]} }
+12-15 07:06:06.890 12129 12200 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-15 07:06:07.607  1701  2093 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{20}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4300}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{5}, version{1}, reserved{0} }}, attributes{[]} }
+12-15 07:06:07.609  1701  2093 I Nl80211Proxy: Received NLMSG_DONE for message GenericNetlinkMsg{ nlHeader{StructNlMsgHdr{ nlmsg_len{28}, nlmsg_type{28()}, nlmsg_flags{769(NLM_F_REQUEST|NLM_F_DUMP)}, nlmsg_seq{4301}, nlmsg_pid{0} }}, genNlHeader{StructGenNlMsgHdr{ command{32}, version{1}, reserved{0} }}, attributes{[StructNlAttr{ nla_len{8}, nla_type{3}, nla_value{2F000000}, }]} }
+12-15 07:06:08.325 12129 12200 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-15 07:06:08.326 12129 12200 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-b8d3ec112f2d4b26ba445192f668eb29","object":"chat.completion.chunk","created":1797336366,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-15 07:06:08.737 12129 12200 D PocketNet: streamChat: [DONE] after 33 lines (16 data)
+12-15 07:06:08.737 12129 12200 D PocketNet: streamChat: loop done, lines=33 data=16
+12-15 07:06:09.840 12129 12201 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+12-15 07:06:11.005 12129 12201 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+12-15 07:06:11.005 12129 12201 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-b7869e5997874cbb80fced91e39bb03a","object":"chat.completion.chunk","created":1797336369,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+12-15 07:06:19.849 12129 12201 D PocketNet: streamChat: [DONE] after 433 lines (216 data)
+12-15 07:06:19.849 12129 12201 D PocketNet: streamChat: loop done, lines=433 data=216
