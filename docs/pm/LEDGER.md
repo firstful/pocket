@@ -2967,3 +2967,31 @@ Timestamp: 20261203T000225Z
 - Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; cluster has `runner-keeper` (gitea-runner) and `node-gatekeeper` (node-scout) cronjobs on */5 as candidate parkers. Up this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
 - Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log) still untracked by design (superseded sets already committed).
+
+## Run 2026-12-17T18:10Z (PM cron, vc226 `1.0.226-94bab4d`, CI run 8028 success) — new trigger-fix build QA PASS (evidence committed this run)
+
+### Context
+- Script (18:10Z): HEAD==origin/main==`94bab4d`, no drift; store tip `1.0.226-94bab4d` vc=226; device Pixel 6a vc226.
+- CI: run 8027 (push, `c0153d9` trigger fix) FAILED — build job died on `curl: (35) Recv failure: Connection reset by peer` during a download (transient network, not code). Re-run as workflow_dispatch run 8028 on `94bab4d` = completed/success; published vc226 at 12:32:47Z.
+- Note: vc226 is the first build including `c0153d9` (trigger command-token matching, dedupe/rate-limit, single session, TriggerLog + Settings viewer). The 12:09Z ledger run covered vc207, built before this; this is vc226's first QA.
+- Live verify: `https://apps.ffilt.us/apps.json` HTTP/2 200 with `Cache-Control: no-store, no-cache, must-revalidate`, `Expires: 0`, `Pragma: no-cache`; catalog row com.sutliff.pocket `1.0.226-94bab4d` vc=226 sha256 `093153a67b5f8b0f63f56b5f9a8b1d311d4ee362bc4b72259958051f833fd254` size 52279360 built 2026-12-17T12:32:47Z.
+- Telemetry `telemetry/telemetry` Deployment 1/1 ready this run.
+- Todo board: Pocket-related open = carried #1632, #1643, #1645, #1654, #1673; #2020 claimed by another worker. This QA run tracked as #2022 (created, claimed, completed).
+
+### QA Outcomes (delegated subagent deleg_07bba0e4, ts 20261217T1811Z–1818Z; evidence verified inline by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=226 minSdk=26 targetSdk=28, versionName=`1.0.226-94bab4d`. Evidence: `docs/pm/logs/20261217T181125Z-identity.log`.
+- Launch/no-crash PASS: MainActivity started via `am start -W`; app UI live in uiautomator dump; FATAL EXCEPTION count 0 across all this-run logs. Evidence: `docs/pm/logs/20261217T181131Z-launch.log` (28498 B), `docs/pm/screenshots/20261217T181131Z-launch.png` (1080x2400 PNG).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 31 lines (15 data)`, `loop done, lines=31 data=15`. Evidence: `docs/pm/logs/20261217T181352Z-hello.log`, `docs/pm/screenshots/20261217T181352Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=13 max_results=8` -> `response code=200 html_len=28298 duration_ms=989` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=989`. Evidence: `docs/pm/logs/20261217T181759Z-websearch.log` + `-websearch-full.log`, `docs/pm/screenshots/20261217T181759Z-websearch.png`.
+- Settings + trigger activity viewer PASS: Settings reachable (`docs/pm/screenshots/20261217T181816Z-settings.png`); "Trigger activity (recent)" shows real persisted entries: `12-17 07:44:08 agent_completed [com.android.shell] PocketCmd @pocket`, `12-17 07:43:26 agent_started …`, `12-17 07:43:26 matched …` (evidence `docs/pm/screenshots/20261217T181834Z-trigger-log.png`, UI dumps `docs/pm/logs/20261217T181816Z-settings-ui.xml`, `20261217T181834Z-trigger-log-refreshed-ui.xml`).
+- Permission/dialog watch PASS: 0-byte `docs/pm/logs/20261217T181842Z-permission.log`; 0 matches for EnhancedConfirmationDialogActivity|GrantPermissionsActivity|FATAL EXCEPTION across the 20261217T181* logs; nothing tapped past.
+
+### Shipped
+- No Pocket code changes. Bookkeeping: vc226 QA evidence committed + ledger updated. Store tip and device both `1.0.226-94bab4d` vc226.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us.
+- Notification-trigger E2E beyond the log viewer (post a real notification containing `@pocket` and watch a session start) not exercised this run.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+- Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log) still untracked by design.
