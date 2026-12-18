@@ -27,26 +27,17 @@ class CallReceiver : BroadcastReceiver() {
         Log.d(TAG, "Incoming call from $number")
 
         scope.launch {
-            val rules = listOf(
-                TriggerRule(
-                    name = "incoming_call",
-                    senderPattern = ".*",
-                    bodyPattern = ".*",
-                    promptTemplate = "Incoming phone call from {sender}. Decide whether to answer, decline, or take a message."
-                )
-            )
-            for (rule in rules) {
-                if (rule.matches(number, state)) {
-                    Telemetry.log(context, "call_trigger_matched", mapOf("from" to number))
-                    startAgentSession(context, rule, number, state)
-                    break
-                }
+            // Rules come from Settings > Triggers (TriggerStore).
+            val rule = TriggerStore.firstMatch(context, TriggerSource.CALL, number, state)
+            if (rule != null) {
+                Telemetry.log(context, "call_trigger_matched", mapOf("from" to number))
+                startAgentSession(context, rule, number, state)
             }
         }
     }
 
     private fun startAgentSession(context: Context, rule: TriggerRule, number: String, state: String) {
-        val prompt = rule.promptTemplate.replace("{sender}", number).replace("{body}", state)
+        val prompt = rule.renderPrompt(number, state)
         scope.launch {
             try {
                 val runtime = HeadlessAgentRuntime(

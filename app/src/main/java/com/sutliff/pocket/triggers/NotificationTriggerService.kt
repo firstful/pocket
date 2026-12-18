@@ -23,8 +23,7 @@ class NotificationTriggerService : NotificationListenerService() {
     private val recent = ConcurrentHashMap<String, Long>()
 
     companion object {
-        /** Deliberate command token — avoids firing on casual mentions of "pocket"/"agent". */
-        private val COMMAND_RE = Regex("""(?i)(^|\s)(@pocket|/pocket|!pocket|!agent)\b""")
+        /** Deliberate command token default lives in TriggerStore. */
         private const val DEDUPE_WINDOW_MS = 120_000L
         private const val MIN_INTERVAL_MS = 10_000L
         @Volatile private var lastHandledAtMs: Long = 0L
@@ -56,10 +55,14 @@ class NotificationTriggerService : NotificationListenerService() {
         val fullText = "$title $text".trim()
         if (fullText.isBlank()) return
 
-        // Only act on an explicit command token. This prevents the old broad match
-        // (bare "agent/run/exec/pocket") from firing on unrelated notifications.
-        if (!COMMAND_RE.containsMatchIn(fullText)) {
-            Log.d(TAG, "Ignored notification from $pkg (no trigger command)")
+        // Rules come from Settings > Triggers (TriggerStore). The default rule
+        // keeps the explicit command-token behaviour (@pocket /pocket !pocket
+        // !agent), which avoids firing on casual mentions of "pocket"/"agent".
+        val rule = kotlinx.coroutines.runBlocking {
+            TriggerStore.firstMatch(applicationContext, TriggerSource.NOTIFICATION, pkg, fullText)
+        }
+        if (rule == null) {
+            Log.d(TAG, "Ignored notification from $pkg (no matching trigger rule)")
             return
         }
 
@@ -110,18 +113,18 @@ class NotificationTriggerService : NotificationListenerService() {
                     workingDir = applicationContext.filesDir.absolutePath,
                     appContext = applicationContext
                 )
-                val prompt = "Notification from $pkg: $fullText\n\nProcess this notification and take appropriate action."
+                val prompt = rule.renderPrompt(pkg, fullText)
                 TriggerLog.append(applicationContext, TriggerLog.Entry(
                     ts = System.currentTimeMillis(), event = "agent_started", pkg = pkg, preview = fullText.take(160)
                 ))
                 runtime.run(
                     sessionId = "notif_${System.currentTimeMillis()}",
                     prompt = prompt,
-                    onComplete = { result ->
-                        Log.d(TAG, "Agent session completed: ${result.take(200)}")
+                    onComplete = { agentResult ->
+                        Log.d(TAG, "Agent session completed: ${agentResult.take(200)}")
                         TriggerLog.append(applicationContext, TriggerLog.Entry(
                             ts = System.currentTimeMillis(), event = "agent_completed", pkg = pkg,
-                            preview = fullText.take(120), detail = result.take(300)
+                            preview = fullText.take(120), detail = agentResult.take(300)
                         ))
                         // Post a notification with the result
                         try {
@@ -134,7 +137,7 @@ class NotificationTriggerService : NotificationListenerService() {
                             }
                             val notification = android.app.Notification.Builder(applicationContext, channel)
                                 .setContentTitle("Pocket agent reply")
-                                .setContentText(result.take(100))
+                                .setContentText(agentResult.take(100))
                                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                                 .setAutoCancel(true)
                                 .build()

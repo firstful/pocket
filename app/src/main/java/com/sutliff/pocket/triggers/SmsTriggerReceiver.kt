@@ -34,39 +34,20 @@ class SmsTriggerReceiver : BroadcastReceiver() {
 
         Log.d(TAG, "SMS from $sender: $fullBody")
 
-        // Load trigger rules from DataStore
+        // Rules come from Settings > Triggers (TriggerStore). An invalid or
+        // empty list simply matches nothing.
         scope.launch {
-            val config = readConfig(context)
-            val rules = loadTriggerRules(context)
-
-            for (rule in rules) {
-                if (rule.matches(sender, fullBody)) {
-                    Log.d(TAG, "Trigger matched: ${rule.name}, starting agent session")
-                    Telemetry.log(context, "sms_trigger_matched", mapOf("rule" to rule.name))
-                    startAgentSession(context, rule, sender, fullBody)
-                    break
-                }
+            val rule = TriggerStore.firstMatch(context, TriggerSource.SMS, sender, fullBody)
+            if (rule != null) {
+                Log.d(TAG, "Trigger matched: ${rule.name}, starting agent session")
+                Telemetry.log(context, "sms_trigger_matched", mapOf("rule" to rule.name))
+                startAgentSession(context, rule, sender, fullBody)
             }
         }
     }
 
-    private fun loadTriggerRules(context: Context): List<TriggerRule> {
-        // TODO: Load from DataStore/SharedPreferences
-        // Default: match any SMS containing "agent" or "run"
-        return listOf(
-            TriggerRule(
-                name = "keyword_agent",
-                senderPattern = ".*",
-                bodyPattern = ".*(agent|run|exec).*",
-                promptTemplate = "SMS from {sender}: {body}\n\nProcess this message and take appropriate action."
-            )
-        )
-    }
-
     private fun startAgentSession(context: Context, rule: TriggerRule, sender: String, body: String) {
-        val prompt = rule.promptTemplate
-            .replace("{sender}", sender)
-            .replace("{body}", body)
+        val prompt = rule.renderPrompt(sender, body)
 
         scope.launch {
             try {
@@ -113,17 +94,5 @@ class SmsTriggerReceiver : BroadcastReceiver() {
                 Telemetry.logError(context, "SmsTriggerReceiver", e)
             }
         }
-    }
-}
-
-data class TriggerRule(
-    val name: String,
-    val senderPattern: String,
-    val bodyPattern: String,
-    val promptTemplate: String
-) {
-    fun matches(sender: String, body: String): Boolean {
-        return sender.matches(Regex(senderPattern, RegexOption.IGNORE_CASE)) &&
-               body.matches(Regex(bodyPattern, RegexOption.IGNORE_CASE))
     }
 }
