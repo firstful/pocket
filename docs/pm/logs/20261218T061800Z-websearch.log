@@ -1,0 +1,35 @@
+=== WEB_SEARCH TEST ===
+timestamp=20261218T061800Z
+prompt=use web_search to find the current weather in Boston
+=== WEBSEARCH/STREAM KEY LINES ===
+1208:12-18 01:27:36.942 18065 18080 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+1591:12-18 01:27:39.060 18065 18080 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+1592:12-18 01:27:39.061 18065 18080 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-ce783850945440528de7c2caa05ae40f","object":"chat.completion.chunk","created":1797575257,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+1606:12-18 01:27:42.388 18065 18080 D PocketNet: streamChat: [DONE] after 323 lines (161 data)
+1607:12-18 01:27:42.388 18065 18080 D PocketNet: streamChat: loop done, lines=323 data=161
+1608:12-18 01:27:42.390 18065 18080 D WebSearchTool: start query_len=55 max_results=6
+1610:12-18 01:27:43.202 18065 18080 D WebSearchTool: response code=200 html_len=28405 duration_ms=810
+1611:12-18 01:27:43.206 18065 18080 D WebSearchTool: parsed titles=10 snippets=10
+1612:12-18 01:27:43.209 18065 18080 D WebSearchTool: done result_count=6 duration_ms=810
+1613:12-18 01:27:43.250 18065 18082 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+1620:12-18 01:27:46.287 18065 18082 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+1621:12-18 01:27:46.287 18065 18082 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-9813b9397f7b4b7e99ccd6df2b5aa149","object":"chat.completion.chunk","created":1797575263,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+1626:12-18 01:27:46.528 18065 18082 D PocketNet: streamChat: [DONE] after 21 lines (10 data)
+1627:12-18 01:27:46.528 18065 18082 D PocketNet: streamChat: loop done, lines=21 data=10
+1632:12-18 01:27:47.056 18065 18080 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+1640:12-18 01:27:48.940 18065 18080 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+1641:12-18 01:27:48.940 18065 18080 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-610528dabaeb41819fff6d03037dd6d1","object":"chat.completion.chunk","created":1797575267,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+1680:12-18 01:27:50.262 18065 18080 D PocketNet: streamChat: [DONE] after 59 lines (29 data)
+1681:12-18 01:27:50.262 18065 18080 D PocketNet: streamChat: loop done, lines=59 data=29
+=== ERROR CHECK ===
+138:12-18 01:25:22.446  1701  2064 I ImeTracker: com.sutliff.pocket:b913b335: onTimeout at PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES
+474:12-18 01:25:42.398  2362  2491 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+711:12-18 01:26:02.433  2362  3768 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+822:12-18 01:26:42.470  2362  2491 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+1683:12-18 01:27:52.546  2362  3768 D ImpulseConnection: timeout didn't happen: com.google.android.apps.turbo
+1737:12-18 01:28:02.537  2362  2554 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+=== PASS SIGNALS ===
+12-18 01:27:43.209 18065 18080 D WebSearchTool: done result_count=6 duration_ms=810
+12-18 01:27:42.388 18065 18080 D PocketNet: streamChat: [DONE] after 323 lines (161 data)
+12-18 01:27:46.528 18065 18082 D PocketNet: streamChat: [DONE] after 21 lines (10 data)
+12-18 01:27:50.262 18065 18080 D PocketNet: streamChat: [DONE] after 59 lines (29 data)

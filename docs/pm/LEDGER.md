@@ -2995,3 +2995,32 @@ Timestamp: 20261203T000225Z
 - Notification-trigger E2E beyond the log viewer (post a real notification containing `@pocket` and watch a session start) not exercised this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
 - Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log) still untracked by design.
+
+## Run 2026-12-18T06:18Z (PM cron, vc228 `1.0.228-578ce83c`, CI run 8090 success) — device upgraded vc226→vc228, QA PASS
+
+### Context
+- Script (06:15:25Z): HEAD==origin/main==`578ce83` (versioning: shared android-version workflow as the single source), no drift. CI run 8090 (push, 578ce83c) completed/success. Store tip `1.0.228-578ce83c` vc=228 sha256 `e9c6ea9588357ea5a2dd528d5247fe401dcd19f7238363eeae3914045b616372` size 52284972 built 2026-12-17T22:02:06+00:00. Device was on vc226 (`1.0.226-94bab4d`) — 2 versions behind store.
+- Live verify: `apps.ffilt.us/apps.json` catalog confirms `com.sutliff.pocket 1.0.228-578ce83c vc=228 sha e9c6ea958835` (matches HEAD/CI 8090). Telemetry `https://telemetry.ffilt.us/` = 405 (up). Store headers: `Cache-Control: no-store, no-cache, must-revalidate` present (prior runs verified; HEAD 405 by design).
+- Homelab MCP todo board: Pocket-related open = 5 carried HIGH (#1632, #1643, #1645, #1654, #1673 — none new/actionable; #1673 needs Pixel 8a not connected) + #2034 (this run's QA todo, claimed/completed). No new actionable Pocket todos.
+
+### Actions
+- Installed vc228 on Pixel 6a (transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`, model Pixel 6a 27271JEGR25574): downloaded `https://apps.ffilt.us/apk/Pocket/app-release.apk` (52284972 B), sha256 verified `e9c6ea9588357ea5a2dd528d5247fe401dcd19f7238363eeae3914045b616372` == catalog; `adb install -r` Success; post-install confirmed `versionCode=228 versionName=1.0.228-578ce83c`.
+- On-device QA delegated to subagent (deleg_f4ed581d, ts 20261218T061800Z); evidence verified inline by Rook (log greps + PNG headers/byte sizes).
+
+### QA Outcomes (delegated subagent deleg_f4ed581d, ts 20261218T061800Z; evidence re-verified by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=228 minSdk=26 targetSdk=28, versionName=`1.0.228-578ce83c`. Evidence: `docs/pm/logs/20261218T061800Z-identity.log`, `docs/pm/screenshots/20261218T061800Z-identity.png` (1080x2400 PNG).
+- Launch/no-crash PASS: `Displayed com.sutliff.pocket/.MainActivity for user 0: +306ms`; FATAL_COUNT=0 (no FATAL EXCEPTION/AndroidRuntime crash for com.sutliff.pocket). Evidence: `docs/pm/logs/20261218T061800Z-launch.log` (10976 B), `docs/pm/screenshots/20261218T061800Z-launch.png` (1080x2400 PNG).
+- Hello stream PASS: `PocketNet: streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 173 lines (86 data)`, `loop done, lines=173 data=86`. Evidence: `docs/pm/logs/20261218T061800Z-hello.log`, `docs/pm/screenshots/20261218T061800Z-hello.png` (1080x2400 PNG).
+- Web search PASS (real results): `WebSearchTool: start query_len=55 max_results=6` -> `response code=200 html_len=28405 duration_ms=810` -> `parsed titles=10 snippets=10` -> `done result_count=6 duration_ms=810`; follow-up stream `loop done, lines=21 data=10` (then subsequent turn started). No timeout/"No results found"/NetworkOnMainThreadException. Evidence: `docs/pm/logs/20261218T061800Z-websearch.log`, `docs/pm/screenshots/20261218T061800Z-websearch.png` (1080x2400 PNG).
+- Settings + trigger activity viewer PASS: Settings reachable; "Trigger activity (recent)" present (`trigger_section_found=yes (Notification triggers, Enabled — triggers active., Trigger activity (recent))`), no crash. Evidence: `docs/pm/logs/20261218T061800Z-settings.log`, `docs/pm/screenshots/20261218T061800Z-settings.png` (1080x2400), `docs/pm/screenshots/20261218T061800Z-trigger-log.png` (1080x2400).
+- Permission/dialog watch PASS: `mCurrentFocus=Window{... com.sutliff.pocket/com.sutliff.pocket.MainActivity}`, `FOCUS_OK=Pocket MainActivity`; no grant/dialog markers. Nothing tapped past. Evidence: `docs/pm/logs/20261218T061800Z-permission.log`.
+
+### Shipped
+- No Pocket code changes. Device upgraded to store/HEAD tip vc228 (`1.0.228-578ce83c`, CI 8090 success). Bookkeeping: QA evidence (ts 20261218T061800Z) + ledger updated.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS; #1643/#1654/#1632 persistent-env E2E + disk import/export/serve; #1673 Pixel 8a (not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
+- Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; runner-keeper/node-gatekeeper remain candidate parkers. Up this run.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
+- Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log, 20261218T000347Z/000358Z partial pre-run) still untracked by design (superseded/partial).

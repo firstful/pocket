@@ -1,0 +1,14 @@
+=== HELLO TEST ===
+timestamp=20261218T061800Z
+message_sent=hello
+=== KEY STREAM LINES ===
+574:12-18 01:24:38.977 17891 17906 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
+955:12-18 01:24:41.628 17891 17906 D PocketNet: streamChat: response code=200 content-type=text/event-stream
+956:12-18 01:24:41.629 17891 17906 D PocketNet: streamChat: first data (245 bytes): {"id":"chatcmpl-fb4fefa4ce6e430c90761486a3b0a0e4","object":"chat.completion.chunk","created":1797575079,"model":"ocg:iceman-contributor-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
+967:12-18 01:24:44.591 17891 17906 D PocketNet: streamChat: [DONE] after 173 lines (86 data)
+968:12-18 01:24:44.591 17891 17906 D PocketNet: streamChat: loop done, lines=173 data=86
+=== GATEWAY/ERROR CHECK ===
+28:12-18 01:23:52.276  2362  3768 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+478:12-18 01:24:32.302  2362  2554 D ImpulseConnection: timeout happen: com.google.android.apps.turbo
+=== DONE SUMMARY ===
+12-18 01:24:44.591 17891 17906 D PocketNet: streamChat: loop done, lines=173 data=86
