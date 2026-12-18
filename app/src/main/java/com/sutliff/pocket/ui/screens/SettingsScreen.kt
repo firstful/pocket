@@ -48,6 +48,7 @@ fun SettingsScreen(
     onNavigateToAgents: () -> Unit,
     onNavigateToPermissions: () -> Unit,
     onNavigateToTriggers: () -> Unit,
+    onNavigateToInvocations: () -> Unit,
     onNavigateToTelemetry: () -> Unit,
     onNavigateToImport: () -> Unit
 ) {
@@ -56,6 +57,7 @@ fun SettingsScreen(
         SettingsEntry("Remote agents", "OpenAI-shaped backends callable as remote_<name> tools", onNavigateToAgents),
         SettingsEntry("Permissions", "SMS, location and notification-listener opt-ins (all off by default)", onNavigateToPermissions),
         SettingsEntry("Triggers", "What Pocket reacts to: rules for notifications, SMS and calls", onNavigateToTriggers),
+        SettingsEntry("Invocations", "Every agent run a trigger started, with its prompt and result", onNavigateToInvocations),
         SettingsEntry("Telemetry", "OTEL logs endpoint", onNavigateToTelemetry),
         SettingsEntry("Config import", "Fetch configuration from a passphrase-protected HTTPS endpoint", onNavigateToImport)
     )

@@ -39,6 +39,7 @@ class CallReceiver : BroadcastReceiver() {
     private fun startAgentSession(context: Context, rule: TriggerRule, number: String, state: String) {
         val prompt = rule.renderPrompt(number, state)
         scope.launch {
+            val invocationId = InvocationStore.start(context, TriggerSource.CALL, rule, number, state, prompt)
             try {
                 val runtime = HeadlessAgentRuntime(
                     inferenceConfig = readConfig(context),
@@ -50,10 +51,12 @@ class CallReceiver : BroadcastReceiver() {
                     prompt = prompt,
                     onComplete = { result ->
                         Log.d(TAG, "Agent session completed: ${result.take(200)}")
+                        InvocationStore.finish(context, invocationId, InvocationRecord.STATUS_COMPLETED, result)
                     }
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
+                InvocationStore.finish(context, invocationId, InvocationRecord.STATUS_FAILED, e.message ?: e::class.java.simpleName)
                 Telemetry.logError(context, "CallReceiver", e)
             }
         }

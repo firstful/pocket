@@ -106,6 +106,10 @@ class NotificationTriggerService : NotificationListenerService() {
         ))
 
         scope.launch {
+            val prompt = rule.renderPrompt(pkg, fullText)
+            val invocationId = InvocationStore.start(
+                applicationContext, TriggerSource.NOTIFICATION, rule, pkg, fullText, prompt
+            )
             try {
                 val config = readConfig(applicationContext)
                 val runtime = HeadlessAgentRuntime(
@@ -113,7 +117,6 @@ class NotificationTriggerService : NotificationListenerService() {
                     workingDir = applicationContext.filesDir.absolutePath,
                     appContext = applicationContext
                 )
-                val prompt = rule.renderPrompt(pkg, fullText)
                 TriggerLog.append(applicationContext, TriggerLog.Entry(
                     ts = System.currentTimeMillis(), event = "agent_started", pkg = pkg, preview = fullText.take(160)
                 ))
@@ -122,6 +125,7 @@ class NotificationTriggerService : NotificationListenerService() {
                     prompt = prompt,
                     onComplete = { agentResult ->
                         Log.d(TAG, "Agent session completed: ${agentResult.take(200)}")
+                        InvocationStore.finish(applicationContext, invocationId, InvocationRecord.STATUS_COMPLETED, agentResult)
                         TriggerLog.append(applicationContext, TriggerLog.Entry(
                             ts = System.currentTimeMillis(), event = "agent_completed", pkg = pkg,
                             preview = fullText.take(120), detail = agentResult.take(300)
@@ -147,6 +151,7 @@ class NotificationTriggerService : NotificationListenerService() {
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
+                InvocationStore.finish(applicationContext, invocationId, InvocationRecord.STATUS_FAILED, e.message ?: e::class.java.simpleName)
                 Telemetry.logError(applicationContext, "NotificationTriggerService", e)
                 TriggerLog.append(applicationContext, TriggerLog.Entry(
                     ts = System.currentTimeMillis(), event = "agent_failed", pkg = pkg,
