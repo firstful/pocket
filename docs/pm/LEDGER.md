@@ -3024,3 +3024,26 @@ Timestamp: 20261203T000225Z
 - Watch: telemetry Deployment intermittently parked to 0/0 by an external actor despite GitOps `replicas:1` + `rook.io/lifecycle: persistent`; runner-keeper/node-gatekeeper remain candidate parkers. Up this run.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side.
 - Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log, 20261218T000347Z/000358Z partial pre-run) still untracked by design (superseded/partial).
+
+## Run 2026-12-18T18:10Z (PM cron, vc228 `1.0.228-578ce83c`, CI run 8090 success) — #2041 serve E2E re-probe: #1645 does NOT reproduce
+
+### Context
+- Script (18:10:55Z): HEAD==origin/main==`e18b865` (docs-only commit on top of build sha `578ce83`), no drift. Latest CI run 8090 (push, `578ce83c`) completed/success. Store tip `1.0.228-578ce83c` vc=228 sha256 `e9c6ea9588357ea5a2dd528d5247fe401dcd19f7238363eeae3914045b616372` (re-read live from apps.ffilt.us/apps.json this run) == device `versionCode=228 versionName=1.0.228-578ce83c` (Pixel 6a serial 27271JEGR25574). Telemetry `https://telemetry.ffilt.us/` = 405 (up, by design on GET). No open PRs in reeds/pocket.
+- Homelab MCP todo board: one actionable Pocket todo this run = #2041 (re-probe #1645 serve E2E on vc228 post-seccomp-fix; claimed by `rook-pm-cron`, ttl 3600). Carried, not new: #1632, #1643, #1645, #1654, #1673 (Pixel 8a not connected).
+
+### Probe (delegated to subagent; raw evidence re-verified by PM, not taken on trust)
+- Launch/no-crash PASS: `ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +90ms`, 0 `FATAL EXCEPTION` lines. Evidence: `docs/pm/logs/20261218T181434Z-launch.log`, `docs/pm/screenshots/20261218T181434Z-launch.png` (PNG 1080x2400).
+- proot isolation PASS (DebugExecReceiver, proot): [CASE_A] `python3 -c print("PY_OK")` rc=0; [CASE_B] socket + `SO_REUSEADDR` + bind `0.0.0.0:8080` + listen rc=0 `LISTEN_OK`; [CASE_C] thread `accept()` rc=0 `ACCEPT_THREAD_OK`. Evidence: `docs/pm/logs/20261218T181434Z-proot-isolation.log`.
+- serve tool E2E PASS (DebugToolReceiver -> real serve tool -> ProcessSupervisor): `serve start name=qa-http command=python3 -m http.server 8080 --bind 0.0.0.0` -> `started id=qa-http_1797617849267 pid=8524`; `serve list` -> `alive=true`; **curl from sutliffserver (192.168.1.2) received `"GET / HTTP/1.1" 200`** in the server log; `serve stop` -> `stopped qa-http_1797617849267`; `PocketProc: process qa-http_1797617849267 exited rc=0`; `serve list` -> `No supervised processes.` Evidence: `docs/pm/logs/20261218T181434Z-serve.log`.
+
+### Verdict
+- **#1645 (serve E2E, python http.server exits rc=255 / guest socket SIGSYS): does NOT reproduce on vc228.** The server bound the LAN interface, served a real HTTP 200 to another host, and exited rc=0 on explicit stop. No rc=255 anywhere in the probe. Recommend closing #1645 (gitea 1872) unless another trigger path still reproduces it.
+
+### Shipped
+- No Pocket code changes. Todo #2041 completed with the evidence above. Bookkeeping: this ledger entry + run evidence committed.
+
+### Open / Next (carried, no new regressions)
+- #1632/#1643/#1654 (persistent env E2E + disk import/export/serve), #1673 Pixel 8a (not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint; web_render on a true JS/SPA page; `web_fetch` 403 site-side.
+- Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log, 20261218T000347Z/000358Z partial pre-run) still untracked by design (superseded/partial).
