@@ -858,6 +858,60 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         }
     })
 
+    // Invocation history (trigger-fired agent runs)
+    registry.register(object : Tool {
+        override val name = "invocations"
+        override val description = "View trigger-fired agent invocations recorded on this device. Actions: list (recent runs, newest first), get (full prompt/result by id), clear."
+        override val parameters = buildJsonObject {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject("action") { put("type", "string"); put("description", "list|get|clear (default list)") }
+                putJsonObject("id") { put("type", "string"); put("description", "Invocation id (for get)") }
+                putJsonObject("limit") { put("type", "integer"); put("description", "Max records for list (default 10)") }
+            }
+        }
+        override fun execute(args: Map<String, String>): String {
+            return try {
+                val action = (args["action"] ?: "list").lowercase()
+                when (action) {
+                    "clear" -> {
+                        com.sutliff.pocket.triggers.InvocationStore.clear(ctx.context)
+                        "Invocations cleared"
+                    }
+                    "get" -> {
+                        val id = args["id"] ?: return "Error: id required"
+                        val rec = com.sutliff.pocket.triggers.InvocationStore.read(ctx.context).firstOrNull { it.id == id }
+                            ?: return "Invocation not found: $id"
+                        buildString {
+                            appendLine("id: ${rec.id}")
+                            appendLine("ts: ${rec.ts} finished: ${rec.finishedTs}")
+                            appendLine("status: ${rec.status}")
+                            appendLine("source: ${rec.source}")
+                            appendLine("rule: ${rec.ruleName} (${rec.ruleId})")
+                            appendLine("sender: ${rec.sender}")
+                            appendLine("event: ${rec.eventPreview}")
+                            appendLine("prompt:")
+                            appendLine(rec.prompt)
+                            appendLine("result:")
+                            appendLine(rec.result)
+                        }.trim()
+                    }
+                    "list" -> {
+                        val limit = (args["limit"]?.toIntOrNull() ?: 10).coerceIn(1, 50)
+                        val records = com.sutliff.pocket.triggers.InvocationStore.read(ctx.context).asReversed().take(limit)
+                        if (records.isEmpty()) return "No invocations recorded."
+                        records.joinToString("\n\n") { rec ->
+                            "id=${rec.id} status=${rec.status} source=${rec.source} rule=${rec.ruleName} sender=${rec.sender} ts=${rec.ts}\nevent=${rec.eventPreview.take(160)}\nresult=${rec.result.take(240).ifBlank { if (rec.status == "RUNNING") "(running)" else "(none)" }}"
+                        }
+                    }
+                    else -> "Error: unknown action $action (use list|get|clear)"
+                }
+            } catch (e: Exception) {
+                "Error: ${e.message}"
+            }
+        }
+    })
+
     // Virtual disk / persistent storage tools
     registry.register(object : Tool {
         override val name = "disk"
