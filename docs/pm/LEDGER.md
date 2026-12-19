@@ -3047,3 +3047,33 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint; web_render on a true JS/SPA page; `web_fetch` 403 site-side.
 - Stranded untracked evidence from earlier runs (20261215T120420Z set, 20261217T001346Z-websearch.log, 20261218T000347Z/000358Z partial pre-run) still untracked by design (superseded/partial).
+## Run 2026-12-19T00:02Z (PM cron, vc232 `1.0.232-dc22d4b8`, CI run 8596 success) — first QA for new settings/invocations features, PASS
+
+### Context
+- Script (00:02:46Z): HEAD==origin/main==`dc22d4b` (invocations: record every trigger-started agent run; previous 007822a settings nested screens + trigger rules add/edit UI), no drift. CI 8596 (push, dc22d4b8) completed/success. Store tip `1.0.232-dc22d4b8` vc=232 sha256 `8dd7d4920b9aaab854c086400f0087300d4fae8024ef911f8be61f0f3b8d00c4` size 52343168 built 2026-12-18T23:09:18+00:00. Device Pixel 6a already on vc232 (1.0.232-dc22d4b8). Telemetry https://telemetry.ffilt.us/ = 405 (up). apps.ffilt.us/apps.json 200 with `Cache-Control: no-store, no-cache, must-revalidate`/`Expires: 0`/`Pragma: no-cache`.
+- Homelab MCP todo board: 5 Pocket-related open todos (all carried HIGH, none newly actionable this run): #1632 umbrella, #1643 persistent-env E2E, #1645 serve rc=255/SIGSYS (last repro on vc228 did NOT reproduce — recommend close when convenient), #1654 bundle Linux userland, #1673 Pixel 8a (not connected). No claimed. This QA tracked as #2093 (created, claimed, completed).
+- Note: last full QA was on vc228 (06:18Z 2026-12-18). vc230/vc232 (new settings nested screens, trigger rules add/edit UI, invocations record) had no on-device QA until this run.
+
+### QA Outcomes (delegated subagent deleg_d13afd6c, ts 20261219T000500Z; evidence verified inline by PM + PM supplemented settings navigation)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=232 minSdk=26 targetSdk=28, versionName=`1.0.232-dc22d4b8`. Evidence: `docs/pm/logs/20261219T000500Z-identity.log`.
+- Launch/no-crash PASS: `ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +242ms`; no FATAL/AndroidRuntime crash for com.sutliff.pocket. Evidence: `docs/pm/logs/20261219T000500Z-launch.log`, `docs/pm/screenshots/20261219T000500Z-launch.png` (1080x2400).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 175 lines (87 data)`, `loop done, lines=175 data=87`. Evidence: `docs/pm/logs/20261219T000500Z-hello.log`, `docs/pm/screenshots/20261219T000500Z-hello.png`.
+- Web search PASS (real results, no timeout/"No results found"): `WebSearchTool: start query_len=37 max_results=8` -> `response code=200 html_len=28169 duration_ms=1021` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=1021`; follow-up streams completed (lines=167/29/481 data=83/14/240). Agent also exercised web_fetch + web_render (forecast.weather.gov, `WebRenderTool rendered len=239 webview=true`, `pip_added rounded=true zoom=80`, no crash). Evidence: `docs/pm/logs/20261219T000500Z-websearch.log`, `docs/pm/screenshots/20261219T000500Z-websearch.png`.
+- Settings nested screens PASS (new vc230 UI): main Settings screen shows nested entries Inference, Remote agents, Permissions, Telemetry, Config import, Triggers, Invocations. Evidence: `docs/pm/screenshots/20261219T000500Z-settings-main2.png`, `docs/pm/logs/20261219T000500Z-settings-main2-ui.xml`.
+- Trigger rules UI PASS (new vc230): Triggers screen shows "Notification command token" / "SMS keyword" / "Any incoming call" rules, "Restore default rules", "Add trigger" affordance. Evidence: `docs/pm/screenshots/20261219T000500Z-settings-triggers.png`, `docs/pm/logs/20261219T000500Z-settings-triggers-ui.xml`.
+- Invocations screen PASS (new vc232): shows real recorded invocation (`12-18 18:13:13 · Notification · com.android.shell`, "Notification command token", `@pocket invocation`, COMPLETED) with Refresh/Clear. Evidence: `docs/pm/screenshots/20261219T000500Z-settings-invocations.png`, `docs/pm/logs/20261219T000500Z-settings-invocations-ui.xml`.
+- Permission/dialog watch PASS: no EnhancedConfirmationDialog/GrantPermissionsActivity observed; no system dialog tapped past. Evidence: `docs/pm/logs/20261219T000500Z-permission.log`.
+
+### Notes / Minor
+- During websearch the agent invoked web_render (forecast.weather.gov) which left a PiP WebView overlay showing an "Oops! An Error Occurred" page after the run; this blocked the subagent's settings navigation (subagent captured `docs/pm/screenshots/20261219T000500Z-settings-error-overlay.png`). Not an app crash (web_render returned result_len=239, no FATAL); PM dismissed/relaunched and completed settings verification. UX papercut: stale/error PiP overlay can obscure UI until dismissed.
+- ADB Compose dumps report 0,0 bounds for drawer items (known Compose/UIAutomator limitation); PM navigated settings via top-bar icon tap.
+
+### Shipped
+- No Pocket code changes. QA evidence (ts 20261219T000500Z) + ledger updated. vc232 (`dc22d4b`, CI 8596 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1645 serve E2E rc=255/SIGSYS: last probe on vc228 did NOT reproduce (2026-12-18T18:10Z) — recommend closing #1645/#2041 follow-up when convenient.
+- #1632/#1643/#1654 persistent env E2E + disk import/export/serve + bundled userland; #1673 Pixel 8a (not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side. Stale PiP overlay UX (dismiss/auto-hide on error).
+- Stranded untracked partial evidence from 20261218T000347Z/000358Z remains untracked by design (superseded/partial).

@@ -1,0 +1,11 @@
+=== RUN SUMMARY ===
+timestamp_utc=20261219T000500Z
+transport=adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp
+model=Pixel 6a serial=27271JEGR25574
+package=com.sutliff.pocket versionCode=232 versionName=1.0.232-dc22d4b8 minSdk=26 targetSdk=28
+
+LAUNCH: Status=ok TotalTime=242ms WaitTime=243ms; FATAL_COUNT=0
+HELLO: streamChat response 200; [DONE] after 175 lines (87 data); loop done, lines=175 data=87
+WEBSEARCH: WebSearchTool start query_len=37 max_results=8; response code=200 html_len=28169 duration_ms=1021; parsed titles=10 snippets=10; done result_count=8 duration_ms=1021; no 'No results found'; no tool timeout
+SETTINGS: BLOCKED - tapped visible Settings icon (coords from prior screen) but app showed in-app 'Oops! An Error Occurred' overlay; on fresh launch top-bar controls exposed in UIA dump with 0,0 bounds, preventing reliable coordinate navigation. No system permission dialog observed.
+PERMISSION_WATCH: mCurrentFocus empty in dumpsys grep; no permission/EnhancedConfirmation/GrantPermissions dialog strings in logcat.
