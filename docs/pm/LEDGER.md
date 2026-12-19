@@ -3104,3 +3104,33 @@ Timestamp: 20261203T000225Z
 - Settings/Invocations UI screenshot not captured this run (partial QA) — re-confirm next run if desired; low risk given no UI change in vc234.
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side. Stale PiP overlay UX.
 - Stranded untracked partial evidence from 20261218T000347Z/000358Z remains untracked by design (superseded/partial).
+
+## Run 2026-12-19T12:10Z (PM cron, vc234 `1.0.234-6bf73a40`, CI run 8639 success) — QA PASS (delegated) + vc234 `invocations` tool verified on-device
+
+### Context
+- Script (12:10:19Z): HEAD==origin/main==`66feced` (docs: prior cron QA), no drift. CI 8639 (push, 6bf73a40) completed/success (jobs version/version/build all success; re-checked via gitea_get_action_run). Store tip `1.0.234-6bf73a40` vc=234 sha256 `d1b13a8d…4f72` size 52350740. Device already on vc234. apps.ffilt.us/apps.json 200 with `no-store, no-cache, must-revalidate`/`Expires: 0`/`Pragma: no-cache` (verified live); telemetry.ffilt.us 405 (up); appstore pod 1/1 (1d, 0 restarts); pocket-cfg pod 1/1 (3d, 0 restarts).
+- Store artifact byte check: downloaded `https://apps.ffilt.us/apk/Pocket/app-release.apk` → sha256 `d1b13a8d9b9a487fa6f40c74e741cbc1e329eaf266fc08996167be4d84ed4f72` size 52,350,740 == catalog.
+- Homelab MCP todo board: 299 open; 4 Pocket-related (#1632 umbrella, #1643 persistent-env E2E, #1654 bundle Linux userland, #1673 Pixel 8a not connected) — none newly actionable. Gitea issues API still 403 (token scope, pre-existing). This QA tracked as #2097 (created, claimed rook-pm-cron).
+
+### QA Outcomes (delegated subagent deleg_41868321, ts 20261219T121207Z–121539Z; every artifact re-verified inline by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574 via `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp`; versionCode=234 minSdk=26 targetSdk=28, versionName=`1.0.234-6bf73a40`. Evidence: `docs/pm/logs/20261219T121207Z-identity.log`, `docs/pm/screenshots/20261219T121207Z-identity.png`.
+- Launch/no-crash PASS: `mCurrentFocus=… com.sutliff.pocket/com.sutliff.pocket.MainActivity`, crash scan none. Evidence: `docs/pm/logs/20261219T121225Z-launch.log`, `docs/pm/screenshots/20261219T121225Z-launch.png`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 29 lines (14 data)`, `loop done, lines=29 data=14`. Evidence: `docs/pm/logs/20261219T121310Z-hello-stream.log`, `docs/pm/screenshots/20261219T121310Z-hello-stream.png`.
+- Web search PASS: `WebSearchTool: start query_len=49 max_results=8` → `response code=200 html_len=28801 duration_ms=855` → `parsed titles=10 snippets=10` → `done result_count=8 duration_ms=855`. Evidence: `docs/pm/logs/20261219T121443Z-web-search.log`, `docs/pm/screenshots/20261219T121443Z-web-search.png`.
+- Settings UI PASS: sections Inference (Server URL, API key, model, generation, system prompt, appearance), Remote agents, Permissions, Triggers. Evidence: `docs/pm/logs/20261219T121526Z-settings.log`, `docs/pm/screenshots/20261219T121526Z-settings.png`.
+- Permission watch PASS: no EnhancedConfirmationDialog/GrantPermissionsActivity; focus stayed Pocket; SMS/MMS + location `granted=false`, notifications + local-network `granted=true`. Evidence: `docs/pm/logs/20261219T121539Z-permission-watch.log`, `docs/pm/screenshots/20261219T121539Z-permission-watch.png`.
+- Note: subagent screenshots are landscape (2400x1080) except identity (1080x2400); device later observed in portrait (rotation 0) during PM inline checks. Cosmetic, not a QA failure.
+
+### vc234 delta verified: `invocations` tool executed on-device
+- PM inline (ts 20261219T122051Z): sent "list my recent invocations" in chat; transcript shows `Completed / invocations / Done / 28ms` → the new `invocations` tool (list/get/clear, `AndroidTools.kt`, commit 6bf73a4) actually executed on the device. Streams: two `streamChat` rounds (first `[DONE] after 11 lines (5 data)` = tool-call turn; final `[DONE] after 301 lines (150 data)`).
+- Evidence: `docs/pm/screenshots/20261219T122051Z-invocations-tool.png` (1080x2400), `docs/pm/logs/20261219T122051Z-invocations-tool-ui.xml` (shows prompt + `invocations` + 28ms), `docs/pm/logs/20261219T122051Z-invocations-tool-stream.log`. The tool RESULT content was not captured (chat scrolled; no tool-level log tag) — execution proven, output shape not.
+
+### Shipped
+- No Pocket code changes. QA evidence + ledger updated. vc234 (`6bf73a4`, CI 8639 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1632/#1643/#1654 persistent env E2E + disk import/export/serve + bundled userland; #1673 Pixel 8a (not connected).
+- OTEL E2E still unproven for `exec_done` (ingest up 405); endpoint default is telemetry.ffilt.us.
+- Idea: auto-hide the persistent web_render PiP when the render ends in an error page (today it stays until ✕ tapped; it blocked a prior QA subagent).
+- Idea: capture the `invocations` tool RESULT text next time (scroll to bottom after the reply, or add a Log.d in the tool).
+- Prior run's untracked `20261219T060815Z-04/05/06` settings/invocations artifacts remain untracked (superseded by this run's fresh settings capture; the 06 log contains no app/UI markers). `20261218T000347Z/000358Z` remains untracked by design.
