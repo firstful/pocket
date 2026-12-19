@@ -3134,3 +3134,24 @@ Timestamp: 20261203T000225Z
 - Idea: auto-hide the persistent web_render PiP when the render ends in an error page (today it stays until ✕ tapped; it blocked a prior QA subagent).
 - Idea: capture the `invocations` tool RESULT text next time (scroll to bottom after the reply, or add a Log.d in the tool).
 - Prior run's untracked `20261219T060815Z-04/05/06` settings/invocations artifacts remain untracked (superseded by this run's fresh settings capture; the 06 log contains no app/UI markers). `20261218T000347Z/000358Z` remains untracked by design.
+
+## Run 2026-12-19T18:0xZ (PM cron, vc234 `1.0.234-6bf73a40`, CI run 8639 success) — light QA PASS (delegated + PM inline)
+
+### Context
+- Script (18:02:18Z): HEAD==origin/main==`adf04a5`, no drift. CI 8639 (6bf73a40) completed/success. Store tip `1.0.234-6bf73a40` vc=234 sha256 `d1b13a8d…4f72` size 52350740 — re-verified live this run via `GET https://apps.ffilt.us/apps.json` (200; `Cache-Control: no-store, no-cache, must-revalidate` / `Expires: 0` / `Pragma: no-cache`; Pocket row matches). Device on vc234. `telemetry.ffilt.us` 405 (up). ADB transport `adb-27271JEGR25574-WKjTlT._adb-tls-connect._tcp` reachable via `adb devices -l`.
+- Homelab MCP todo board: 299 open; Pocket-related unchanged (#1632 umbrella, #1643 persistent-env E2E, #1654 bundle userland, #1673 Pixel 8a not connected) — none newly actionable. Gitea issues API still 403 (pre-existing token scope). This run tracked as #2106 (Gitea issue 2339).
+
+### QA Outcomes (delegated subagent deleg_29f1fffa, ts 20261219T1803Z–1806Z; every artifact verified inline by PM)
+- Identity PASS: Pixel 6a / 27271JEGR25574; versionCode=234 minSdk=26 targetSdk=28, versionName=`1.0.234-6bf73a40`. Evidence: `docs/pm/screenshots/20261219T180321Z-identity.png`.
+- Launch/no-crash PASS: `mCurrentFocus=Window{… com.sutliff.pocket/com.sutliff.pocket.MainActivity}`; monkey VM exit 0; crash grep none (also re-verified inline: `docs/pm/logs/20261219T180356Z-launch-inline.log`, `docs/pm/screenshots/20261219T180356Z-launch-inline.png`). Evidence: `docs/pm/logs/20261219T180330Z-launch.log`.
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 33 lines (16 data)`, `loop done, lines=33 data=16` (earlier attempt 25 lines/12 data). Evidence: `docs/pm/logs/20261219T180457Z-hello.log`, `docs/pm/logs/20261219T180353Z-hello.log`, `docs/pm/screenshots/20261219T180457Z-hello.png`.
+- Web search PASS (real results): `WebSearchTool: start query_len=46 max_results=8` → `response code=200 html_len=28854 duration_ms=914` → `parsed titles=10 snippets=10` → `done result_count=8`. Evidence: `docs/pm/logs/20261219T180536Z-websearch.log`, `docs/pm/screenshots/20261219T180536Z-websearch.png`.
+- Crash scan PASS: none in live buffer or session logs; pocket `NotificationTriggerService` FGS connection + `AgentApp` process present (alive, not a crash). Evidence: `docs/pm/logs/20261219T180615Z-crashscan.log`.
+
+### Shipped
+- No Pocket code changes. vc234 (`6bf73a4`, CI 8639 success) remains store tip + device build.
+
+### Open / Next (carried)
+- Idea (feasibility checked this run): `WebTools.kt` `render()` intentionally leaves the PiP visible after extraction and also on error/timeout (lines ~536-544) → call `dismissPipOnUi()` when `error != null` after `latch.await`. Small, low-risk; needs a CI build + on-device verify next run.
+- Idea: capture the `invocations` tool RESULT text next QA (scroll to bottom / add Log.d).
+- OTEL E2E `exec_done` still unproven; #1632/#1643/#1654 persistent env + disk import/export/serve + bundled userland; #1673 Pixel 8a (not connected).

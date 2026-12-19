@@ -1,0 +1,15 @@
+== launch @ 20261219T180330Z ==
+--- monkey output above; focus ---
+  mCurrentFocus=Window{d49acbd u0 com.sutliff.pocket/com.sutliff.pocket.MainActivity}
+  mFocusedApp=ActivityRecord{174450049 u0 com.sutliff.pocket/.MainActivity t29464}
+--- logcat crash grep ---
+<none>
+--- logcat tail (Pocket-related) ---
+12-19 13:03:31.592  1300  1300 I adbd    : adbd service requested 'shell,v2,raw:monkey -p com.sutliff.pocket -c android.intent.category.LAUNCHER 1'
+12-19 13:03:31.955 24291 24291 W Monkey  : args: [-p, com.sutliff.pocket, -c, android.intent.category.LAUNCHER, 1]
+12-19 13:03:31.993 24291 24291 W Monkey  :  arg: "com.sutliff.pocket"
+12-19 13:03:31.994 24291 24291 W Monkey  : data="com.sutliff.pocket"
+12-19 13:03:32.054  1701  2994 V ActivityTaskManager: TaskLaunchParamsModifier: phase=2 task=Task{c163626 #29464 type=standard A=10494:com.sutliff.pocket} activity=ActivityRecord{16432722 u0 com.sutliff.pocket/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@96050829 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@96050829 default-portrait freeform-size-mismatch=Rect(268, 663 - 812, 1743)
+12-19 13:03:32.054  1701  2994 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.sutliff.pocket/.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (com.android.shell) (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-19 13:03:32.058  6263  6278 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{com.sutliff.pocket/com.sutliff.pocket.MainActivity}, wasVisible=true, displayId=0, pipDisplayLayoutState#displayId=0
+12-19 13:03:33.172  2764  2803 D IwlanDataService: onCapabilitiesChanged: 130 [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED LinkUpBandwidth>=21148Kbps LinkDnBandwidth>=44946Kbps TransportInfo: <SSID: "SutliffIOT", BSSID: be:fb:e4:f5:82:ea, MAC: 46:86:42:9e:d1:d6, IP: /192.168.1.147, Security type: 2, Supplicant state: COMPLETED, Wi-Fi standard: 11ac, RSSI: -71, Link speed: 260Mbps, Tx Link speed: 260Mbps, Max Supported Tx Link speed: 866Mbps, Calculated Tx : 156Mbps, Rx Link speed: 351Mbps, Max Supported Rx Link speed: 866Mbps, Calculated Rx : 329Mbps, Frequency: 5220MHz, Net ID: 54, Metered hint: false, score: 100, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"SutliffIOT"wpa2-pskMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>> SignalStrength: -71 OwnerUid: 1000 AdminUids: [1000] SSID: "SutliffIOT" UnderlyingNetworks: Null]
