@@ -3077,3 +3077,30 @@ Timestamp: 20261203T000225Z
 - OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
 - Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side. Stale PiP overlay UX (dismiss/auto-hide on error).
 - Stranded untracked partial evidence from 20261218T000347Z/000358Z remains untracked by design (superseded/partial).
+
+## Run 2026-12-19T06:08Z (PM cron, vc234 `1.0.234-6bf73a40`, CI run 8639 success) — QA PASS (core smoke), #1645 closed
+
+### Context
+- Script (06:05:54Z): HEAD==origin/main==`6bf73a4` (tools: expose invocations list/get/clear), no drift. CI 8639 (push, 6bf73a40cc49) completed/success. Store tip `1.0.234-6bf73a40` vc=234 sha256 `d1b13a8d9b9a487fa6f40c74e741cbc1e329eaf266fc08996167be4d84ed4f72` size 52350740 built 2026-12-19T00:47:54+00:00. Device already on vc234 (`1.0.234-6bf73a40`, versionCode=234 minSdk=26 targetSdk=28). Telemetry `https://telemetry.ffilt.us/` = 405 (up). apps.ffilt.us/apps.json 200 with `Cache-Control: no-store, no-cache, must-revalidate`/`Expires: 0`/`Pragma: no-cache` (verified live).
+- Homelab MCP todo board: Pocket-related open actionable = #1632 (umbrella), #1643 (persistent-env E2E), #1645 (serve rc=255/SIGSYS, stale — last repro on vc228 did NOT reproduce), #1654 (bundle Linux userland), #1673 (Pixel 8a, not connected). No new actionable Pocket todos. This QA tracked as #2095 (created).
+
+### QA Outcomes (delegated subagent deleg_b3712dbd + PM inline verification; ts 20261219T060815Z)
+- Identity PASS: Pixel 6a / 27271JEGR25574, versionCode=234 minSdk=26 targetSdk=28, versionName=`1.0.234-6bf73a40`. Evidence: `docs/pm/logs/20261219T060815Z-01-launch.log` (includes adb identity context) + PM inline `dumpsys package`/`getprop` verification.
+- Launch/no-crash PASS: `ActivityTaskManager: Displayed com.sutliff.pocket/.MainActivity for user 0: +216ms`; monkey VM exit 0; no FATAL EXCEPTION/AndroidRuntime crash for com.sutliff.pocket (AndroidRuntime lines in log are monkey bootstrap only). Evidence: `docs/pm/logs/20261219T060815Z-01-launch.log`, `docs/pm/screenshots/20261219T060815Z-01-launch.png` (1080x2400).
+- Hello stream PASS: `streamChat: response code=200 content-type=text/event-stream`, `[DONE] after 367 lines (183 data)`, `loop done, lines=367 data=183`. Evidence: `docs/pm/logs/20261219T060815Z-02-hello.log`, `docs/pm/screenshots/20261219T060815Z-02-hello.png` (1080x2400).
+- Web search PASS (real results, no timeout/"No results found"): `WebSearchTool: start query_len=43 max_results=8` -> `response code=200 html_len=28335 duration_ms=943` -> `parsed titles=10 snippets=10` -> `done result_count=8 duration_ms=943`; follow-up streams completed (lines=29/541 data=14/270). Evidence: `docs/pm/logs/20261219T060815Z-03-websearch-pulled.log` (PM-pulled logcat excerpt), `docs/pm/screenshots/20261219T060815Z-03-websearch.png` (1080x2400).
+- Permission/dialog watch PASS: no EnhancedConfirmationDialog/GrantPermissionsActivity/grant markers in pulled logcat; `mCurrentFocus=Window{... com.sutliff.pocket/com.sutliff.pocket.MainActivity}`. Evidence: inline PM check (no dialog grep hits).
+- Settings/Invocations UI: NOT captured this run (subagent QA still in flight/partial; no settings screenshot/log produced before report). Not a regression signal (vc232 verified settings nested screens + Invocations + Triggers UI on 2026-12-19T00:02Z; vc234 change is tool-exposure only, no UI diff).
+
+### Actions
+- Closed #1645 (Pocket serve E2E rc=255/SIGSYS) as not-reproducing: vc228 probe evidence showed bind+listen+HTTP 200 served to 192.168.1.2 + clean exit rc=0 (see 2026-12-18T18:10Z ledger entry; evidence `docs/pm/logs/20261218T181434Z-serve.log`, `...-proot-isolation.log`). Claimed/completed by rook-pm-cron this run.
+
+### Shipped
+- No Pocket code changes. QA evidence (ts 20261219T060815Z) + ledger updated. vc234 (`6bf73a4`, CI 8639 success) remains store tip + device build.
+
+### Open / Next (carried, no new regressions)
+- #1632/#1643/#1654 persistent env E2E + disk import/export/serve + bundled Linux userland; #1673 Pixel 8a (not connected).
+- OTEL end-to-end still unproven: trigger an exec tool call and confirm `exec_done` lands at telemetry.ffilt.us (ingest up this run: 405).
+- Settings/Invocations UI screenshot not captured this run (partial QA) — re-confirm next run if desired; low risk given no UI change in vc234.
+- Carried idea: shorter first-byte timeout + "gateway slow — retry" hint. web_render on true JS/SPA page; `web_fetch` 403 site-side. Stale PiP overlay UX.
+- Stranded untracked partial evidence from 20261218T000347Z/000358Z remains untracked by design (superseded/partial).
