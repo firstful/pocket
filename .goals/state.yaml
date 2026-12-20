@@ -1,0 +1,18 @@
+schema: 1
+project: reeds/pocket
+planner:
+  last_run: "2026-12-20T02:26:48Z"
+next_task:
+  id: 1
+  goal_id: 1
+  title: "Align build-pocket-reed workflow with shared android-version job"
+  acceptance:
+    - "build-pocket-reed.yaml declares a `version` job using reeds/ci-pipelines/.gitea/workflows/android-version.yml@main with package com.sutliff.pocket (same as build-apk.yaml)"
+    - "build-pocket-reed.yaml build job has `needs: version` and passes VERSION_CODE/VERSION_NAME from needs.version.outputs into the build+publish step env"
+    - "Seed injection, signing, publish, and signature verification steps remain intact and unchanged in behavior"
+    - "YAML parses cleanly (python3 -c 'import yaml; yaml.safe_load(open(\".gitea/workflows/build-pocket-reed.yaml\"))' or equivalent)"
+    - "No Gradle/Android builds run locally; change is workflow-only and verifiable by static inspection"
+  mode: execute
+identity:
+  name: Ember
+  personality: "optimistic and energetic -- I love momentum, but I get genuinely frustrated when blocked by missing info"
