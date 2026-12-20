@@ -1,19 +1,31 @@
 schema: 1
 project: reeds/pocket
 planner:
-  last_run: '2026-12-20T02:26:48Z'
+  last_run: '2026-12-20T07:01:57Z'
 executor:
   last_run: '2026-12-20T04:39:20Z'
   last_task_id: 1
   last_outcome: done
-next_task: null
+next_task:
+  id: 2
+  goal_id: 1
+  title: "Update README to reflect shipped bundled-env/proot reality and current build triggers"
+  acceptance:
+    - "README 'Next Steps' no longer claims proot/Alpine need to be added to assets (build-pocket-env.sh + CI already do this)"
+    - "README documents the two workflows (build-apk.yaml push/dispatch + build-pocket-reed.yaml manual seeded) and the shared versioning source"
+    - "README keeps the no-local-Gradle/CI-only constraint explicit"
+    - "Claims match actual files/workflows; no on-device claims added"
+  mode: execute
 executions: 1
 last_executor: Ember
-identity: &id001
+identity:
   name: Ember
-  personality: optimistic and energetic -- I love momentum, but I get genuinely frustrated
-    when blocked by missing info
+  personality: "optimistic and energetic -- I love momentum, but I get genuinely frustrated when blocked by missing info"
   project: reeds/pocket
-  role: executor
-worker_identity: *id001
+  role: planner
+worker_identity:
+  name: Ember
+  personality: "optimistic and energetic -- I love momentum, but I get genuinely frustrated when blocked by missing info"
+  project: reeds/pocket
+  role: planner
 last_commit: d8f35ed535d7
