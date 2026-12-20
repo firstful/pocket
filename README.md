@@ -62,22 +62,27 @@ pocket/
 | `FOREGROUND_SERVICE` | Keep bridge alive |
 | `POST_NOTIFICATIONS` | Service notification |
 
-## Build
+## Build / CI
 
-```bash
-# Requires Android SDK 34, JDK 17
-./gradlew assembleDebug
-# APK: app/build/outputs/apk/debug/app-debug.apk
-```
+This repo is built in CI (Gitea Actions) — **no local Gradle/Android builds on sutliffserver**. The workflows run on the `[android]` runner with the `cimg/android:2026.07-node` image and build/publish via `scripts/ci-build-apks.py`.
+
+Both build workflows bundle the Linux env before building by running `scripts/build-pocket-env.sh`, which fetches an aarch64 Alpine minirootfs + a static proot binary and produces `app/src/main/assets/env/alpine-rootfs.tar.gz` and `app/src/main/assets/env/proot` (the `env/` assets are generated in CI, not committed).
+
+### Workflows
+
+- `.gitea/workflows/build-apk.yaml` (`build-apk`) — triggers on `push` to `app/**`, `app-manifest.yaml`, the workflow itself, or `scripts/ci-*.py` / `scripts/build-pocket-env.sh`, and on `workflow_dispatch`. Builds the normal app using `app-manifest.yaml`.
+- `.gitea/workflows/build-pocket-reed.yaml` (`build-pocket-reed`) — manual `workflow_dispatch` only. Injects a seeded config from the `POCKET_SEED_CONFIG_B64` secret into `app/src/main/assets/config.seed.json`, then builds/publishes using `app-manifest.reed.yaml` (private store dir `Pocket-Reed`). The seeded APK is personal and must not be published to the public store.
+
+### Versioning
+
+Both workflows use the same shared version job: `reeds/ci-pipelines/.gitea/workflows/android-version.yml@main` (with `package: com.sutliff.pocket`). The build job depends on that `version` job and passes `VERSION_CODE` / `VERSION_NAME` from its outputs into the build/publish step, keeping versioning consistent across normal and seeded builds.
 
 ## Configuration
 
-Inference config stored in DataStore. Set via:
-- `adb shell` + `am broadcast` to update DataStore
-- The in-app Settings screen
-- A **seeded build** (personal only): drop `app/src/main/assets/config.seed.json`
-  (see `config.seed.example.json`) before building; it is applied on first launch.
-  The file is gitignored and must never be committed — it can carry API keys.
+Inference config is stored in DataStore. It can be set via:
+- the in-app Settings screen
+- `adb shell` / broadcast tooling (device-side)
+- a **seeded build** (personal only): place `app/src/main/assets/config.seed.json` (see `config.seed.example.json`) before building; it is applied on first launch. The file is gitignored and must never be committed — it can carry API keys.
 
 Default: `http://llm.homelab.internal/v1`, model `auto`
 
@@ -107,8 +112,7 @@ Connect to `localhost:8765` and send JSON:
 
 ## Next Steps
 
-1. Add proot binary + Alpine rootfs to `assets/`
-2. Implement proot extraction on first launch
-3. Add more trigger types (notification listener, call receiver)
-4. Add SMS reply after agent completes
-5. Push to Gitea for CI builds
+- Implement proot extraction/bootstrapping on first launch (env assets are bundled by CI; runtime wiring still needs hardening).
+- Add more trigger types (notification listener, call receiver).
+- Add SMS reply after agent completes.
+- Continue hardening the headless runtime/bridge and keep CI/docs in sync with shipped behavior.

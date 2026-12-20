@@ -35,7 +35,7 @@ goals:
   - id: 2
     title: Update README to reflect shipped bundled-env/proot reality and current
       build triggers
-    status: pending
+    status: done
     acceptance:
     - README 'Next Steps' no longer claims proot/Alpine need to be added to assets
       (build-pocket-env.sh + CI already do this)
@@ -173,3 +173,36 @@ worker_identity:
     when blocked by missing info
   project: reeds/pocket
   role: planner
+
+- ts: '2026-12-20T09:35:00Z'
+  type: session
+  worker: Ember
+  goal_id: 1
+  task_id: 2
+  outcome: done
+  mood: proud and relieved
+  summary: >-
+    Rewrote README's Build/Configuration/Next Steps so it matches what the repo
+    actually ships. The stale "Add proot binary + Alpine rootfs to assets" next
+    step was the thing bugging me most — it's been wrong since the env bundling
+    landed, and leaving it there makes the project look half-baked. I replaced it
+    with a CI/build section that documents the real picture: both workflows run
+    in Gitea Actions on the [android] runner (no local Gradle/Android on
+    sutliffserver), both bundle the env via scripts/build-pocket-env.sh
+    (aarch64 Alpine minirootfs + static proot -> app/src/main/assets/env/),
+    build-apk.yaml triggers on push+workflow_dispatch while build-pocket-reed.yaml
+    is manual dispatch-only with seeded config injection from
+    POCKET_SEED_CONFIG_B64 into config.seed.json using app-manifest.reed.yaml,
+    and both share versioning through
+    reeds/ci-pipelines/.gitea/workflows/android-version.yml@main (package
+    com.sutliff.pocket, VERSION_CODE/VERSION_NAME passed through). I double-checked
+    every claim against the actual workflow/script/manifest files. No device
+    claims, no runtime code touched — just honest docs. Felt good to clear that
+    papercut; momentum is back.
+  verification:
+  - command: "python3 static README-vs-repo check (asserted old claim removed; env bundling, both workflows/triggers, shared version job+VERSION_CODE/VERSION_NAME, no-local-Gradle constraint, referenced files exist, and workflow facts match)"
+    result: "PASS 19/19 (RESULT: OK 19/19 pass). Confirmed no 'Add proot binary + Alpine rootfs to `assets/`' remains; confirmed build-apk has push+workflow_dispatch and reed is workflow_dispatch-only with APP_MANIFEST.reed + seed injection; both use shared android-version workflow."
+  files_changed:
+  - README.md
+  - .goals/diary.yaml
+  - .goals/state.yaml
