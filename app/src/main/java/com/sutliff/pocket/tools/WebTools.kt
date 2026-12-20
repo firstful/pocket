@@ -25,6 +25,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -460,13 +462,15 @@ object WebRenderManager {
                         }, 1500)
                     }
 
+                    // Main-frame errors only: this overload also fires for subresources
+                    // (ads, trackers), which must not mark a rendered page as failed.
                     override fun onReceivedError(
                         view: WebView?,
-                        errorCode: Int,
-                        description: String?,
-                        failingUrl: String?
+                        request: WebResourceRequest?,
+                        webError: WebResourceError?
                     ) {
-                        if (error == null) error = "WebView error $errorCode: $description"
+                        if (request?.isForMainFrame != true) return
+                        if (error == null) error = "WebView error ${webError?.errorCode}: ${webError?.description}"
                     }
                 }
                 wv.webViewClient = client
@@ -533,9 +537,9 @@ object WebRenderManager {
 
         val ok = latch.await(timeoutMs, TimeUnit.MILLISECONDS)
         if (!ok && error == null) error = "Timed out waiting for page render (${timeoutMs}ms)"
-        // If the render failed to produce content (error page / timeout / load error), dismiss the
-        // PiP so it doesn't linger over the UI; on success it intentionally stays for the user.
-        if (html.isNullOrBlank() && error != null) activity.runOnUiThread { dismissPipOnUi() }
+        // On failure (main-frame load error, extraction exception, or timeout) dismiss the PiP so
+        // it doesn't linger over the UI showing an error page; on success it intentionally stays.
+        if (error != null) activity.runOnUiThread { dismissPipOnUi() }
         Log.d("WebRenderManager", "await ok=$ok error=$error html_len=${html?.length ?: 0}")
         // PiP intentionally left visible on success — the WebView stays alive with the page loaded.
 
