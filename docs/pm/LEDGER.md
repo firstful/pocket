@@ -3155,3 +3155,24 @@ Timestamp: 20261203T000225Z
 - Idea (feasibility checked this run): `WebTools.kt` `render()` intentionally leaves the PiP visible after extraction and also on error/timeout (lines ~536-544) → call `dismissPipOnUi()` when `error != null` after `latch.await`. Small, low-risk; needs a CI build + on-device verify next run.
 - Idea: capture the `invocations` tool RESULT text next QA (scroll to bottom / add Log.d).
 - OTEL E2E `exec_done` still unproven; #1632/#1643/#1654 persistent env + disk import/export/serve + bundled userland; #1673 Pixel 8a (not connected).
+
+## Run 2026-12-20T00:0xZ (PM cron, vc234 -> vc239) — SHIPPED: web_render PiP dismiss-on-failure fix
+
+### Context
+- Script (00:06:17Z): HEAD==origin/main==`d4ff291`, no drift. CI 8639 (6bf73a40) success. Store tip `1.0.234-6bf73a40` vc=234. Device Pixel 6a vc234. Todo board: 299 open (Pocket-related unchanged: #1632/#1643/#1654/#1673). This run tracked as #2114 (Gitea issue 2347), claimed rook-pm-cron.
+
+### Shipped (two CI builds, both green)
+- `f673e3b` vc238 (CI run 9125 success): first attempt — dismiss PiP when `html.isNullOrBlank() && error != null`. INSUFFICIENT (proved on-device): on a main-frame load error the WebView still fires `onPageFinished` for its error page, so html was the error-page text (html_len=126) and the PiP stayed.
+- `aaba9e6` vc239 (CI run 9137 success): final fix in `WebTools.kt` `render()`:
+  1. `onReceivedError` now uses the `WebResourceRequest`/`WebResourceError` overload and returns early unless `isForMainFrame` (the old overload also fired for subresources like ads/trackers, which must not mark a good page as failed).
+  2. After `latch.await`, dismiss the PiP whenever `error != null` (main-frame load error, extraction exception, or timeout). Success still leaves the PiP visible by design.
+- Store tip now `1.0.239-aaba9e6b` vc=239 sha256 `21b931bb…5d6c` size 52,350,588; device updated vc238 -> vc239 (sha verified against apps.json before install).
+
+### On-device verification (DebugToolReceiver, real tool layer, foreground MainActivity)
+- FAIL case (`https://nonexistent.invalid/`, timeout 5000): `pip_added` -> `onPageFinished` -> `await ok=true error=WebView error -2: net::ERR_NAME_NOT_RESOLVED html_len=126`; uiautomator dump after: NO PiP ✕. Evidence: `docs/pm/logs/20261220T004725Z-pip-A-fail-debug.log`, `docs/pm/logs/20261220T004725Z-pip-A-fail-ui2.xml`, `docs/pm/screenshots/20261220T004634Z-pip-A-fail.png`.
+- GOOD case (`https://example.com/`, timeout 8000): PiP ✕ still present in dump after extraction (intended persistent behavior preserved). Evidence: `docs/pm/logs/20261220T004634Z-pip-B-good.log`, `docs/pm/logs/20261220T004634Z-pip-B-good-ui.xml`, `docs/pm/screenshots/20261220T004634Z-pip-B-good.png`.
+
+### Open / Next (carried)
+- OTEL E2E `exec_done` still unproven (ingest 405 = up). #1632/#1643/#1654 persistent env + disk import/export/serve + bundled userland; #1673 Pixel 8a (not connected).
+- Idea: capture the `invocations` tool RESULT text next QA (scroll to bottom / add Log.d).
+- QA note: `web_render` on a dead host returns the WebView error page text as its result (html path wins over the `Error:` branch). Consider returning the error instead when error != null; low priority.
