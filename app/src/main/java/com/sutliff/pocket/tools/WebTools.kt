@@ -533,8 +533,11 @@ object WebRenderManager {
 
         val ok = latch.await(timeoutMs, TimeUnit.MILLISECONDS)
         if (!ok && error == null) error = "Timed out waiting for page render (${timeoutMs}ms)"
+        // If the render failed to produce content (error page / timeout / load error), dismiss the
+        // PiP so it doesn't linger over the UI; on success it intentionally stays for the user.
+        if (html.isNullOrBlank() && error != null) activity.runOnUiThread { dismissPipOnUi() }
         Log.d("WebRenderManager", "await ok=$ok error=$error html_len=${html?.length ?: 0}")
-        // PiP intentionally left visible — the WebView stays alive with the page loaded.
+        // PiP intentionally left visible on success — the WebView stays alive with the page loaded.
 
         Log.d("WebRenderManager", "done html_len=${html?.length ?: 0} error=$error")
         return when {
