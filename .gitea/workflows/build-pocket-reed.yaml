@@ -3,7 +3,15 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The ONLY place versionCode/versionName are decided (git height, optional
+  # v<major>.<minor> tags, store monotonic floor).
+  version:
+    uses: reeds/ci-pipelines/.gitea/workflows/android-version.yml@main
+    with:
+      package: com.sutliff.pocket
+
   build:
+    needs: version
     runs-on: [android]
     container:
       image: cimg/android:2026.07-node
@@ -54,6 +62,8 @@ jobs:
 
       - name: Build + publish (seeded, private store dir)
         env:
+          VERSION_CODE: ${{ needs.version.outputs.version_code }}
+          VERSION_NAME: ${{ needs.version.outputs.version_name }}
           APP_MANIFEST: app-manifest.reed.yaml
           APPSTORE_PUBLISH_TOKEN: ${{ secrets.APPSTORE_PUBLISH_TOKEN }}
           APPSTORE_URL: http://apps.ffilt.us
