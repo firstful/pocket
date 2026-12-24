@@ -406,6 +406,10 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/AndroidTools.kt" in text,
               f"{rel}: push trigger watches AndroidTools.kt (disk-path confinement guard)",
               f"{rel}: push paths do not watch AndroidTools.kt -- the disk-path confinement guard would only run inside full builds")
+
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/BoundedProcessOutput.kt" in text,
+              f"{rel}: push trigger watches BoundedProcessOutput.kt (bounded subprocess IO guard)",
+              f"{rel}: push paths do not watch BoundedProcessOutput.kt -- the bounded subprocess IO guard would only run inside full builds")
     rpt.check("app/src/main/java/com/sutliff/pocket/network/NetworkMonitor.kt" in text,
               f"{rel}: push trigger watches NetworkMonitor.kt (README permission-consumer guard)",
               f"{rel}: push paths do not watch NetworkMonitor.kt -- the ACCESS_NETWORK_STATE consumer guard would only run inside full builds")
@@ -1225,6 +1229,107 @@ def check_readme_inventory(rpt, root):
                   f"README.md: STALE '{stale}' claim present -- MainActivity now hosts AppNavigation (ChatScreen + Settings screens), there is no minimal status screen")
 
 
+
+def check_bounded_subprocess_io(rpt, root):
+    """Sync proot/host subprocess tools must be bounded (no OOM/hang).
+
+    exec/pkg/disk export|import in AndroidTools.kt used to do
+    process.inputStream.bufferedReader().readText() + process.waitFor()
+    with no timeout and no size cap — an unbounded-output or hanging
+    command OOMs the app or hangs the agent session forever. The fix is
+    a single helper (BoundedProcessOutput.runBounded/runBoundedToString)
+    that drains on a daemon thread, caps stored output, enforces a
+    wall-clock waitFor(timeout), destroyForcibly() kills on timeout, and
+    formats timed-out runs as "Exit code: Timeout" with a truncation
+    marker. The cap/format decision is pure (cap/format) for plain-JVM
+    unit tests. Structural needles: no readText()/bare waitFor() in
+    AndroidTools sync paths, and the helper owns the timeout+kill+cap.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    tools_rel = f"{pkg}/tools/AndroidTools.kt"
+    helper = read_text(root, helper_rel)
+    tools = read_text(root, tools_rel)
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded subprocess IO guard)")
+    else:
+        rpt.check("object BoundedProcessOutput" in helper,
+                  f"{helper_rel}: declares BoundedProcessOutput helper",
+                  f"{helper_rel}: missing BoundedProcessOutput object")
+        rpt.check("fun cap(" in helper and "TRUNCATED_MARKER" in helper,
+                  f"{helper_rel}: exposes pure cap() decision with a truncation marker",
+                  f"{helper_rel}: missing pure cap() / TRUNCATED_MARKER (cap decision must be testable)")
+        rpt.check('fun format(' in helper and 'if (timedOut) "Timeout"' in helper and '"Exit code: $code' in helper,
+                  f"{helper_rel}: exposes pure format() that renders Exit code: Timeout for timed-out runs",
+                  f"{helper_rel}: missing pure format() / Timeout rendering")
+        rpt.check("fun runBounded(" in helper and "fun runBoundedToString(" in helper,
+                  f"{helper_rel}: exposes runBounded/runBoundedToString for sync tool paths",
+                  f"{helper_rel}: missing runBounded/runBoundedToString entry points")
+        rpt.check("waitFor(timeoutMs, TimeUnit.MILLISECONDS)" in helper,
+                  f"{helper_rel}: enforces wall-clock timeout via waitFor(timeoutMs, ...)",
+                  f"{helper_rel}: missing timeout waitFor(timeoutMs, ...) -- a hanging command would hang the agent")
+        rpt.check("destroyForcibly()" in helper,
+                  f"{helper_rel}: kills timed-out process with destroyForcibly()",
+                  f"{helper_rel}: missing destroyForcibly() -- timed-out process would leak")
+        rpt.check("DEFAULT_MAX_CHARS" in helper and "DEFAULT_TIMEOUT_MS" in helper,
+                  f"{helper_rel}: defines DEFAULT_MAX_CHARS/DEFAULT_TIMEOUT_MS bounds",
+                  f"{helper_rel}: missing default bound constants")
+        # structural: bounded drain loop (NOT readText(), which would hang on
+        # an unclosed stream / ignore the cap). Needle the actual read loop.
+        rpt.check("val buf = CharArray(" in helper and "reader.read(buf)" in helper and "sb.append(buf, 0, minOf(n, remaining))" in helper,
+                  f"{helper_rel}: drains stream via bounded reader loop (CharArray/read/append capped), not readText()",
+                  f"{helper_rel}: missing bounded reader loop -- output collection is not capped/drained safely")
+        # structural: drain keeps reading after cap (pipe-deadlock guard)
+        rpt.check("n > remaining" in helper and "truncated.set(true)" in helper,
+                  f"{helper_rel}: caps stored output but keeps draining to avoid pipe-full deadlock",
+                  f"{helper_rel}: missing drain-after-cap logic -- capped process may block on a full pipe")
+
+    if tools is None:
+        rpt.fail(f"{tools_rel} MISSING (bounded subprocess IO guard)")
+    else:
+        rpt.check("readText()" not in tools,
+                  f"{tools_rel}: no unbounded readText() in sync subprocess paths",
+                  f"{tools_rel}: still contains readText() -- unbounded stdout read can OOM/hang the agent")
+        rpt.check(".waitFor()" not in tools,
+                  f"{tools_rel}: no bare waitFor() without timeout in sync subprocess paths",
+                  f"{tools_rel}: still contains bare waitFor() with no timeout -- a hanging command would hang the agent")
+        rpt.check("BoundedProcessOutput.runBounded(process)" in tools,
+                  f"{tools_rel}: exec path collects bounded result via BoundedProcessOutput.runBounded(process)",
+                  f"{tools_rel}: exec path missing BoundedProcessOutput.runBounded(process)")
+        rpt.check(tools.count("BoundedProcessOutput.runBoundedToString(process)") >= 3,
+                  f"{tools_rel}: pkg + disk export/import use BoundedProcessOutput.runBoundedToString(process)",
+                  f"{tools_rel}: pkg/disk sync paths missing BoundedProcessOutput.runBoundedToString(process) (need >=3)")
+        rpt.check("BoundedProcessOutput.format(result.exitCode, result.output, result.timedOut)" in tools,
+                  f"{tools_rel}: exec formats bounded result (preserving Exit code: Timeout semantics)",
+                  f"{tools_rel}: exec missing BoundedProcessOutput.format(...) on bounded result")
+
+    # workflow watch
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/BoundedProcessOutput.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches BoundedProcessOutput.kt (bounded subprocess IO guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch BoundedProcessOutput.kt -- the bounded subprocess IO guard would only run inside full builds")
+
+    # unit test coverage for the pure cap/format decision
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded subprocess IO cap/format unit tests)")
+    else:
+        for needle, label in (
+                ("class BoundedProcessOutputTest", "BoundedProcessOutputTest class"),
+                ("BoundedProcessOutput.cap(", "cap() pure-decision coverage"),
+                ("BoundedProcessOutput.format(", "format() pure-decision coverage"),
+                ('"Exit code: Timeout', "Exit code: Timeout formatting expectation"),
+                ("TRUNCATED_MARKER", "truncation-marker coverage"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- cap/format unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- cap/format tests must stay Android-free pure logic")
+
 def check_jvm_unit_tests(rpt, root):
     """First JVM unit tests exist, stay pure-logic, and gate the build.
 
@@ -1391,6 +1496,7 @@ def main(argv=None):
     check_readme_bridge_protocol(rpt, root)
     check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
+    check_bounded_subprocess_io(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 

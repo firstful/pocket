@@ -668,10 +668,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 return try {
                     val pb = pm.newProcessBuilder(command, cwd)
                     val process = pb.redirectErrorStream(true).start()
-                    val output = process.inputStream.bufferedReader().readText()
-                    val exitCode = process.waitFor()
-                    emit(exitCode, output.toByteArray().size, false)
-                    "Exit code: $exitCode\n$output"
+                    val result = BoundedProcessOutput.runBounded(process)
+                    emit(result.exitCode, result.output.toByteArray().size, false, if (result.timedOut) "timeout" else null)
+                    BoundedProcessOutput.format(result.exitCode, result.output, result.timedOut)
                 } catch (e: Exception) {
                     emit(null, 0, false, e.message)
                     "Error: ${e.message}"
@@ -686,10 +685,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         environment()["PATH"] = "/system/bin:/system/xbin:/vendor/bin:" + (environment()["PATH"] ?: "")
                     }
                     .start()
-                val output = process.inputStream.bufferedReader().readText()
-                val exitCode = process.waitFor()
-                emit(exitCode, output.toByteArray().size, true)
-                "Exit code: $exitCode\n$output"
+                val result = BoundedProcessOutput.runBounded(process)
+                emit(result.exitCode, result.output.toByteArray().size, true, if (result.timedOut) "timeout" else null)
+                BoundedProcessOutput.format(result.exitCode, result.output, result.timedOut)
             } catch (e: Exception) {
                 emit(null, 0, true, e.message)
                 "Error: ${e.message}"
@@ -869,9 +867,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             return try {
                 val pb = pm.newProcessBuilder(cmd, "/workspace")
                 val process = pb.redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().readText()
-                val exitCode = process.waitFor()
-                "Exit code: $exitCode\n$output".trim().take(12000)
+                BoundedProcessOutput.runBoundedToString(process)
             } catch (e: Exception) { "Error: ${e.message}" }
         }
     })
@@ -992,9 +988,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         val cmd = "tar -czf ${shellQuote(outPath)} -C ${shellQuote(source)} . && echo EXPORT_OK && ls -lh ${shellQuote(outPath)}"
                         val pb = pm.newProcessBuilder(cmd, "/workspace")
                         val process = pb.redirectErrorStream(true).start()
-                        val output = process.inputStream.bufferedReader().readText()
-                        val exitCode = process.waitFor()
-                        "Exit code: $exitCode\n$output".trim().take(12000)
+                        BoundedProcessOutput.runBoundedToString(process)
                     }
                     "import" -> {
                         if (name.isBlank()) return "Error: name required (disk filename in /disks, e.g. mydisk.tar.gz or mydisk)"
@@ -1008,9 +1002,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         val cmd = "mkdir -p ${shellQuote(target)} && tar -xzf ${shellQuote("/disks/${file.name}")} -C ${shellQuote(target)} && echo IMPORT_OK && find ${shellQuote(target)} | head -40"
                         val pb = pm.newProcessBuilder(cmd, "/workspace")
                         val process = pb.redirectErrorStream(true).start()
-                        val output = process.inputStream.bufferedReader().readText()
-                        val exitCode = process.waitFor()
-                        "Exit code: $exitCode\n$output".trim().take(12000)
+                        BoundedProcessOutput.runBoundedToString(process)
                     }
                     "delete" -> {
                         if (name.isBlank()) return "Error: name required"
