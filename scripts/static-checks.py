@@ -21,7 +21,11 @@ drift this repo has already shipped once:
     html before ``Error:`` -- on a main-frame failure the WebView still
     fires ``onPageFinished`` for its internal error page, so html-first
     returns error-page text instead of the real failure (and loses the
-    main-frame-only error filter / dismiss-on-error PiP behaviour).
+    main-frame-only error filter / dismiss-on-error PiP behaviour);
+  * the README "Next Steps" re-listing shipped work as TODO -- proot
+    extraction/bootstrapping (``ProotManager.ensureReady``), the
+    notification/call triggers, and the SMS reply all shipped long ago;
+    the guard cross-checks README claims against the implementing code.
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -360,6 +364,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in text,
               f"{rel}: push trigger watches WebTools.kt (web_render error-precedence guard)",
               f"{rel}: push paths do not watch WebTools.kt -- the web_render guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt" in text,
+              f"{rel}: push trigger watches ProotManager.kt (README Next Steps guard)",
+              f"{rel}: push paths do not watch ProotManager.kt -- the README Next Steps guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -570,6 +577,51 @@ def check_web_render_error_precedence(rpt, root):
               f"{rel}: render() must check error before html -- onPageFinished fires for the WebView error page, so html-first returns error-page text instead of Error:")
 
 
+def check_readme_next_steps(rpt, root):
+    """README Next Steps must track shipped reality, cross-checked in code.
+
+    The old Next Steps listed three things as TODOs that had already
+    shipped: proot extraction/bootstrapping (``ProotManager.ensureReady``
+    + bundled-asset extraction), notification-listener/call triggers,
+    and the SMS reply after an SMS-triggered session. Verify the
+    implementing code is still there, that README names it, and that the
+    stale TODO phrasing never comes back.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    proot_rel = f"{pkg}/runtime/ProotManager.kt"
+    proot = read_text(root, proot_rel) or ""
+    for needle, label in (
+            ("ensureReady(", "ensureReady() first-launch bootstrapping"),
+            ("extractBundledProot(", "extractBundledProot() (bundled env/proot asset)"),
+            ("extractBundledAlpine(", "extractBundledAlpine() (bundled Alpine rootfs asset)")):
+        rpt.check(needle in proot,
+                  f"{proot_rel}: {label} present (README proot claim is shipped, not TODO)",
+                  f"{proot_rel}: {label} MISSING -- README Next Steps claim would be stale the other way")
+
+    sms_rel = f"{pkg}/triggers/SmsTriggerReceiver.kt"
+    sms = read_text(root, sms_rel) or ""
+    rpt.check("sendTextMessage" in sms and "sendMultipartTextMessage" in sms,
+              f"{sms_rel}: SMS reply on completion present (sendTextMessage/sendMultipartTextMessage)",
+              f"{sms_rel}: SMS reply sending MISSING -- README claim would be stale the other way")
+    for rel in (f"{pkg}/triggers/CallReceiver.kt",
+                f"{pkg}/triggers/NotificationTriggerService.kt"):
+        check_path_exists(rpt, root, rel,
+                          f"{rel} (shipped trigger named in README)")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("ProotManager" in readme,
+              "README.md: names ProotManager for the shipped proot extraction/bootstrap",
+              "README.md: no longer names ProotManager -- shipped proot reality undocumented")
+    readme_lower = readme.lower()
+    for stale in (
+            "Implement proot extraction/bootstrapping on first launch",
+            "Add more trigger types (notification listener, call receiver)",
+            "Add SMS reply after agent completes"):
+        rpt.check(stale.lower() not in readme_lower,
+                  f"README.md: stale Next Step gone ({stale!r} -- already shipped)",
+                  f"README.md: STALE Next Step re-listed as TODO: {stale!r} -- this already shipped (see ProotManager/triggers/SmsTriggerReceiver)")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -658,6 +710,7 @@ def main(argv=None):
     check_gradle_and_manifest_xml(rpt, root)
     check_scripts(rpt, root)
     check_web_render_error_precedence(rpt, root)
+    check_readme_next_steps(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "

@@ -25,11 +25,14 @@ pocket/
 │   ├── network/
 │   │   └── InferenceClient.kt   # OpenAI-compatible API client
 │   ├── runtime/
-│   │   └── HeadlessAgentRuntime.kt  # LLM streaming + tool execution
+│   │   ├── HeadlessAgentRuntime.kt  # LLM streaming + tool execution
+│   │   └── ProotManager.kt          # proot/Alpine extraction + provisioning (ensureReady)
 │   ├── tools/
 │   │   └── ToolRegistry.kt      # exec, fs_read, fs_list, health
 │   └── triggers/
-│       ├── SmsTriggerReceiver.kt    # SMS regex → agent session
+│       ├── SmsTriggerReceiver.kt    # SMS regex → agent session (+ SMS reply)
+│       ├── CallReceiver.kt          # Incoming-call ringing → agent session
+│       ├── NotificationTriggerService.kt  # Notification listener → agent session
 │       └── BootReceiver.kt          # Restart service on boot
 ```
 
@@ -42,9 +45,11 @@ pocket/
 - Headless operation — no UI required for agent execution
 
 ### Event Triggers
-- **SMS Trigger**: Regex match on sender/body → spawns background agent session
+- **SMS Trigger**: Regex match on sender/body → spawns background agent session; the result is sent back by SMS (multipart when needed, notification fallback on failure)
+- **Call Trigger**: Incoming-call ringing → agent session (`CallReceiver`, rules in `TriggerStore`)
+- **Notification Trigger**: Posted notifications → agent session (`NotificationTriggerService`, opt-in notification listener)
 - **Boot Trigger**: Auto-starts bridge service on device boot
-- Extensible: add more `BroadcastReceiver`s for other events (notifications, calls, etc.)
+- Rules for all triggers come from `TriggerStore` (Settings > Triggers); SMS/notification triggers are opt-in and disabled by default
 
 ### Bridge Service
 - Foreground service keeps proot + agent alive
@@ -58,6 +63,8 @@ pocket/
 | `INTERNET` | Inference server communication |
 | `RECEIVE_SMS` | SMS trigger receiver |
 | `READ_SMS` | Read SMS content |
+| `SEND_SMS` | SMS reply after an SMS-triggered agent session completes |
+| `READ_PHONE_STATE` | Call trigger receiver (incoming-call state/number) |
 | `RECEIVE_BOOT_COMPLETED` | Auto-start on boot |
 | `FOREGROUND_SERVICE` | Keep bridge alive |
 | `POST_NOTIFICATIONS` | Service notification |
@@ -79,7 +86,7 @@ Both workflows use the same shared version job: `reeds/ci-pipelines/.gitea/workf
 
 ### Static checks
 
-`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, the secret-file guards in `.gitignore`, and `WebTools.kt`'s `web_render` error precedence (`Error:` must win over extracted WebView error-page text on a main-frame failure). It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
+`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, the secret-file guards in `.gitignore`, `WebTools.kt`'s `web_render` error precedence (`Error:` must win over extracted WebView error-page text on a main-frame failure), and the README Next Steps: shipped proot/trigger/SMS-reply work (verified against `ProotManager.kt`, the trigger receivers, and `SmsTriggerReceiver.kt`'s SMS reply) must not reappear there as TODOs. It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
 
 ```sh
 python3 scripts/static-checks.py
@@ -122,7 +129,15 @@ Connect to `localhost:8765` and send JSON:
 
 ## Next Steps
 
-- Implement proot extraction/bootstrapping on first launch (env assets are bundled by CI; runtime wiring still needs hardening).
-- Add more trigger types (notification listener, call receiver).
-- Add SMS reply after agent completes.
+Already shipped (earlier versions of this list had these as TODOs — they are implemented, verified against the code below):
+
+- **proot/Alpine extraction + bootstrapping on first launch** — `runtime/ProotManager.kt` `ensureReady()` extracts the CI-bundled `env/proot` and `env/alpine-rootfs.tar.gz` assets (`extractBundledProot()` / `extractBundledAlpine()`), falls back to downloading proot/Alpine when no bundled env ships, re-extracts when a new bundled image ships (versioned marker), and provisions packages via `provisionPackages()` when not pre-provisioned.
+- **Notification listener + call receiver triggers** — `triggers/NotificationTriggerService.kt` and `triggers/CallReceiver.kt`, alongside SMS and boot, with rules in `TriggerStore`. SMS and notification triggers are opt-in and disabled by default.
+- **SMS reply after agent completes** — `triggers/SmsTriggerReceiver.kt` sends the session result back via `SmsManager` (multipart when long, notification fallback if sending fails).
+
+Still open:
+
+- On-device validation of the first-launch extraction/provisioning path (CI bundles the env into the APK, but extraction on a real device is not exercised by CI or static checks).
+- Harden `ProotManager.extractTarGz()`: it requires `/system/bin/tar` and throws when tar is absent — add a fallback tar extraction that does not depend on the system binary.
+- Add trigger types beyond SMS/call/notification/boot.
 - Continue hardening the headless runtime/bridge and keep CI/docs in sync with shipped behavior.
