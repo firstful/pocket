@@ -16,7 +16,12 @@ drift this repo has already shipped once:
     ``assets/env/`` tree getting committed;
   * ``AndroidManifest.xml`` declaring components whose classes are gone,
     or the package identity in ``app/build.gradle.kts`` diverging from
-    the manifests/workflows.
+    the manifests/workflows;
+  * ``WebTools.kt`` ``WebRenderManager.render()`` returning extracted
+    html before ``Error:`` -- on a main-frame failure the WebView still
+    fires ``onPageFinished`` for its internal error page, so html-first
+    returns error-page text instead of the real failure (and loses the
+    main-frame-only error filter / dismiss-on-error PiP behaviour).
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -352,6 +357,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("gradlew" not in text and "ci-build-apks" not in text,
               f"{rel}: stays lightweight (no Gradle/build step)",
               f"{rel}: contains a Gradle/build step -- this workflow must stay static-only")
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in text,
+              f"{rel}: push trigger watches WebTools.kt (web_render error-precedence guard)",
+              f"{rel}: push paths do not watch WebTools.kt -- the web_render guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -537,6 +545,31 @@ def check_scripts(rpt, root):
               "scripts/build-pocket-env.sh: env output paths changed")
 
 
+def check_web_render_error_precedence(rpt, root):
+    rel = "app/src/main/java/com/sutliff/pocket/tools/WebTools.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (web_render error-precedence guard)")
+        return
+    # Only main-frame failures may set `error` (this overload also fires
+    # for subresources), matching the dismiss-on-any-error PiP logic below.
+    rpt.check("request?.isForMainFrame != true" in text,
+              f"{rel}: onReceivedError only records main-frame failures",
+              f"{rel}: main-frame filter (isForMainFrame) missing -- subresource errors would fail a good render")
+    rpt.check("if (error != null) activity.runOnUiThread { dismissPipOnUi() }" in text,
+              f"{rel}: PiP is dismissed whenever render() recorded an error",
+              f"{rel}: PiP dismiss-on-error missing -- failed renders would leave the PiP lingering")
+    # The return must test error before html: on a main-frame failure the
+    # WebView still fires onPageFinished for its error page, so EXTRACT_JS
+    # returns that page's text and an html-first return masks the failure.
+    err_branch = re.search(r'!error\.isNullOrBlank\(\)\s*->\s*"Error:', text)
+    html_branch = re.search(r'!html\.isNullOrBlank\(\)\s*->', text)
+    rpt.check(err_branch is not None and html_branch is not None
+              and err_branch.start() < html_branch.start(),
+              f"{rel}: render() returns Error: before extracted html (error page must not mask a main-frame failure)",
+              f"{rel}: render() must check error before html -- onPageFinished fires for the WebView error page, so html-first returns error-page text instead of Error:")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -624,6 +657,7 @@ def main(argv=None):
     check_manifests(rpt, root)
     check_gradle_and_manifest_xml(rpt, root)
     check_scripts(rpt, root)
+    check_web_render_error_precedence(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "

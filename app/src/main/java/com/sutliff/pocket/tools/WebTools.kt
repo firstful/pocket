@@ -544,9 +544,16 @@ object WebRenderManager {
         // PiP intentionally left visible on success — the WebView stays alive with the page loaded.
 
         Log.d("WebRenderManager", "done html_len=${html?.length ?: 0} error=$error")
+        // Error wins over extracted text: `error` is only set for real failures
+        // (main-frame onReceivedError, extraction exception, timeout) and is
+        // already treated as fatal above (PiP dismissed). But the WebView still
+        // fires onPageFinished for its internal error page, so on a main-frame
+        // failure EXTRACT_JS returns that error page's text -- returning html
+        // first would mask the failure and bypass the "Error:" check in
+        // WebRenderTool.execute.
         return when {
-            !html.isNullOrBlank() -> html!!
             !error.isNullOrBlank() -> "Error: $error"
+            !html.isNullOrBlank() -> html!!
             else -> ""
         }
     }

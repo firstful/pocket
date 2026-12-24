@@ -79,7 +79,7 @@ Both workflows use the same shared version job: `reeds/ci-pipelines/.gitea/workf
 
 ### Static checks
 
-`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, and the secret-file guards in `.gitignore`. It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
+`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, the secret-file guards in `.gitignore`, and `WebTools.kt`'s `web_render` error precedence (`Error:` must win over extracted WebView error-page text on a main-frame failure). It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
 
 ```sh
 python3 scripts/static-checks.py
