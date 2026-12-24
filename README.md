@@ -131,13 +131,12 @@ Connect to `localhost:8765` and send JSON:
 
 Already shipped (earlier versions of this list had these as TODOs — they are implemented, verified against the code below):
 
-- **proot/Alpine extraction + bootstrapping on first launch** — `runtime/ProotManager.kt` `ensureReady()` extracts the CI-bundled `env/proot` and `env/alpine-rootfs.tar.gz` assets (`extractBundledProot()` / `extractBundledAlpine()`), falls back to downloading proot/Alpine when no bundled env ships, re-extracts when a new bundled image ships (versioned marker), and provisions packages via `provisionPackages()` when not pre-provisioned.
+- **proot/Alpine extraction + bootstrapping on first launch** — `runtime/ProotManager.kt` `ensureReady()` extracts the CI-bundled `env/proot` and `env/alpine-rootfs.tar.gz` assets (`extractBundledProot()` / `extractBundledAlpine()`), falls back to downloading proot/Alpine when no bundled env ships, re-extracts when a new bundled image ships (versioned marker), and provisions packages via `provisionPackages()` when not pre-provisioned. `extractTarGz()` prefers `/system/bin/tar` when present and falls back to a pure-Java GZIP+ustar extractor (dirs/files/symlinks/hardlinks, exec bit, traversal/zip-slip guard) so extraction does not depend on the system binary.
 - **Notification listener + call receiver triggers** — `triggers/NotificationTriggerService.kt` and `triggers/CallReceiver.kt`, alongside SMS and boot, with rules in `TriggerStore`. SMS and notification triggers are opt-in and disabled by default.
 - **SMS reply after agent completes** — `triggers/SmsTriggerReceiver.kt` sends the session result back via `SmsManager` (multipart when long, notification fallback if sending fails).
 
 Still open:
 
-- On-device validation of the first-launch extraction/provisioning path (CI bundles the env into the APK, but extraction on a real device is not exercised by CI or static checks).
-- Harden `ProotManager.extractTarGz()`: it requires `/system/bin/tar` and throws when tar is absent — add a fallback tar extraction that does not depend on the system binary.
+- On-device validation of the first-launch extraction/provisioning path (CI bundles the env into the APK, but extraction on a real device is not exercised by CI or static checks) — including the pure-Java tar fallback on devices without `/system/bin/tar`.
 - Add trigger types beyond SMS/call/notification/boot.
 - Continue hardening the headless runtime/bridge and keep CI/docs in sync with shipped behavior.

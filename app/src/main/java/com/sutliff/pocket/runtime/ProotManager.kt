@@ -6,8 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.BufferedInputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.GZIPInputStream
 
 class ProotManager(private val context: Context) {
@@ -247,20 +252,231 @@ class ProotManager(private val context: Context) {
     }
 
     private fun extractTarGz(tarFile: File, destDir: File) {
-        // Use tar command if available on Android, otherwise use Java
-        // Android doesn't have tar by default, so use a simple extraction
-        // For now, use the system tar if available
+        // Fast path: system tar when present.
         val tar = File("/system/bin/tar")
-        if (tar.exists()) {
-            val proc = ProcessBuilder(tar.absolutePath, "-xzf", tarFile.absolutePath, "-C", destDir.absolutePath)
-                .redirectErrorStream(true)
-                .start()
-            proc.waitFor()
-            if (proc.exitValue() != 0) throw Exception("tar extraction failed: ${proc.inputStream.bufferedReader().readText()}")
-        } else {
-            // Fallback: use GZIP + basic tar parsing (limited)
-            throw Exception("tar not available on this device")
+        if (tar.exists() && tar.canExecute()) {
+            val proc = ProcessBuilder(
+                tar.absolutePath, "-xzf", tarFile.absolutePath, "-C", destDir.absolutePath
+            ).redirectErrorStream(true).start()
+            val output = proc.inputStream.bufferedReader().readText()
+            val rc = proc.waitFor()
+            if (rc != 0) throw Exception("tar extraction failed (rc=$rc): $output")
+            return
         }
+        // Fallback: pure-Java GZIP + ustar reader (no /system/bin/tar on many devices).
+        extractTarGzJava(tarFile, destDir)
+    }
+
+    /**
+     * Pure-Java tar.gz extractor for Alpine minirootfs / proot-style archives.
+     * Supports ustar entries: directories ('5'), regular files ('0'/'\0'),
+     * symlinks ('2'), and hardlinks ('1'). Preserves the executable bit.
+     * Rejects entries whose resolved path escapes [destDir] (zip-slip guard).
+     */
+    private fun extractTarGzJava(tarFile: File, destDir: File) {
+        val destCanonical = destDir.canonicalFile
+        val pendingHardLinks = mutableListOf<Pair<File, File>>() // (dst, src) for deferred resolution
+        GZIPInputStream(BufferedInputStream(FileInputStream(tarFile))).use { raw ->
+            val header = ByteArray(512)
+            var pendingLongName: String? = null
+            var pendingLongLink: String? = null
+            while (true) {
+                readFully(raw, header)
+                if (header.all { it == 0.toByte() }) break // end-of-archive marker
+
+                val nameField = tarString(header, 0, 100)
+                val mode = tarOctal(header, 100, 8)
+                val size = tarOctal(header, 124, 12)
+                val typeFlag = header[156].toInt().toChar()
+                val linkField = tarString(header, 157, 100)
+                val prefix = tarString(header, 345, 155)
+
+                val rawName = pendingLongName ?: if (prefix.isNotEmpty()) "$prefix/$nameField" else nameField
+                val linkName = pendingLongLink ?: linkField
+                pendingLongName = null
+                pendingLongLink = null
+
+                // GNU longname/longlink payloads are stored as a following file body.
+                if (typeFlag == 'L' || typeFlag == 'K') {
+                    val bytes = ByteArray(size.toInt())
+                    readFully(raw, bytes)
+                    skipPadding(raw, size)
+                    val value = String(bytes, 0, bytes.size).trimEnd('\u0000', '\n')
+                    if (typeFlag == 'L') pendingLongName = value else pendingLongLink = value
+                    continue
+                }
+                // Pax headers / global pax headers: skip payload.
+                if (typeFlag == 'x' || typeFlag == 'g' || typeFlag == 'P') {
+                    skipBytesFully(raw, size)
+                    skipPadding(raw, size)
+                    continue
+                }
+
+                val safeName = normalizeTarName(rawName) ?: run {
+                    skipBytesFully(raw, size)
+                    skipPadding(raw, size)
+                    continue
+                }
+
+                val target = File(destDir, safeName)
+                val targetCanonical = target.canonicalFile
+                val destPrefix = destCanonical.path + File.separator
+                if (targetCanonical.path != destCanonical.path && !targetCanonical.path.startsWith(destPrefix)) {
+                    throw IOException("tar entry escapes destination: $rawName")
+                }
+
+                when (typeFlag) {
+                    '5' -> { // directory
+                        if (!target.exists() && !target.mkdirs()) {
+                            throw IOException("failed to create dir: ${target.path}")
+                        }
+                        skipBytesFully(raw, size)
+                        skipPadding(raw, size)
+                    }
+                    '2' -> { // symlink (target is stored in header; body is empty)
+                        target.parentFile?.let { if (!it.exists()) it.mkdirs() }
+                        if (target.exists()) target.delete()
+                        try {
+                            Files.createSymbolicLink(target.toPath(), java.nio.file.Paths.get(linkName))
+                        } catch (e: Exception) {
+                            throw IOException("failed to create symlink ${target.path} -> $linkName: ${e.message}", e)
+                        }
+                        skipBytesFully(raw, size)
+                        skipPadding(raw, size)
+                    }
+                    '1' -> { // hardlink (target is another path in the archive)
+                        target.parentFile?.let { if (!it.exists()) it.mkdirs() }
+                        val linkTarget = File(destDir, normalizeTarName(linkName) ?: linkName)
+                        val linkCanon = linkTarget.canonicalFile
+                        if (linkCanon.path != destCanonical.path && !linkCanon.path.startsWith(destPrefix)) {
+                            throw IOException("hardlink target escapes destination: $linkName")
+                        }
+                        if (target.exists()) target.delete()
+                        try {
+                            Files.createLink(target.toPath(), linkTarget.toPath())
+                        } catch (e: Exception) {
+                            // Fallback: copy content if hardlink not supported / source missing yet.
+                            if (linkTarget.exists()) {
+                                Files.copy(linkTarget.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                            } else {
+                                pendingHardLinks.add(target to linkTarget)
+                            }
+                        }
+                        skipBytesFully(raw, size)
+                        skipPadding(raw, size)
+                    }
+                    '0', '\u0000' -> { // regular file
+                        target.parentFile?.let { if (!it.exists()) it.mkdirs() }
+                        FileOutputStream(target).use { out ->
+                            copyExactly(raw, out, size)
+                        }
+                        skipPadding(raw, size)
+                        applyMode(target, mode)
+                    }
+                    else -> {
+                        // Unknown/special entry (device node, fifo, etc.) — skip payload safely.
+                        skipBytesFully(raw, size)
+                        skipPadding(raw, size)
+                    }
+                }
+            }
+        }
+        // Resolve hardlinks whose targets appeared later in the archive.
+        for ((dst, src) in pendingHardLinks) {
+            if (!src.exists()) throw IOException("hardlink source missing after extraction: ${src.path}")
+            dst.parentFile?.let { if (!it.exists()) it.mkdirs() }
+            if (dst.exists()) dst.delete()
+            try {
+                Files.createLink(dst.toPath(), src.toPath())
+            } catch (_: Exception) {
+                Files.copy(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+
+    private fun normalizeTarName(name: String): String? {
+        var n = name.replace('\\', '/').trim()
+        if (n.isEmpty() || n == "." || n == "./") return null
+        while (n.startsWith("./")) n = n.removePrefix("./")
+        if (n.startsWith("/")) n = n.removePrefix("/")
+        if (n.isEmpty()) return null
+        // Reject traversal / empty segments.
+        val parts = n.split('/')
+        if (parts.any { it == ".." || it.isEmpty() }) return null
+        return parts.joinToString("/")
+    }
+
+    private fun tarString(buf: ByteArray, off: Int, len: Int): String {
+        var end = off
+        val limit = off + len
+        while (end < limit && buf[end] != 0.toByte()) end++
+        return String(buf, off, end - off, Charsets.US_ASCII).trim()
+    }
+
+    private fun tarOctal(buf: ByteArray, off: Int, len: Int): Long {
+        var i = off
+        val limit = off + len
+        while (i < limit && (buf[i] == 0.toByte() || buf[i] == 32.toByte())) i++
+        var value = 0L
+        while (i < limit) {
+            val b = buf[i].toInt() and 0xff
+            if (b == 0 || b == 32) break
+            if (b < '0'.code || b > '7'.code) break
+            value = (value shl 3) + (b - '0'.code)
+            i++
+        }
+        return value
+    }
+
+    private fun readFully(input: java.io.InputStream, buf: ByteArray) {
+        var off = 0
+        while (off < buf.size) {
+            val n = input.read(buf, off, buf.size - off)
+            if (n < 0) throw IOException("unexpected EOF reading tar header (got $off of ${buf.size})")
+            off += n
+        }
+    }
+
+    private fun copyExactly(input: java.io.InputStream, out: FileOutputStream, size: Long) {
+        var remaining = size
+        val buf = ByteArray(8192)
+        while (remaining > 0) {
+            val want = minOf(buf.size.toLong(), remaining).toInt()
+            val n = input.read(buf, 0, want)
+            if (n < 0) throw IOException("unexpected EOF in tar payload (remaining=$remaining)")
+            out.write(buf, 0, n)
+            remaining -= n
+        }
+    }
+
+    private fun skipBytesFully(input: java.io.InputStream, size: Long) {
+        var remaining = size
+        val buf = ByteArray(8192)
+        while (remaining > 0) {
+            val want = minOf(buf.size.toLong(), remaining).toInt()
+            val n = input.read(buf, 0, want)
+            if (n < 0) throw IOException("unexpected EOF skipping tar payload (remaining=$remaining)")
+            remaining -= n
+        }
+    }
+
+    private fun skipPadding(input: java.io.InputStream, size: Long) {
+        val rem = (size % 512L).toInt()
+        if (rem == 0) return
+        skipBytesFully(input, (512 - rem).toLong())
+    }
+
+    private fun applyMode(file: File, mode: Long) {
+        val m = mode.toInt()
+        val ownerExec = (m and 0b001_000_000) != 0
+        val groupExec = (m and 0b000_001_000) != 0
+        val otherExec = (m and 0b000_000_001) != 0
+        val anyExec = ownerExec || groupExec || otherExec
+        if (anyExec) file.setExecutable(true, false)
+        val ownerRead = (m and 0b100_000_000) != 0
+        if (ownerRead) file.setReadable(true, false)
+        val ownerWrite = (m and 0b010_000_000) != 0
+        if (ownerWrite) file.setWritable(true, true)
     }
 
     private fun provisionPackages() {

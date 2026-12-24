@@ -647,6 +647,50 @@ def check_readme_next_steps(rpt, root):
                   f"README.md: STALE Next Step re-listed as TODO: {stale!r} -- this already shipped (see ProotManager/triggers/SmsTriggerReceiver)")
 
 
+def check_proot_tar_fallback(rpt, root):
+    """ProotManager.extractTarGz must not depend on /system/bin/tar alone.
+
+    The fallback is the first-launch extraction path on devices that lack
+    a system tar binary. It must be pure-Java/stdlib (no new deps), keep
+    the system-tar fast path, and be traversal-safe (zip-slip guard).
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (proot tar fallback guard)")
+        return
+
+    rpt.check("/system/bin/tar" in text and "extractTarGzJava(tarFile, destDir)" in text,
+              f"{rel}: extractTarGz keeps system-tar fast path and a pure-Java fallback (extractTarGzJava)",
+              f"{rel}: missing system-tar fast path or extractTarGzJava fallback call")
+    rpt.check("tar not available on this device" not in text.lower()
+              and "tar not available" not in text,
+              f"{rel}: no 'tar not available' throw (fallback must handle missing system tar)",
+              f"{rel}: still throws when tar is unavailable -- first-launch extraction would fail on devices without /system/bin/tar")
+    rpt.check("GZIPInputStream" in text and "readFully" in text and "tarOctal" in text,
+              f"{rel}: pure-Java GZIP+ustar parsing present",
+              f"{rel}: GZIP+ustar parsing helpers missing -- fallback may not be a real tar extractor")
+    rpt.check("tar entry escapes destination" in text and "canonicalFile" in text
+              and "startsWith(destPrefix)" in text,
+              f"{rel}: tar extraction has traversal/zip-slip guard for entry paths",
+              f"{rel}: missing traversal/zip-slip guard (entry path must not escape destDir)")
+    rpt.check("createSymbolicLink" in text,
+              f"{rel}: tar fallback handles symlinks (Alpine rootfs relies on them, e.g. /bin/sh -> busybox)",
+              f"{rel}: tar fallback does not handle symlinks -- Alpine rootfs extraction would be broken")
+    rpt.check("setExecutable" in text and "applyMode" in text,
+              f"{rel}: tar fallback preserves executable bit/mode",
+              f"{rel}: tar fallback does not preserve executable bit -- extracted proot/busybox would not run")
+
+    readme = read_text(root, "README.md") or ""
+    readme_lower = readme.lower()
+    rpt.check("pure-java" in readme_lower and "fallback" in readme_lower and "extracttargz" in readme_lower,
+              "README.md: documents the tar.gz pure-Java fallback",
+              "README.md: does not document the extractTarGz pure-Java fallback")
+    rpt.check("requires `/system/bin/tar` and throws when tar is absent" not in readme_lower,
+              "README.md: stale 'requires /system/bin/tar and throws when tar is absent' claim gone",
+              "README.md: STALE claim that extractTarGz requires system tar and throws when absent -- fallback now exists")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -736,6 +780,7 @@ def main(argv=None):
     check_scripts(rpt, root)
     check_web_render_error_precedence(rpt, root)
     check_readme_next_steps(rpt, root)
+    check_proot_tar_fallback(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
