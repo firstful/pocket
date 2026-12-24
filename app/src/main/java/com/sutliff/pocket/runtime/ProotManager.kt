@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -258,9 +259,9 @@ class ProotManager(private val context: Context) {
             val proc = ProcessBuilder(
                 tar.absolutePath, "-xzf", tarFile.absolutePath, "-C", destDir.absolutePath
             ).redirectErrorStream(true).start()
-            val output = proc.inputStream.bufferedReader().readText()
-            val rc = proc.waitFor()
-            if (rc != 0) throw Exception("tar extraction failed (rc=$rc): $output")
+            val result = BoundedProcessOutput.runBounded(proc)
+            if (result.timedOut) throw Exception("tar extraction timed out: ${result.output}")
+            if (result.exitCode != 0) throw Exception("tar extraction failed (rc=${result.exitCode}): ${result.output}")
             return
         }
         // Fallback: pure-Java GZIP + ustar reader (no /system/bin/tar on many devices).
@@ -506,9 +507,11 @@ class ProotManager(private val context: Context) {
             ).joinToString(" && ")
             val pb = newProcessBuilder(cmd)
             val process = pb.start()
-            val output = process.inputStream.bufferedReader().readText()
-            val rc = process.waitFor()
-            Log.d(TAG, "provision rc=$rc output=$output")
+            // apk/pip provisioning can legitimately take minutes on a slow
+            // network, so allow a generous but finite timeout; on timeout we
+            // still fall through and mark provisioned below (packages partial).
+            val result = BoundedProcessOutput.runBounded(process, timeoutMs = 600_000L)
+            Log.d(TAG, "provision rc=${result.exitCode} timedOut=${result.timedOut} output=${result.output}")
             // Also ensure /tmp exists inside rootfs
             File(alpineRoot, "tmp").mkdirs()
             File(alpineRoot, "workspace").mkdirs()

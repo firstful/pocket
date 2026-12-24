@@ -72,9 +72,7 @@ class ExecTool : Tool {
                 return try {
                     val pb = ProcessBuilder(pm.buildCommand(command))
                     val process = pb.redirectErrorStream(true).start()
-                    val output = process.inputStream.bufferedReader().readText()
-                    val exitCode = process.waitFor()
-                    "Exit code: $exitCode\n$output"
+                    BoundedProcessOutput.runBoundedToString(process)
                 } catch (e: Exception) {
                     "Error: ${e.message}"
                 }
@@ -85,9 +83,7 @@ class ExecTool : Tool {
             val process = ProcessBuilder(*command.split(" ").toTypedArray())
                 .redirectErrorStream(true)
                 .start()
-            val output = process.inputStream.bufferedReader().readText()
-            val exitCode = process.waitFor()
-            "Exit code: $exitCode\n$output"
+            BoundedProcessOutput.runBoundedToString(process)
         } catch (e: Exception) {
             "Error: ${e.message}"
         }

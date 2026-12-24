@@ -1303,11 +1303,47 @@ def check_bounded_subprocess_io(rpt, root):
                   f"{tools_rel}: exec formats bounded result (preserving Exit code: Timeout semantics)",
                   f"{tools_rel}: exec missing BoundedProcessOutput.format(...) on bounded result")
 
+    # remaining sync subprocess sites outside AndroidTools: ProotManager
+    # tar fast-path + package provisioning, ToolRegistry ExecTool
+    # (proot + host fallback), DebugExecReceiver (host + proot). Same
+    # structural needles: no raw stream read / bare wait in file, both
+    # call sites route through BoundedProcessOutput. File-wide needles
+    # are safe here: these files have no legitimate File-read of that
+    # form (only writeText-style calls). ProcessSupervisor is NOT in
+    # scope: its bare waitFor() is a long-lived-process reaper thread.
+    extra_sites = (
+        (f"{pkg}/runtime/ProotManager.kt", "BoundedProcessOutput.runBounded(", 2, True),
+        (f"{pkg}/tools/ToolRegistry.kt", "BoundedProcessOutput.runBoundedToString(process)", 2, False),
+        (f"{pkg}/bridge/DebugExecReceiver.kt", "BoundedProcessOutput.runBoundedToString(proc)", 2, True),
+    )
+    for rel, needle, minimum, needs_import in extra_sites:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (bounded subprocess IO guard)")
+            continue
+        rpt.check("readText()" not in text,
+                  f"{rel}: no unbounded readText() in sync subprocess paths",
+                  f"{rel}: still contains readText() -- unbounded stdout read can OOM/hang the caller")
+        rpt.check(".waitFor()" not in text,
+                  f"{rel}: no bare waitFor() without timeout in sync subprocess paths",
+                  f"{rel}: still contains bare waitFor() with no timeout -- a hanging command would hang the caller")
+        rpt.check(text.count(needle) >= minimum,
+                  f"{rel}: sync subprocess sites collect via {needle} (>= {minimum})",
+                  f"{rel}: missing {needle} x{minimum} -- a sync subprocess path bypasses the bounded helper")
+        if needs_import:
+            rpt.check("import com.sutliff.pocket.tools.BoundedProcessOutput" in text,
+                      f"{rel}: imports BoundedProcessOutput helper",
+                      f"{rel}: missing BoundedProcessOutput import (different package)")
+
     # workflow watch
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/BoundedProcessOutput.kt" in wf,
               ".gitea/workflows/static-checks.yaml: push trigger watches BoundedProcessOutput.kt (bounded subprocess IO guard)",
               ".gitea/workflows/static-checks.yaml: push paths do not watch BoundedProcessOutput.kt -- the bounded subprocess IO guard would only run inside full builds")
+    for watched in (f"{pkg}/runtime/ProotManager.kt", f"{pkg}/tools/ToolRegistry.kt", f"{pkg}/bridge/DebugExecReceiver.kt"):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded subprocess IO guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded subprocess IO guard would not run on changes there")
 
     # unit test coverage for the pure cap/format decision
     test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"

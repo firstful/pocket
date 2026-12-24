@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.sutliff.pocket.runtime.ProotManager
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -35,18 +36,14 @@ class DebugExecReceiver : BroadcastReceiver() {
                     pb.directory(context.filesDir)
                     pb.redirectErrorStream(true)
                     val proc = pb.start()
-                    val out = proc.inputStream.bufferedReader().readText()
-                    val rc = proc.waitFor()
-                    result = "HOST rc=$rc\n$out"
+                    result = "HOST " + BoundedProcessOutput.runBoundedToString(proc)
                 } else {
                     val pm = ProotManager(context.applicationContext)
                     pm.ensureReady()
                     result = if (pm.isReady()) {
                         val pb = pm.newProcessBuilder(cmd, cwd)
                         val proc = pb.redirectErrorStream(true).start()
-                        val out = proc.inputStream.bufferedReader().readText()
-                        val rc = proc.waitFor()
-                        "rc=$rc\n$out"
+                        BoundedProcessOutput.runBoundedToString(proc)
                     } else {
                         "proot not ready"
                     }
