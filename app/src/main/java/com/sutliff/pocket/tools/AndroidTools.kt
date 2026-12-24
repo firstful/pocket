@@ -720,9 +720,12 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
         }
         override fun execute(args: Map<String, String>): String {
             val path = args["path"] ?: return "Error: no path"
-            val offset = args["offset"]?.toInt() ?: 0
-            val limit = args["limit"]?.toInt() ?: 8192
+            // Parse offset/limit inside try with toIntOrNull/coerceIn: a
+            // non-numeric or negative value from the model must clamp to a
+            // safe read, never throw NumberFormatException out of the tool.
             return try {
+                val offset = args["offset"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val limit = args["limit"]?.toIntOrNull()?.coerceIn(0, 1048576) ?: 8192
                 val file = resolveSandboxPath(path, ctx)
                 if (!file.exists()) return "File not found: $path"
                 val raf = java.io.RandomAccessFile(file, "r")
@@ -730,7 +733,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 val buffer = ByteArray(limit)
                 val read = raf.read(buffer)
                 raf.close()
-                String(buffer, 0, read)
+                // EOF (and limit == 0): read is -1/0, not a length to pass
+                // to String(...) -- return empty instead of throwing.
+                if (read <= 0) "" else String(buffer, 0, read)
             } catch (e: Exception) {
                 "Error: ${e.message}"
             }

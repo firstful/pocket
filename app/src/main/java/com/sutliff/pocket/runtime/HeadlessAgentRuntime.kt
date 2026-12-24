@@ -71,17 +71,28 @@ class HeadlessAgentRuntime(
 
             for (toolCall in toolCalls) {
                 val tool = toolRegistry.get(toolCall.function.name)
-                val result = if (tool != null) {
-                    val args = if (toolCall.function.arguments.isBlank()) {
-                        emptyMap()
-                    } else {
-                        json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
-                            v.jsonPrimitive.content
+                // Malformed tool-call args (invalid JSON, a non-object
+                // payload, ...) or a throwing tool must not crash the
+                // (headless) session: surface them as an Error: tool
+                // result (still added below as the tool message),
+                // mirroring DebugToolReceiver's guarded dispatch.
+                val result = try {
+                    if (tool != null) {
+                        val args = if (toolCall.function.arguments.isBlank()) {
+                            emptyMap()
+                        } else {
+                            json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
+                                if (v is JsonPrimitive) v.content else v.toString()
+                            }
                         }
+                        tool.execute(args)
+                    } else {
+                        "Error: Unknown tool '${toolCall.function.name}'"
                     }
-                    tool.execute(args)
-                } else {
-                    "Error: Unknown tool '${toolCall.function.name}'"
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    "Error: tool '${toolCall.function.name}' failed: ${e.message}"
                 }
                 currentMessages = currentMessages.toMutableList().apply {
                     add(ChatMessage(

@@ -294,17 +294,29 @@ class AgentSessionManager(private val context: Context) {
 
             for (toolCall in toolCalls.values) {
                 val tool = toolRegistry.get(toolCall.function.name)
-                val result = if (tool != null) {
-                    val args = if (toolCall.function.arguments.isBlank()) {
-                        emptyMap()
-                    } else {
-                        json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
-                            v.jsonPrimitive.content
+                // Malformed tool-call args (invalid JSON, a non-object
+                // payload, ...) or a throwing tool must not crash the
+                // session: surface them as an Error: tool result (still
+                // emitted below as the tool message + ToolCallResult),
+                // mirroring DebugToolReceiver's guarded dispatch.
+                val result = try {
+                    if (tool != null) {
+                        val args = if (toolCall.function.arguments.isBlank()) {
+                            emptyMap()
+                        } else {
+                            json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
+                                if (v is JsonPrimitive) v.content else v.toString()
+                            }
                         }
+                        withContext(Dispatchers.IO) { tool.execute(args) }
+                    } else {
+                        "Error: Unknown tool '${toolCall.function.name}'"
                     }
-                    withContext(Dispatchers.IO) { tool.execute(args) }
-                } else {
-                    "Error: Unknown tool '${toolCall.function.name}'"
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("PocketAgent", "tool '${toolCall.function.name}' failed", e)
+                    "Error: tool '${toolCall.function.name}' failed: ${e.message}"
                 }
 
                 val toolMsg = ChatMessage(

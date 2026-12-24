@@ -26,6 +26,11 @@ drift this repo has already shipped once:
     arbitrary absolute paths (or ``..``/symlink escapes out of the
     ``/tmp``/``/workspace``/``/disks`` mappings) instead of being
     confined by ``SandboxPath`` to canonical app-owned roots;
+  * unguarded tool dispatch in ``AgentSessionManager.run`` /
+    ``HeadlessAgentRuntime.run`` (malformed tool-call JSON, nested arg
+    values, or a throwing tool crashed the whole session instead of
+    returning an ``Error:`` tool result), and ``fs_read`` copies
+    throwing on non-numeric offset/limit or at EOF (``read == -1``);
   * the README "Next Steps" re-listing shipped work as TODO -- proot
     extraction/bootstrapping (``ProotManager.ensureReady``), the
     notification/call triggers, and the SMS reply all shipped long ago;
@@ -380,6 +385,12 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/ToolRegistry.kt" in text,
               f"{rel}: push trigger watches ToolRegistry.kt (fs_* sandbox-confinement guard)",
               f"{rel}: push paths do not watch ToolRegistry.kt -- the sandbox-confinement guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt" in text,
+              f"{rel}: push trigger watches AgentSessionManager.kt (tool-dispatch crashproof guard)",
+              f"{rel}: push paths do not watch AgentSessionManager.kt -- the tool-dispatch guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in text,
+              f"{rel}: push trigger watches HeadlessAgentRuntime.kt (tool-dispatch crashproof guard)",
+              f"{rel}: push paths do not watch HeadlessAgentRuntime.kt -- the tool-dispatch guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -809,6 +820,90 @@ def check_readme_bridge_protocol(rpt, root):
                   f"README.md: STALE phantom bridge phrasing present ({label}: {stale!r}) -- no ServerSocket/8765/agent_run exists in app code; document DebugExec/DebugTool + Settings/triggers instead")
 
 
+def check_tool_dispatch_crashproof(rpt, root):
+    """Tool dispatch and fs_read must survive malformed model-supplied args.
+
+    Both agent loops (``AgentSessionManager.run`` and
+    ``HeadlessAgentRuntime.run``) used to parse tool-call JSON and call
+    ``tool.execute`` unguarded, so invalid JSON, a non-object payload,
+    a nested (non-primitive) argument value, or any exception thrown by
+    a tool crashed the whole session instead of returning an ``Error:``
+    tool result. ``DebugToolReceiver`` already wrapped dispatch the
+    same way; these checks pin the guarded shape in both runtimes
+    (try around parse+execute, ``Error: tool ... failed:`` result,
+    tool message / ToolCallResult still emitted, cancellation not
+    swallowed). Segment-scoped structural needles (not phrases that
+    also live in comments) so deleting the wrapper fails the guard.
+
+    Both ``fs_read`` implementations (the live copy in AndroidTools.kt
+    and FsReadTool in ToolRegistry.kt) used to parse offset/limit with
+    ``toInt()`` *outside* try (non-numeric values threw out of the
+    tool) and pass ``read == -1`` (EOF) as a length to ``String``.
+    Pin the safe parse (``toIntOrNull`` + ``coerceIn`` inside try) and
+    the EOF empty return.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+
+    def segment(text, marker, length):
+        start = text.find(marker) if text else -1
+        return text[start:start + length] if start >= 0 else ""
+
+    err_needle = "\"Error: tool '${toolCall.function.name}' failed:"
+    runtimes = (
+        (f"{pkg}/agent/AgentSessionManager.kt",
+         "for (toolCall in toolCalls.values)", 2800,
+         ('role = "tool"', "content = result",
+          "AgentEvent.ToolCallResult(toolCall.id, result)")),
+        (f"{pkg}/runtime/HeadlessAgentRuntime.kt",
+         "for (toolCall in toolCalls) {", 2400,
+         ('role = "tool"', "content = result")),
+    )
+    for rel, marker, seglen, emit_needles in runtimes:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (tool-dispatch crashproof guard)")
+            continue
+        seg = segment(text, marker, seglen)
+        i_try = seg.find("val result = try")
+        i_parse = seg.find("json.parseToJsonElement(toolCall.function.arguments)")
+        i_exec = seg.find("tool.execute(")
+        i_err = seg.find(err_needle)
+        rpt.check(0 <= i_try < i_parse < i_exec < i_err,
+                  f"{rel}: tool dispatch wraps JSON-arg parsing + tool.execute in try/catch returning an Error: tool result",
+                  f"{rel}: tool dispatch is unguarded (parse/execute outside try, or no Error: result) -- malformed tool args would crash the session")
+        i_cancel = seg.find("kotlinx.coroutines.CancellationException")
+        i_throw = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        rpt.check(i_cancel >= 0 and i_throw > i_cancel,
+                  f"{rel}: dispatch rethrows CancellationException (coroutine cancellation is not swallowed as a tool error)",
+                  f"{rel}: dispatch does not rethrow CancellationException -- cancelling the session would be swallowed as a tool result")
+        emit_ok = (i_err >= 0 and all(n in seg for n in emit_needles)
+                   and seg.find(emit_needles[-1]) > i_err)
+        rpt.check(emit_ok,
+                  f"{rel}: dispatch failures still emit the tool message/result ({emit_needles[-1]}) after the catch",
+                  f"{rel}: tool message/result emission after the dispatch catch is missing -- the model would never see the Error: result")
+        rpt.check("v.jsonPrimitive.content" not in text,
+                  f"{rel}: tool-arg values use safe primitive-or-stringified conversion (no fragile jsonPrimitive cast)",
+                  f"{rel}: still casts arg values via v.jsonPrimitive.content -- nested/non-primitive arg values would throw")
+
+    for rel in (f"{pkg}/tools/AndroidTools.kt", f"{pkg}/tools/ToolRegistry.kt"):
+        text = read_text(root, rel) or ""
+        if not text:
+            rpt.fail(f"{rel} MISSING (fs_read crashproof guard)")
+            continue
+        seg = segment(text, 'override val name = "fs_read"', 2800)
+        i_try = seg.find("return try")
+        i_off = seg.find('args["offset"]?.toIntOrNull()')
+        rpt.check(0 <= i_try < i_off
+                  and "coerceAtLeast(0)" in seg
+                  and "coerceIn(0, 1048576)" in seg
+                  and "?.toInt()" not in seg,
+                  f"{rel}: fs_read parses offset/limit with toIntOrNull/coerceIn inside try (no throwing toInt())",
+                  f"{rel}: fs_read still parses offset/limit with throwing toInt() (or outside try) -- non-numeric model args would crash the tool")
+        rpt.check('if (read <= 0) "" else String(buffer, 0, read)' in seg,
+                  f"{rel}: fs_read returns empty at EOF (read <= 0) instead of passing -1 as a String length",
+                  f"{rel}: fs_read lacks the EOF read<=0 guard -- String(buffer, 0, read) with read==-1 would throw")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -907,6 +1002,7 @@ def main(argv=None):
     check_proot_tar_fallback(rpt, root)
     check_sandbox_path_confinement(rpt, root)
     check_readme_bridge_protocol(rpt, root)
+    check_tool_dispatch_crashproof(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
