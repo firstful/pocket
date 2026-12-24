@@ -1237,12 +1237,40 @@ private fun shellQuote(s: String): String {
 private fun String?.ifNullOrBlank(default: String): String =
     if (this.isNullOrBlank()) default else this
 
+/**
+ * Resolve a disk [name] strictly inside the canonical [disksDir] root.
+ *
+ * Import/delete names used to be joined unsanitized
+ * (``File(disksDir, name)``), so a name like ``../proot_env`` escaped
+ * ``filesDir/disks`` host-side -- and delete then called
+ * ``deleteRecursively()`` on whatever it resolved to. Every candidate
+ * is now canonicalised (resolving ``..``/``.`` segments and symlinks)
+ * and rejected unless it isAtOrUnder the canonical base, and the base
+ * itself is never a valid target (names like ``.`` or ``a/..`` that
+ * resolve to the disks dir would otherwise let delete wipe every disk).
+ * Rejection throws IllegalArgumentException, which the disk tool's
+ * catch turns into an ``Error:`` result for the agent.
+ *
+ * Preserves the historical suffix resolution for legit flat names:
+ * exact name first, then ``<name>.tar.gz``, then the plain name with a
+ * ``.tar.gz``/``.tgz`` suffix stripped. Returns null when no confined
+ * candidate exists.
+ */
 private fun resolveDiskFile(disksDir: java.io.File, name: String): java.io.File? {
-    val direct = java.io.File(disksDir, name)
-    if (direct.exists()) return direct
-    val gz = java.io.File(disksDir, "$name.tar.gz")
-    if (gz.exists()) return gz
-    val plain = java.io.File(disksDir, name.removeSuffix(".tar.gz").removeSuffix(".tgz"))
-    if (plain.exists()) return plain
+    val trimmed = name.trim()
+    if (trimmed.isEmpty()) return null
+    val canonicalBase = disksDir.canonicalFile
+    val candidates = listOf(
+        trimmed,
+        "$trimmed.tar.gz",
+        trimmed.removeSuffix(".tar.gz").removeSuffix(".tgz"),
+    ).filter { it.isNotEmpty() }.distinct()
+    for (candidateName in candidates) {
+        val candidate = java.io.File(canonicalBase, candidateName).canonicalFile
+        require(candidate.isAtOrUnder(canonicalBase) && candidate.path != canonicalBase.path) {
+            "disk name escapes /disks root: $name"
+        }
+        if (candidate.exists()) return candidate
+    }
     return null
 }

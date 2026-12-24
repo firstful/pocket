@@ -42,7 +42,7 @@ pocket/
 - OpenAI-compatible inference server (configurable URL, API key, model)
 - SSE streaming for real-time responses
 - Tool calling: `exec`, `fs_read`, `fs_list`, `fs_write`, `fs_exists`, `health`
-- Host `fs_*` tools are confined to the app sandbox: paths must canonicalise under `filesDir`/`cacheDir`/app-specific external files, or use the `/tmp`, `/workspace`, `/disks` mappings (backed by `cacheDir/tmp`, `filesDir/workspace`, `filesDir/disks`); `..`/symlink escapes and arbitrary absolute paths are rejected (`SandboxPath.kt`)
+- Host `fs_*` tools are confined to the app sandbox: paths must canonicalise under `filesDir`/`cacheDir`/app-specific external files, or use the `/tmp`, `/workspace`, `/disks` mappings (backed by `cacheDir/tmp`, `filesDir/workspace`, `filesDir/disks`); `..`/symlink escapes and arbitrary absolute paths are rejected (`SandboxPath.kt`). The `disk` tool likewise confines import/delete names to the canonical `filesDir/disks` root (`resolveDiskFile` in `AndroidTools.kt`): `../`/symlink escapes and the disks dir itself are rejected, while flat names and `.tar.gz` suffix resolution keep working
 - Headless operation — no UI required for agent execution
 
 ### Event Triggers

@@ -25,7 +25,10 @@ drift this repo has already shipped once:
   * host ``fs_read``/``fs_list``/``fs_write``/``fs_exists`` resolving
     arbitrary absolute paths (or ``..``/symlink escapes out of the
     ``/tmp``/``/workspace``/``/disks`` mappings) instead of being
-    confined by ``SandboxPath`` to canonical app-owned roots;
+    confined by ``SandboxPath`` to canonical app-owned roots
+    (likewise the ``disk`` tool's import/delete names, which used to
+    resolve unsanitized under ``filesDir/disks`` -- delete called
+    ``deleteRecursively()`` on the result);
   * unguarded tool dispatch in ``AgentSessionManager.run`` /
     ``HeadlessAgentRuntime.run`` (malformed tool-call JSON, nested arg
     values, or a throwing tool crashed the whole session instead of
@@ -391,6 +394,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in text,
               f"{rel}: push trigger watches HeadlessAgentRuntime.kt (tool-dispatch crashproof guard)",
               f"{rel}: push paths do not watch HeadlessAgentRuntime.kt -- the tool-dispatch guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/AndroidTools.kt" in text,
+              f"{rel}: push trigger watches AndroidTools.kt (disk-path confinement guard)",
+              f"{rel}: push paths do not watch AndroidTools.kt -- the disk-path confinement guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -780,6 +786,63 @@ def check_sandbox_path_confinement(rpt, root):
               "README.md: no longer documents fs_* sandbox confinement -- docs drift about where the agent can read/write")
 
 
+def check_disk_path_confinement(rpt, root):
+    """Disk-tool import/delete names must stay inside canonical /disks.
+
+    ``resolveDiskFile`` in AndroidTools.kt used to build
+    ``File(disksDir, name)`` unsanitized, so import/delete names like
+    ``../proot_env`` escaped ``filesDir/disks`` host-side -- and the
+    delete path then called ``deleteRecursively()`` on whatever it
+    resolved to. The resolver must canonicalise every candidate
+    (exact, ``<name>.tar.gz``, suffix-stripped plain) and require it
+    ``isAtOrUnder`` the canonical disks base (separator-aware, so a
+    sibling ``disks-evil`` dir does not match), and must reject the
+    base itself (``.``/``a/..``) so delete can never wipe all disks.
+    Segment-scoped structural needles (the function's own KDoc
+    mentions the old raw join, so a whole-file needle would be
+    meaningless); legit flat names + ``.tar.gz`` suffix resolution
+    must be preserved.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket/tools"
+    sandbox_rel = f"{pkg}/SandboxPath.kt"
+    sandbox = read_text(root, sandbox_rel) or ""
+    rpt.check("internal fun File.isAtOrUnder" in sandbox,
+              f"{sandbox_rel}: isAtOrUnder is internal (shared with the disk resolver; separator-aware canonical containment)",
+              f"{sandbox_rel}: isAtOrUnder must be `internal fun File.isAtOrUnder` so AndroidTools' resolveDiskFile can reuse the canonical containment check")
+
+    android_rel = f"{pkg}/AndroidTools.kt"
+    text = read_text(root, android_rel) or ""
+    start = text.find("private fun resolveDiskFile")
+    seg = text[start:start + 2000] if start >= 0 else ""
+    rpt.check("require(candidate.isAtOrUnder(canonicalBase)" in seg
+              and "disk name escapes /disks root" in seg,
+              f"{android_rel}: resolveDiskFile rejects candidates escaping the canonical /disks root (require + isAtOrUnder)",
+              f"{android_rel}: resolveDiskFile lacks the canonical isAtOrUnder require -- disk import/delete names like ../proot_env would escape filesDir/disks")
+    rpt.check("candidate.path != canonicalBase.path" in seg,
+              f"{android_rel}: resolveDiskFile rejects the disks dir itself (delete must not recursively wipe every disk)",
+              f"{android_rel}: resolveDiskFile does not reject the disks base itself -- a name like `.` or `a/..` would resolve to the whole /disks dir for deleteRecursively")
+    rpt.check("disksDir.canonicalFile" in seg
+              and "java.io.File(canonicalBase, candidateName).canonicalFile" in seg,
+              f"{android_rel}: resolveDiskFile canonicalises base and every candidate (resolves ../symlink escapes)",
+              f"{android_rel}: resolveDiskFile does not canonicalise candidates against the canonical base -- ../ and symlink escapes would slip through")
+    rpt.check('"$trimmed.tar.gz"' in seg
+              and 'trimmed.removeSuffix(".tar.gz").removeSuffix(".tgz")' in seg,
+              f"{android_rel}: resolveDiskFile preserves legit flat-name + .tar.gz/.tgz suffix resolution",
+              f"{android_rel}: resolveDiskFile lost the .tar.gz suffix / stripped-name resolution -- legit disk names (mydisk, mydisk.tar.gz) would stop resolving")
+    rpt.check("java.io.File(disksDir, name)" not in seg
+              and 'java.io.File(disksDir, "$name.tar.gz")' not in seg,
+              f"{android_rel}: resolveDiskFile has no raw unsanitized File(disksDir, name) join left",
+              f"{android_rel}: resolveDiskFile still joins the raw name onto disksDir -- import/delete escape filesDir/disks")
+    rpt.check(text.count("resolveDiskFile(disksHost, name)") >= 2,
+              f"{android_rel}: both disk import and delete resolve via resolveDiskFile(disksHost, name)",
+              f"{android_rel}: expected >=2 resolveDiskFile(disksHost, name) callers (import + delete) -- a disk action is bypassing the confined resolver")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("resolveDiskFile" in readme,
+              "README.md: documents disk-tool confinement (resolveDiskFile)",
+              "README.md: no longer documents disk-tool name confinement -- docs drift about where disk import/delete names may point")
+
+
 def check_readme_bridge_protocol(rpt, root):
     """README must not advertise the phantom localhost:8765 JSON bridge.
 
@@ -1001,6 +1064,7 @@ def main(argv=None):
     check_readme_next_steps(rpt, root)
     check_proot_tar_fallback(rpt, root)
     check_sandbox_path_confinement(rpt, root)
+    check_disk_path_confinement(rpt, root)
     check_readme_bridge_protocol(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
     check_secrets_and_readme(rpt, root)
