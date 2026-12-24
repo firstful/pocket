@@ -101,10 +101,14 @@
             </intent-filter>
         </receiver>
 
-        <!-- Debug-only ADB hook: invoke a registered tool by name (pkg/disk/serve/...). -->
+        <!-- Debug-only ADB hook: invoke a registered tool by name (pkg/disk/serve/...).
+             Gated by android.permission.DUMP like DebugExecReceiver above: adb shell
+             holds DUMP, ordinary apps do not. Without this gate any installed app
+             could broadcast DEBUG_TOOL and run arbitrary registered tools. -->
         <receiver
             android:name=".bridge.DebugToolReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.sutliff.pocket.DEBUG_TOOL" />
             </intent-filter>

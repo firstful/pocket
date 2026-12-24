@@ -367,6 +367,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt" in text,
               f"{rel}: push trigger watches ProotManager.kt (README Next Steps guard)",
               f"{rel}: push paths do not watch ProotManager.kt -- the README Next Steps guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/bridge/DebugToolReceiver.kt" in text,
+              f"{rel}: push trigger watches DebugToolReceiver.kt (DUMP-gate guard)",
+              f"{rel}: push paths do not watch DebugToolReceiver.kt -- the DUMP-gate guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -506,6 +509,28 @@ def check_gradle_and_manifest_xml(rpt, root):
     rpt.check(not missing_core,
               "AndroidManifest.xml: core components declared (MainActivity/bridge/SMS/boot)",
               f"AndroidManifest.xml: core components missing {missing_core}")
+
+    # Exported debug ADB hooks must both stay DUMP-gated. DebugExecReceiver
+    # got android.permission.DUMP in aae1c52 after a QA finding that any app
+    # could broadcast shell commands into the sandbox; DebugToolReceiver
+    # (added later, vc193) exposed the same class of surface -- arbitrary
+    # registered tools (exec/pkg/disk/serve/...) via AndroidToolRegistry --
+    # with no permission at all. adb shell holds DUMP, ordinary apps do
+    # not, so the gate keeps the QA hook working while denying other apps.
+    receivers = {}
+    for elem in tree.getroot().iter():
+        if elem.tag.split("}")[-1] != "receiver":
+            continue
+        rname = elem.get(f"{ANDROID_NS}name")
+        if rname:
+            receivers[rname] = elem
+    for debug_receiver in (".bridge.DebugExecReceiver", ".bridge.DebugToolReceiver"):
+        elem = receivers.get(debug_receiver)
+        perm = elem.get(f"{ANDROID_NS}permission") if elem is not None else None
+        exported = elem.get(f"{ANDROID_NS}exported") if elem is not None else None
+        rpt.check(perm == "android.permission.DUMP" and exported == "true",
+                  f"AndroidManifest.xml: {debug_receiver} is exported but gated by android.permission.DUMP (adb shell only)",
+                  f"AndroidManifest.xml: {debug_receiver} permission={perm!r} exported={exported!r} -- exported debug receiver must require android.permission.DUMP (any app could otherwise broadcast to it)")
 
 
 def check_scripts(rpt, root):

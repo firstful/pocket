@@ -21,6 +21,10 @@ import java.io.File
  *     --es args '{"action":"install","packages":"py3-flask"}'
  *
  * Result -> logcat tag PocketDebugTool + /sdcard/Download/pocket_debug_tool.txt
+ *
+ * Manifest-gated by android.permission.DUMP (same as DebugExecReceiver):
+ * the shell user broadcasting via `adb shell am broadcast` holds DUMP,
+ * ordinary apps do not, so they cannot deliver this intent.
  */
 class DebugToolReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
