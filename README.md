@@ -53,9 +53,9 @@ pocket/
 - Rules for all triggers come from `TriggerStore` (Settings > Triggers); SMS/notification triggers are opt-in and disabled by default
 
 ### Bridge Service
-- Foreground service keeps proot + agent alive
-- Socket server on `localhost:8765` for external control
-- JSON command protocol: `health`, `exec`, `fs_*`, `agent_run`
+- Foreground (bound) service (`AgentBridgeService`) keeps proot + the agent runtime alive — in-process, no network socket
+- Control is in-app (Settings/DataStore for inference + trigger rules) and event-driven (SMS/call/notification/boot triggers start agent sessions)
+- For on-device debug/validation there are DUMP-gated ADB receivers (`DebugExecReceiver`, `DebugToolReceiver`); see "Control surfaces (debug / ADB)" below
 
 ## Permissions
 
@@ -118,15 +118,25 @@ TriggerRule(
 )
 ```
 
-## Bridge Protocol
+## Control surfaces (debug / ADB)
 
-Connect to `localhost:8765` and send JSON:
+There is no localhost socket/JSON bridge. The real control surfaces are:
 
-```json
-{"command": "health"}
-{"command": "exec", "args": {"command": "ls -la", "cwd": "/root"}}
-{"command": "agent_run", "prompt": "Check disk space and report"}
+- **In-app Settings / DataStore** (`DataStoreHelper`): configure the inference server/model/key and trigger rules.
+- **Event triggers**: SMS/call/notification/boot receivers start agent sessions via `AgentBridgeService` (see "Event Triggers" / "SMS Triggers").
+- **ADB debug receivers** (manifest-gated by `android.permission.DUMP`, so only `adb shell` — which holds DUMP — can deliver them; ordinary apps cannot):
+
+```sh
+# Run a command inside proot (or on the Android host with --ez host true)
+adb shell am broadcast -n com.sutliff.pocket/.bridge.DebugExecReceiver \
+  -a com.sutliff.pocket.DEBUG_EXEC --es cmd "echo hi" --es cwd /workspace
+
+# Invoke a registered tool by name (same tool layer the agent uses: exec/pkg/disk/serve/fs_*/...)
+adb shell am broadcast -n com.sutliff.pocket/.bridge.DebugToolReceiver \
+  -a com.sutliff.pocket.DEBUG_TOOL --es tool health --es args '{}'
 ```
+
+Results are written to logcat (`PocketDebugExec` / `PocketDebugTool`) and to `/sdcard/Download/pocket_debug_exec.txt` / `/sdcard/Download/pocket_debug_tool.txt` for ADB-side verification.
 
 ## Next Steps
 

@@ -769,6 +769,46 @@ def check_sandbox_path_confinement(rpt, root):
               "README.md: no longer documents fs_* sandbox confinement -- docs drift about where the agent can read/write")
 
 
+def check_readme_bridge_protocol(rpt, root):
+    """README must not advertise the phantom localhost:8765 JSON bridge.
+
+    There is no ServerSocket/8765/agent_run bridge in the app (git history
+    shows the 8765 claim was README-only since a10156c). The real control
+    surfaces are the in-process AgentBridgeService, DUMP-gated ADB debug
+    receivers (DebugExec/DebugTool, same tool layer as the agent), and
+    in-app Settings/DataStore + event triggers. Guard both directions so
+    the phantom protocol can't creep back and the real surfaces stay named.
+    """
+    readme = read_text(root, "README.md") or ""
+    readme_lower = readme.lower()
+
+    # Positive: real control surfaces documented.
+    for needle, label in (
+            ("DebugExecReceiver", "DebugExecReceiver (DUMP-gated ADB exec hook)"),
+            ("DebugToolReceiver", "DebugToolReceiver (DUMP-gated ADB tool hook)"),
+            ("com.sutliff.pocket.DEBUG_EXEC", "DEBUG_EXEC broadcast action"),
+            ("com.sutliff.pocket.DEBUG_TOOL", "DEBUG_TOOL broadcast action"),
+            ("android.permission.DUMP", "DUMP permission gate for debug receivers"),
+            ("AgentBridgeService", "AgentBridgeService (in-process bridge service)"),
+            ("DataStoreHelper", "DataStoreHelper (in-app settings/config surface)")):
+        rpt.check(needle in readme,
+                  f"README.md: documents real control surface ({label})",
+                  f"README.md: missing real control surface {label} -- README must describe actual debug/control surfaces, not a phantom socket")
+
+    rpt.check("no network socket" in readme_lower or "no localhost socket" in readme_lower,
+              "README.md: states the bridge is in-process / no network socket (not a localhost JSON server)",
+              "README.md: does not make clear there is no localhost/socket bridge -- phantom bridge protocol can be misread as real")
+
+    # Negative: phantom bridge protocol must not return.
+    for stale, label in (
+            ("8765", "localhost:8765 socket port"),
+            ("agent_run", "phantom agent_run JSON command"),
+            ("socket server on `localhost", "phantom socket-server bridge claim")):
+        rpt.check(stale.lower() not in readme_lower,
+                  f"README.md: stale phantom-bridge phrasing gone ({label})",
+                  f"README.md: STALE phantom bridge phrasing present ({label}: {stale!r}) -- no ServerSocket/8765/agent_run exists in app code; document DebugExec/DebugTool + Settings/triggers instead")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -860,6 +900,7 @@ def main(argv=None):
     check_readme_next_steps(rpt, root)
     check_proot_tar_fallback(rpt, root)
     check_sandbox_path_confinement(rpt, root)
+    check_readme_bridge_protocol(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
