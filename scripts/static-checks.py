@@ -817,6 +817,9 @@ def check_secrets_and_readme(rpt, root):
     rpt.check("assets/env" in gitignore,
               ".gitignore: covers app/src/main/assets/env/ (generated in CI)",
               ".gitignore: does not cover assets/env/")
+    rpt.check("__pycache__" in gitignore,
+              ".gitignore: covers __pycache__/ (Python bytecode is regenerated, never source)",
+              ".gitignore: does NOT cover __pycache__/ -- .pyc artifacts will creep back into the tree")
 
     if shutil.which("git"):
         res = subprocess.run(["git", "-C", str(root), "ls-files"],
@@ -826,9 +829,12 @@ def check_secrets_and_readme(rpt, root):
             leaked = [t for t in tracked
                       if t in ("config.seed.json",
                                "app/src/main/assets/config.seed.json")
-                      or t.startswith("app/src/main/assets/env/")]
+                      or t.startswith("app/src/main/assets/env/")
+                      or t.startswith("__pycache__/")
+                      or "/__pycache__/" in t
+                      or t.endswith(".pyc")]
             rpt.check(not leaked,
-                      "git: no tracked config.seed.json / assets/env files",
+                      "git: no tracked config.seed.json / assets/env / __pycache__/*.pyc files",
                       f"git: tracked files that must never be committed: {leaked}")
         else:
             rpt.warn(f"git ls-files unavailable ({res.stderr.strip()[:80]}) -- "
