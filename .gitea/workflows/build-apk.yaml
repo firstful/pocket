@@ -7,6 +7,7 @@ on:
       - '.gitea/workflows/build-apk.yaml'
       - 'scripts/ci-*.py'
       - 'scripts/build-pocket-env.sh'
+      - 'scripts/static-checks.py'
   workflow_dispatch:
 
 jobs:
@@ -27,6 +28,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Static sanity checks (no Gradle)
+        run: python3 scripts/static-checks.py
 
       - name: Install pyyaml (cimg image lacks it)
         run: |

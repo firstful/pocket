@@ -1,0 +1,641 @@
+#!/usr/bin/env python3
+"""Lightweight static sanity checks for Pocket's CI + manifests (stdlib only).
+
+Purpose: catch, in seconds and without Gradle/Android tooling, the exact
+drift this repo has already shipped once:
+
+  * one build workflow drifting away from the shared ``android-version``
+    job (``reeds/ci-pipelines/.../android-version.yml@main``) that the
+    other workflow uses, or losing its ``VERSION_CODE``/``VERSION_NAME``
+    wiring / ``needs: version`` / ``fetch-depth: 0``;
+  * the two app manifests (public vs. personal seeded build) drifting in
+    package name, gradle task, or -- worst case -- ``storeDir``, which
+    would publish Reed's seeded APK to the public store;
+  * workflows/scripts/README referencing files that do not exist;
+  * the seeded-build secret file (``config.seed.json``) or the generated
+    ``assets/env/`` tree getting committed;
+  * ``AndroidManifest.xml`` declaring components whose classes are gone,
+    or the package identity in ``app/build.gradle.kts`` diverging from
+    the manifests/workflows.
+
+Design constraints (see AGENTS.md / README "Build / CI"):
+
+  * No Gradle, no Android SDK, no device: this runs in plain CI on
+    ``python3`` alone and finishes before any build starts.
+  * Stdlib only. If PyYAML happens to be installed (CI installs
+    ``python3-yaml`` for ``ci-build-apks.py``) the workflows/manifests
+    are also parsed structurally; if it is absent (local dev boxes) the
+    same invariants are checked with text/regex fallbacks. A missing
+    dependency is a WARNING, never a silent pass of a broken tree and
+    never a hard failure of a good one.
+
+Usage:
+    python3 scripts/static-checks.py [--root DIR]
+
+Exit codes: 0 = all checks passed, 1 = at least one check failed.
+"""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+try:  # Optional: stronger structural parsing when available.
+    import yaml
+except Exception:  # pragma: no cover - depends on environment
+    yaml = None
+
+EXPECTED_PACKAGE = "com.sutliff.pocket"
+SHARED_VERSION_WORKFLOW = (
+    "reeds/ci-pipelines/.gitea/workflows/android-version.yml@main"
+)
+BUILD_WORKFLOWS = ["build-apk.yaml", "build-pocket-reed.yaml"]
+STATIC_WORKFLOW = "static-checks.yaml"
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+
+# The placeholder versionCode derivation in app/build.gradle.kts refuses
+# shallow clones (count < 2), so checkout MUST use full history.
+EXPECTED_PUSH_PATHS = {
+    "app/**",
+    "app-manifest.yaml",
+    ".gitea/workflows/build-apk.yaml",
+    "scripts/ci-*.py",
+    "scripts/build-pocket-env.sh",
+    "scripts/static-checks.py",
+}
+
+CORE_COMPONENTS = {
+    ".MainActivity",
+    ".bridge.AgentBridgeService",
+    ".triggers.SmsTriggerReceiver",
+    ".triggers.BootReceiver",
+}
+
+
+class Reporter:
+    def __init__(self):
+        self.passed = 0
+        self.failed = []
+        self.warnings = []
+
+    def ok(self, msg):
+        self.passed += 1
+        print(f"PASS  {msg}")
+
+    def fail(self, msg):
+        self.failed.append(msg)
+        print(f"FAIL  {msg}")
+
+    def warn(self, msg):
+        self.warnings.append(msg)
+        print(f"WARN  {msg}")
+
+    def check(self, cond, ok_msg, fail_msg):
+        if cond:
+            self.ok(ok_msg)
+        else:
+            self.fail(fail_msg)
+        return bool(cond)
+
+
+def read_text(root, rel):
+    p = root / rel
+    if not p.is_file():
+        return None
+    return p.read_text(encoding="utf-8", errors="replace")
+
+
+def dedup_top_level_keys(text):
+    keys = re.findall(r"^([A-Za-z0-9_-]+):", text, flags=re.M)
+    seen, dupes = set(), []
+    for k in keys:
+        if k in seen and k not in dupes:
+            dupes.append(k)
+        seen.add(k)
+    return dupes
+
+
+def extract_push_paths(text):
+    """Text fallback: list items under the first `paths:` block."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\s*)paths:\s*$", line)
+        if not m:
+            continue
+        base_indent = len(m.group(1))
+        out = []
+        for nxt in lines[i + 1:]:
+            if not nxt.strip():
+                continue
+            indent = len(nxt) - len(nxt.lstrip())
+            if indent <= base_indent:
+                break
+            item = re.match(r"^\s*-\s*'?([^'\"]+)'?\s*$", nxt)
+            if item:
+                out.append(item.group(1).strip())
+        return out
+    return []
+
+
+def structured_on(data):
+    # PyYAML (YAML 1.1) parses the bare key `on:` as boolean True.
+    if not isinstance(data, dict):
+        return {}
+    on = data.get("on", data.get(True))
+    return on if isinstance(on, dict) else {}
+
+
+def collect_step_envs(data):
+    envs = []
+    jobs = data.get("jobs") if isinstance(data, dict) else None
+    for job in (jobs or {}).values():
+        if not isinstance(job, dict):
+            continue
+        for step in job.get("steps") or []:
+            if isinstance(step, dict) and isinstance(step.get("env"), dict):
+                envs.append(step["env"])
+    return envs
+
+
+def check_path_exists(rpt, root, rel, label=None):
+    return rpt.check(
+        (root / rel).exists(),
+        f"{label or rel} exists",
+        f"{label or rel} MISSING: {rel}",
+    )
+
+
+def check_glob_or_path_matches(rpt, root, pattern, label):
+    if any(c in pattern for c in "*?["):
+        matches = list(root.glob(pattern))
+        rpt.check(
+            bool(matches),
+            f"{label} pattern {pattern!r} matches {len(matches)} file(s)",
+            f"{label} pattern {pattern!r} matches NO files",
+        )
+    else:
+        check_path_exists(rpt, root, pattern, f"{label} path {pattern!r}")
+
+
+def check_workflows(rpt, root):
+    wf_dir = root / ".gitea" / "workflows"
+    if not rpt.check(wf_dir.is_dir(), ".gitea/workflows/ exists",
+                     ".gitea/workflows/ MISSING"):
+        return {}
+    files = sorted(
+        p for p in wf_dir.iterdir()
+        if p.is_file() and p.suffix in (".yaml", ".yml")
+    )
+    rpt.check(len(files) >= 2,
+              f"found {len(files)} workflow file(s)",
+              "expected at least 2 workflow files")
+
+    texts = {}
+    for path in files:
+        rel = f".gitea/workflows/{path.name}"
+        text = path.read_text(encoding="utf-8", errors="replace")
+        texts[path.name] = text
+
+        rpt.check("\t" not in text,
+                  f"{rel}: no tab characters (YAML indentation)",
+                  f"{rel}: contains TAB characters")
+        dupes = dedup_top_level_keys(text)
+        rpt.check(not dupes,
+                  f"{rel}: no duplicate top-level keys",
+                  f"{rel}: duplicate top-level keys {dupes}")
+        for key in ("name", "on", "jobs"):
+            rpt.check(re.search(rf"^{key}:", text, flags=re.M) is not None,
+                      f"{rel}: has top-level '{key}:'",
+                      f"{rel}: missing top-level '{key}:'")
+
+        # Referenced scripts must exist (glob tokens must match something).
+        for token in sorted(set(re.findall(r"scripts/[A-Za-z0-9_.\-*]+", text))):
+            check_glob_or_path_matches(rpt, root, token,
+                                       f"{rel} references")
+
+        if yaml is not None:
+            try:
+                data = yaml.safe_load(text)
+                rpt.check(isinstance(data, dict),
+                          f"{rel}: parses as a YAML mapping",
+                          f"{rel}: YAML parse did not yield a mapping")
+            except Exception as exc:  # yaml.YAMLError and friends
+                rpt.fail(f"{rel}: YAML parse error: {exc}")
+    return texts
+
+
+def check_build_workflow_common(rpt, root, name, text):
+    rel = f".gitea/workflows/{name}"
+    rpt.check(SHARED_VERSION_WORKFLOW in text,
+              f"{rel}: uses shared version job {SHARED_VERSION_WORKFLOW}",
+              f"{rel}: shared version job MISSING ({SHARED_VERSION_WORKFLOW})")
+    rpt.check(re.search(rf"package:\s*{re.escape(EXPECTED_PACKAGE)}\b", text) is not None,
+              f"{rel}: version job package is {EXPECTED_PACKAGE}",
+              f"{rel}: version job package is not {EXPECTED_PACKAGE}")
+    rpt.check(re.search(r"(?:needs:\s*version\b|needs:\s*\n\s*-\s*version\b)", text) is not None,
+              f"{rel}: build job needs the version job",
+              f"{rel}: build job does not declare `needs: version`")
+    rpt.check(re.search(r"VERSION_CODE:\s*\$\{\{\s*needs\.version\.outputs\.version_code\s*\}\}", text) is not None,
+              f"{rel}: VERSION_CODE wired from needs.version.outputs",
+              f"{rel}: VERSION_CODE not wired from needs.version.outputs.version_code")
+    rpt.check(re.search(r"VERSION_NAME:\s*\$\{\{\s*needs\.version\.outputs\.version_name\s*\}\}", text) is not None,
+              f"{rel}: VERSION_NAME wired from needs.version.outputs",
+              f"{rel}: VERSION_NAME not wired from needs.version.outputs.version_name")
+    rpt.check(re.search(r"fetch-depth:\s*0\b", text) is not None,
+              f"{rel}: checkout uses fetch-depth: 0 (versionCode needs git history)",
+              f"{rel}: checkout missing `fetch-depth: 0`")
+    rpt.check(re.search(r"runs-on:.*android", text) is not None,
+              f"{rel}: runs on the [android] runner",
+              f"{rel}: does not run on the [android] runner")
+    rpt.check("bash scripts/build-pocket-env.sh" in text,
+              f"{rel}: builds the bundled env via scripts/build-pocket-env.sh",
+              f"{rel}: never runs scripts/build-pocket-env.sh")
+    rpt.check("python3 scripts/ci-build-apks.py" in text,
+              f"{rel}: builds/publishes via scripts/ci-build-apks.py",
+              f"{rel}: never runs scripts/ci-build-apks.py")
+    rpt.check("python3 scripts/static-checks.py" in text,
+              f"{rel}: runs scripts/static-checks.py before building",
+              f"{rel}: does not run scripts/static-checks.py")
+
+    if yaml is not None:
+        try:
+            data = yaml.safe_load(text) or {}
+        except Exception:
+            return  # parse failure already reported in generic checks
+        jobs = data.get("jobs") or {}
+        version_job = jobs.get("version") or {}
+        rpt.check(version_job.get("uses") == SHARED_VERSION_WORKFLOW,
+                  f"{rel}: jobs.version.uses is the shared android-version workflow",
+                  f"{rel}: jobs.version.uses != {SHARED_VERSION_WORKFLOW}")
+        rpt.check((version_job.get("with") or {}).get("package") == EXPECTED_PACKAGE,
+                  f"{rel}: jobs.version.with.package == {EXPECTED_PACKAGE}",
+                  f"{rel}: jobs.version.with.package mismatch")
+        needs = (jobs.get("build") or {}).get("needs")
+        needs_list = [needs] if isinstance(needs, str) else list(needs or [])
+        rpt.check("version" in needs_list,
+                  f"{rel}: jobs.build.needs includes 'version'",
+                  f"{rel}: jobs.build.needs does not include 'version'")
+        envs = collect_step_envs(data)
+        rpt.check(any(str(e.get("VERSION_CODE", "")).replace(" ", "")
+                      == "${{needs.version.outputs.version_code}}" for e in envs),
+                  f"{rel}: a step env passes VERSION_CODE from the version job",
+                  f"{rel}: no step env passes VERSION_CODE from the version job")
+        on = structured_on(data)
+        rpt.check("workflow_dispatch" in on,
+                  f"{rel}: triggers on workflow_dispatch",
+                  f"{rel}: missing workflow_dispatch trigger")
+
+
+def check_build_apk_specific(rpt, root, text):
+    rel = f".gitea/workflows/build-apk.yaml"
+    paths = set(extract_push_paths(text))
+
+    if yaml is not None:
+        try:
+            data = yaml.safe_load(text) or {}
+            push = (structured_on(data).get("push") or {})
+            if isinstance(push, dict) and isinstance(push.get("paths"), list):
+                paths = set(str(p) for p in push["paths"])
+        except Exception:
+            pass
+
+    rpt.check("app/**" in paths,
+              f"{rel}: push trigger watches app/**",
+              f"{rel}: push trigger does not watch app/**")
+    rpt.check(re.search(r"^\s+push:", text, flags=re.M) is not None,
+              f"{rel}: has a push trigger",
+              f"{rel}: missing push trigger")
+    missing = sorted(EXPECTED_PUSH_PATHS - paths)
+    rpt.check(not missing,
+              f"{rel}: push paths cover all expected triggers",
+              f"{rel}: push paths missing {missing}")
+    for pattern in sorted(paths):
+        check_glob_or_path_matches(rpt, root, pattern, f"{rel} push path")
+
+
+def check_reed_specific(rpt, root, text):
+    rel = f".gitea/workflows/build-pocket-reed.yaml"
+    rpt.check(re.search(r"^\s{2}push:", text, flags=re.M) is None,
+              f"{rel}: manual-only (no push trigger; seeded build is personal)",
+              f"{rel}: has a push trigger -- seeded build must stay manual-only")
+    rpt.check(re.search(r"APP_MANIFEST:\s*app-manifest\.reed\.yaml\b", text) is not None,
+              f"{rel}: seeded build selects app-manifest.reed.yaml",
+              f"{rel}: APP_MANIFEST is not app-manifest.reed.yaml")
+    rpt.check("POCKET_SEED_CONFIG_B64" in text,
+              f"{rel}: seeded config comes from the POCKET_SEED_CONFIG_B64 secret",
+              f"{rel}: POCKET_SEED_CONFIG_B64 secret reference missing")
+    rpt.check(re.search(r"app/src/main/assets/config\.seed\.json", text) is not None,
+              f"{rel}: writes the seed to app/src/main/assets/config.seed.json",
+              f"{rel}: never writes app/src/main/assets/config.seed.json")
+    rpt.check(re.search(r"json\.load\(open\([^)]*config\.seed\.json", text) is not None,
+              f"{rel}: validates the seeded config is JSON before building",
+              f"{rel}: seeded config is not JSON-validated before building")
+
+
+def check_static_workflow(rpt, root, texts):
+    text = texts.get(STATIC_WORKFLOW)
+    if text is None:
+        rpt.fail(f".gitea/workflows/{STATIC_WORKFLOW} MISSING")
+        return
+    rel = f".gitea/workflows/{STATIC_WORKFLOW}"
+    rpt.check("python3 scripts/static-checks.py" in text,
+              f"{rel}: runs scripts/static-checks.py",
+              f"{rel}: does not run scripts/static-checks.py")
+    rpt.check("workflow_dispatch:" in text,
+              f"{rel}: triggers on workflow_dispatch",
+              f"{rel}: missing workflow_dispatch trigger")
+    rpt.check("gradlew" not in text and "ci-build-apks" not in text,
+              f"{rel}: stays lightweight (no Gradle/build step)",
+              f"{rel}: contains a Gradle/build step -- this workflow must stay static-only")
+
+
+def parse_manifest(rpt, root, rel):
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING")
+        return None
+    fields = {}
+    if yaml is not None:
+        try:
+            data = yaml.safe_load(text) or {}
+            apk = data.get("apk") or {}
+            fields = {
+                "top_name": data.get("name"),
+                "package": apk.get("package"),
+                "apk_name": apk.get("name"),
+                "task": apk.get("task"),
+                "storeDir": apk.get("storeDir"),
+                "publisher": apk.get("publisher"),
+            }
+        except Exception as exc:
+            rpt.fail(f"{rel}: YAML parse error: {exc}")
+            return None
+    else:
+        def grab(pat):
+            m = re.search(pat, text, flags=re.M)
+            return m.group(1).strip().strip("'\"") if m else None
+
+        fields = {
+            "top_name": grab(r"^name:\s*(.+)$"),
+            "package": grab(r"^\s+package:\s*(.+)$"),
+            "apk_name": grab(r"^\s{2}name:\s*(.+)$"),
+            "task": grab(r"^\s+task:\s*(.+)$"),
+            "storeDir": grab(r"^\s+storeDir:\s*(.+)$"),
+            "publisher": grab(r"^\s+publisher:\s*(.+)$"),
+        }
+    return fields
+
+
+def check_manifests(rpt, root):
+    public = parse_manifest(rpt, root, "app-manifest.yaml")
+    reed = parse_manifest(rpt, root, "app-manifest.reed.yaml")
+    parsed = {}
+    for rel, fields in (("app-manifest.yaml", public),
+                        ("app-manifest.reed.yaml", reed)):
+        if fields is None:
+            continue
+        parsed[rel] = fields
+        rpt.check(fields.get("package") == EXPECTED_PACKAGE,
+                  f"{rel}: apk.package == {EXPECTED_PACKAGE}",
+                  f"{rel}: apk.package is {fields.get('package')!r}, expected {EXPECTED_PACKAGE}")
+        rpt.check(fields.get("task") == "assembleRelease",
+                  f"{rel}: apk.task == assembleRelease",
+                  f"{rel}: apk.task is {fields.get('task')!r}, expected assembleRelease")
+        rpt.check(bool(fields.get("top_name")) and bool(fields.get("apk_name")),
+                  f"{rel}: name fields present",
+                  f"{rel}: name fields missing (top={fields.get('top_name')!r} apk={fields.get('apk_name')!r})")
+        rpt.check(bool(fields.get("publisher")),
+                  f"{rel}: publisher present ({fields.get('publisher')})",
+                  f"{rel}: publisher missing")
+    if public and reed:
+        rpt.check(public.get("storeDir") == "Pocket",
+                  "app-manifest.yaml: storeDir == Pocket (public store)",
+                  f"app-manifest.yaml: storeDir is {public.get('storeDir')!r}, expected Pocket")
+        rpt.check(reed.get("storeDir") == "Pocket-Reed",
+                  "app-manifest.reed.yaml: storeDir == Pocket-Reed (private store)",
+                  f"app-manifest.reed.yaml: storeDir is {reed.get('storeDir')!r}, expected Pocket-Reed")
+        rpt.check(public.get("storeDir") != reed.get("storeDir"),
+                  "manifests: public and seeded storeDirs differ (seed must not go public)",
+                  "manifests: storeDirs are IDENTICAL -- seeded APK could publish to the public store!")
+    return parsed
+
+
+def check_gradle_and_manifest_xml(rpt, root):
+    gradle = read_text(root, "app/build.gradle.kts")
+    if gradle is None:
+        rpt.fail("app/build.gradle.kts MISSING")
+    else:
+        for label, pat in (("namespace", r'namespace\s*=\s*"([^"]+)"'),
+                           ("applicationId", r'applicationId\s*=\s*"([^"]+)"')):
+            m = re.search(pat, gradle)
+            value = m.group(1) if m else None
+            rpt.check(value == EXPECTED_PACKAGE,
+                      f"app/build.gradle.kts: {label} == {EXPECTED_PACKAGE}",
+                      f"app/build.gradle.kts: {label} is {value!r}, expected {EXPECTED_PACKAGE}")
+        m = re.search(r"targetSdk\s*=\s*(\d+)", gradle)
+        value = m.group(1) if m else None
+        rpt.check(value == "28",
+                  "app/build.gradle.kts: targetSdk == 28 (deliberate: API 29+ W^X blocks proot execve from filesDir)",
+                  f"app/build.gradle.kts: targetSdk is {value!r}, expected 28 (see comment in file: W^X/proot)")
+        rpt.check("VERSION_CODE" in gradle and "VERSION_NAME" in gradle,
+                  "app/build.gradle.kts: accepts VERSION_CODE/VERSION_NAME from CI",
+                  "app/build.gradle.kts: no VERSION_CODE/VERSION_NAME env passthrough")
+
+    settings = read_text(root, "settings.gradle.kts") or ""
+    rpt.check('include(":app")' in settings,
+              'settings.gradle.kts: includes ":app"',
+              'settings.gradle.kts: does not include(":app")')
+
+    rpt.check(os.access(root / "gradlew", os.X_OK),
+              "gradlew exists and is executable",
+              "gradlew MISSING or not executable")
+    check_path_exists(rpt, root, "gradlew.bat", "gradlew.bat")
+    wrapper = read_text(root, "gradle/wrapper/gradle-wrapper.properties") or ""
+    rpt.check("distributionUrl=" in wrapper,
+              "gradle/wrapper/gradle-wrapper.properties: distributionUrl present",
+              "gradle/wrapper/gradle-wrapper.properties: no distributionUrl")
+
+    # AndroidManifest.xml: well-formed, declared classes exist on disk.
+    manifest_path = root / "app/src/main/AndroidManifest.xml"
+    if not rpt.check(manifest_path.is_file(),
+                     "app/src/main/AndroidManifest.xml exists",
+                     "app/src/main/AndroidManifest.xml MISSING"):
+        return
+    try:
+        tree = ET.parse(manifest_path)
+    except Exception as exc:
+        rpt.fail(f"app/src/main/AndroidManifest.xml: not well-formed XML: {exc}")
+        return
+    rpt.ok("app/src/main/AndroidManifest.xml: well-formed XML")
+
+    declared = set()
+    for elem in tree.getroot().iter():
+        name = elem.get(f"{ANDROID_NS}name")
+        if name and elem.tag.split("}")[-1] in (
+                "activity", "service", "receiver", "provider"):
+            declared.add(name)
+    pkg_path = EXPECTED_PACKAGE.replace(".", "/")
+    for name in sorted(declared):
+        if name.startswith("."):
+            kt = (root / "app/src/main/java" / pkg_path
+                  / (name[1:].replace(".", "/") + ".kt"))
+            rpt.check(kt.is_file(),
+                      f"AndroidManifest.xml: component {name} -> {kt.relative_to(root)}",
+                      f"AndroidManifest.xml: component {name} class file MISSING ({kt.relative_to(root)})")
+    missing_core = sorted(CORE_COMPONENTS - declared)
+    rpt.check(not missing_core,
+              "AndroidManifest.xml: core components declared (MainActivity/bridge/SMS/boot)",
+              f"AndroidManifest.xml: core components missing {missing_core}")
+
+
+def check_scripts(rpt, root):
+    for rel in ("scripts/ci-build-apks.py", "scripts/ci-publish-apk.py",
+                "scripts/static-checks.py"):
+        check_path_exists(rpt, root, rel, rel)
+    env_sh = root / "scripts/build-pocket-env.sh"
+    rpt.check(env_sh.is_file() and os.access(env_sh, os.X_OK),
+              "scripts/build-pocket-env.sh exists and is executable",
+              "scripts/build-pocket-env.sh MISSING or not executable")
+
+    # Python syntax (compile in-memory; never write __pycache__).
+    for py in sorted((root / "scripts").glob("*.py")):
+        try:
+            compile(py.read_text(encoding="utf-8"), str(py), "exec")
+            rpt.ok(f"{py.relative_to(root)}: compiles under python3 stdlib")
+        except SyntaxError as exc:
+            rpt.fail(f"{py.relative_to(root)}: syntax error: {exc}")
+
+    # Shell syntax, when bash is available.
+    if env_sh.is_file():
+        if shutil.which("bash"):
+            res = subprocess.run(["bash", "-n", str(env_sh)],
+                                 capture_output=True, text=True)
+            rpt.check(res.returncode == 0,
+                      "scripts/build-pocket-env.sh: `bash -n` syntax OK",
+                      f"scripts/build-pocket-env.sh: `bash -n` failed: {res.stderr.strip()}")
+        else:
+            rpt.warn("bash not available -- skipped `bash -n` on build-pocket-env.sh")
+
+    ci_build = read_text(root, "scripts/ci-build-apks.py") or ""
+    rpt.check("APP_MANIFEST" in ci_build and "app-manifest.yaml" in ci_build,
+              "scripts/ci-build-apks.py: defaults to app-manifest.yaml, honours $APP_MANIFEST",
+              "scripts/ci-build-apks.py: APP_MANIFEST handling/default changed")
+    rpt.check("gradlew" in ci_build,
+              "scripts/ci-build-apks.py: invokes gradlew (build entry point)",
+              "scripts/ci-build-apks.py: no longer invokes gradlew")
+
+    env_text = read_text(root, "scripts/build-pocket-env.sh") or ""
+    rpt.check("app/src/main/assets/env" in env_text
+              and "alpine-rootfs.tar.gz" in env_text
+              and "proot" in env_text,
+              "scripts/build-pocket-env.sh: produces assets/env/{alpine-rootfs.tar.gz,proot}",
+              "scripts/build-pocket-env.sh: env output paths changed")
+
+
+def check_secrets_and_readme(rpt, root):
+    gitignore = read_text(root, ".gitignore") or ""
+    rpt.check("config.seed.json" in gitignore,
+              ".gitignore: covers config.seed.json (seeded config carries secrets)",
+              ".gitignore: does NOT cover config.seed.json -- secret-leak risk!")
+    rpt.check("assets/env" in gitignore,
+              ".gitignore: covers app/src/main/assets/env/ (generated in CI)",
+              ".gitignore: does not cover assets/env/")
+
+    if shutil.which("git"):
+        res = subprocess.run(["git", "-C", str(root), "ls-files"],
+                             capture_output=True, text=True)
+        if res.returncode == 0:
+            tracked = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+            leaked = [t for t in tracked
+                      if t in ("config.seed.json",
+                               "app/src/main/assets/config.seed.json")
+                      or t.startswith("app/src/main/assets/env/")]
+            rpt.check(not leaked,
+                      "git: no tracked config.seed.json / assets/env files",
+                      f"git: tracked files that must never be committed: {leaked}")
+        else:
+            rpt.warn(f"git ls-files unavailable ({res.stderr.strip()[:80]}) -- "
+                     "skipped tracked-secret check")
+    else:
+        rpt.warn("git not available -- skipped tracked-secret check")
+
+    example = read_text(root, "config.seed.example.json")
+    if example is None:
+        rpt.fail("config.seed.example.json MISSING (README references it)")
+    else:
+        try:
+            json.loads(example)
+            rpt.ok("config.seed.example.json: valid JSON")
+        except Exception as exc:
+            rpt.fail(f"config.seed.example.json: invalid JSON: {exc}")
+
+    readme = read_text(root, "README.md") or ""
+    for needle, label in (
+            (".gitea/workflows/build-apk.yaml", "build-apk workflow"),
+            (".gitea/workflows/build-pocket-reed.yaml", "build-pocket-reed workflow"),
+            ("app-manifest.reed.yaml", "seeded manifest"),
+            ("scripts/build-pocket-env.sh", "bundled-env script"),
+            ("scripts/static-checks.py", "this static-checks script"),
+            (SHARED_VERSION_WORKFLOW, "shared android-version workflow")):
+        rpt.check(needle in readme,
+                  f"README.md: mentions {label} ({needle})",
+                  f"README.md: no longer mentions {label} ({needle}) -- docs drift")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--root", default=str(Path(__file__).resolve().parent.parent),
+        help="repo root to check (default: parent of scripts/)")
+    args = parser.parse_args(argv)
+    root = Path(args.root).resolve()
+
+    rpt = Reporter()
+    print(f"static-checks: root={root}")
+    if yaml is None:
+        rpt.warn("pyyaml not available -- using stdlib text checks "
+                 "(same invariants; CI installs python3-yaml for full parsing)")
+    print(f"static-checks: pyyaml={'available' if yaml is not None else 'absent (fallback mode)'}")
+
+    if not rpt.check((root / "README.md").is_file(),
+                     "repo root looks like the pocket checkout (README.md)",
+                     f"{root} does not look like the pocket repo root"):
+        print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
+              f"{len(rpt.warnings)} warning(s) -- RESULT: FAIL")
+        return 1
+
+    texts = check_workflows(rpt, root)
+    for name in BUILD_WORKFLOWS:
+        if name not in texts:
+            rpt.fail(f".gitea/workflows/{name} MISSING")
+            continue
+        check_build_workflow_common(rpt, root, name, texts[name])
+    if "build-apk.yaml" in texts:
+        check_build_apk_specific(rpt, root, texts["build-apk.yaml"])
+    if "build-pocket-reed.yaml" in texts:
+        check_reed_specific(rpt, root, texts["build-pocket-reed.yaml"])
+    check_static_workflow(rpt, root, texts)
+
+    check_manifests(rpt, root)
+    check_gradle_and_manifest_xml(rpt, root)
+    check_scripts(rpt, root)
+    check_secrets_and_readme(rpt, root)
+
+    print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
+          f"{len(rpt.warnings)} warning(s)")
+    if rpt.failed:
+        print("static-checks: RESULT: FAIL")
+        for msg in rpt.failed:
+            print(f"  FAIL  {msg}")
+        return 1
+    print("static-checks: RESULT: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

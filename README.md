@@ -77,6 +77,16 @@ Both build workflows bundle the Linux env before building by running `scripts/bu
 
 Both workflows use the same shared version job: `reeds/ci-pipelines/.gitea/workflows/android-version.yml@main` (with `package: com.sutliff.pocket`). The build job depends on that `version` job and passes `VERSION_CODE` / `VERSION_NAME` from its outputs into the build/publish step, keeping versioning consistent across normal and seeded builds.
 
+### Static checks
+
+`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, and the secret-file guards in `.gitignore`. It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
+
+```sh
+python3 scripts/static-checks.py
+```
+
+It works without PyYAML installed (falls back to text checks) and exits non-zero on any drift.
+
 ## Configuration
 
 Inference config is stored in DataStore. It can be set via:

@@ -21,6 +21,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Static sanity checks (no Gradle)
+        run: python3 scripts/static-checks.py
+
       - name: Install pyyaml
         run: |
           set -e

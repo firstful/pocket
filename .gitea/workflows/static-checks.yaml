@@ -1,0 +1,35 @@
+name: static-checks
+on:
+  push:
+    paths:
+      - '.gitea/workflows/static-checks.yaml'
+      - '.gitea/workflows/build-apk.yaml'
+      - '.gitea/workflows/build-pocket-reed.yaml'
+      - 'app-manifest.yaml'
+      - 'app-manifest.reed.yaml'
+      - 'scripts/static-checks.py'
+      - 'scripts/ci-*.py'
+      - 'scripts/build-pocket-env.sh'
+      - 'app/build.gradle.kts'
+      - 'app/src/main/AndroidManifest.xml'
+      - '.gitignore'
+      - 'README.md'
+  workflow_dispatch:
+
+jobs:
+  # Stdlib-only sanity checks (workflows, manifests, referenced paths).
+  # No Gradle, no Android SDK work, no device -- fails in seconds, long
+  # before any APK build. Mirrors the [android] runner/container used by
+  # the build workflows so it runs on infra that already exists.
+  static-checks:
+    runs-on: [android]
+    container:
+      image: cimg/android:2026.07-node
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Static sanity checks (no Gradle)
+        run: python3 scripts/static-checks.py
