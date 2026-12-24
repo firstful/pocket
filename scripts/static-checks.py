@@ -37,7 +37,12 @@ drift this repo has already shipped once:
   * the README "Next Steps" re-listing shipped work as TODO -- proot
     extraction/bootstrapping (``ProotManager.ensureReady``), the
     notification/call triggers, and the SMS reply all shipped long ago;
-    the guard cross-checks README claims against the implementing code.
+    the guard cross-checks README claims against the implementing code;
+  * a new ``android:exported="true"`` manifest component (or a dropped
+    gate permission on one) silently widening the app's entry-point
+    surface -- exported components are allowlisted with their exact
+    permission gate and intent actions (the no-permission Call/Boot
+    receivers are the sole exception: system protected broadcasts).
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -403,6 +408,18 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt" in text,
               f"{rel}: push trigger watches PermissionsSettingsScreen.kt (README permission-consumer guard)",
               f"{rel}: push paths do not watch PermissionsSettingsScreen.kt -- the location opt-in consumer guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/triggers/BootReceiver.kt" in text,
+              f"{rel}: push trigger watches BootReceiver.kt (exported-component inventory guard)",
+              f"{rel}: push paths do not watch BootReceiver.kt -- the exported-component guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/bridge/DebugExecReceiver.kt" in text,
+              f"{rel}: push trigger watches DebugExecReceiver.kt (exported-component inventory guard)",
+              f"{rel}: push paths do not watch DebugExecReceiver.kt -- the exported-component guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/MainActivity.kt" in text,
+              f"{rel}: push trigger watches MainActivity.kt (exported-component inventory guard)",
+              f"{rel}: push paths do not watch MainActivity.kt -- the exported-component guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/bridge/AgentBridgeService.kt" in text,
+              f"{rel}: push trigger watches AgentBridgeService.kt (exported-component inventory guard)",
+              f"{rel}: push paths do not watch AgentBridgeService.kt -- the exported-component guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -564,6 +581,129 @@ def check_gradle_and_manifest_xml(rpt, root):
         rpt.check(perm == "android.permission.DUMP" and exported == "true",
                   f"AndroidManifest.xml: {debug_receiver} is exported but gated by android.permission.DUMP (adb shell only)",
                   f"AndroidManifest.xml: {debug_receiver} permission={perm!r} exported={exported!r} -- exported debug receiver must require android.permission.DUMP (any app could otherwise broadcast to it)")
+
+
+def check_exported_component_inventory(rpt, root):
+    """Every exported manifest component is allowlisted, gate and all.
+
+    ``android:exported="true"`` components are reachable by other apps
+    (or by anyone who can broadcast/start them), so the exported set is
+    an inventory that must change deliberately, in the same commit as a
+    guard update -- not by accident. The allowlist baked in here:
+
+      * ``.MainActivity`` -- launcher entry (MAIN + LAUNCHER), no gate;
+      * ``SmsTriggerReceiver`` -- BROADCAST_SMS (deliverable only by the
+        system SMS sender holding that permission);
+      * ``NotificationTriggerService`` -- BIND_NOTIFICATION_LISTENER_SERVICE;
+      * ``DebugExecReceiver`` / ``DebugToolReceiver`` -- DUMP (adb shell
+        only; tasks 6 precedent, any app could otherwise drive the
+        exec/tool hooks);
+      * ``CallReceiver`` / ``BootReceiver`` -- NO permission, the sole
+        exception: PHONE_STATE and BOOT_COMPLETED are system protected
+        broadcasts that only the OS can send, so ordinary apps cannot
+        spoof them. Their intent actions are pinned exactly (any extra
+        action would be an unguarded entry point) and the manifest
+        comment documents the exception.
+
+    ``AgentBridgeService`` must stay ``exported="false"`` (in-process
+    bridge; exporting it would expose the agent runtime surface).
+    Every component must also declare ``android:exported`` explicitly
+    (omitting it falls back to intent-filter defaults), and the
+    exported=true set must equal the allowlist exactly -- a new
+    exported component, a flipped ``false``, or a dropped/changed gate
+    permission all fail here.
+    """
+    manifest_rel = "app/src/main/AndroidManifest.xml"
+    manifest_path = root / manifest_rel
+    if not rpt.check(manifest_path.is_file(),
+                     f"{manifest_rel} exists (exported-component inventory guard)",
+                     f"{manifest_rel} MISSING (exported-component inventory guard)"):
+        return
+    try:
+        tree = ET.parse(manifest_path)
+    except Exception as exc:
+        rpt.fail(f"{manifest_rel}: not well-formed XML: {exc}")
+        return
+
+    components = {}
+    for elem in tree.getroot().iter():
+        if elem.tag.split("}")[-1] not in ("activity", "activity-alias",
+                                            "service", "receiver", "provider"):
+            continue
+        name = elem.get(f"{ANDROID_NS}name")
+        if not name:
+            continue
+        actions, categories = set(), set()
+        for sub in elem.iter():
+            sub_tag = sub.tag.split("}")[-1]
+            sub_name = sub.get(f"{ANDROID_NS}name")
+            if not sub_name:
+                continue
+            if sub_tag == "action":
+                actions.add(sub_name)
+            elif sub_tag == "category":
+                categories.add(sub_name)
+        components[name] = {
+            "exported": elem.get(f"{ANDROID_NS}exported"),
+            "permission": elem.get(f"{ANDROID_NS}permission"),
+            "actions": actions,
+            "categories": categories,
+        }
+    rpt.check(bool(components),
+              f"{manifest_rel}: component inventory parsed for exported-component guard ({len(components)} components)",
+              f"{manifest_rel}: no components parsed -- exported-inventory guard would be vacuous")
+
+    launcher_category = "android.intent.category.LAUNCHER"
+    allowlist = {
+        ".MainActivity": (None, {"android.intent.action.MAIN"}),
+        ".triggers.SmsTriggerReceiver": (
+            "android.permission.BROADCAST_SMS",
+            {"android.provider.Telephony.SMS_RECEIVED"}),
+        ".triggers.CallReceiver": (
+            None, {"android.intent.action.PHONE_STATE"}),
+        ".triggers.BootReceiver": (
+            None, {"android.intent.action.BOOT_COMPLETED"}),
+        ".triggers.NotificationTriggerService": (
+            "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+            {"android.service.notification.NotificationListenerService"}),
+        ".bridge.DebugExecReceiver": (
+            "android.permission.DUMP", {"com.sutliff.pocket.DEBUG_EXEC"}),
+        ".bridge.DebugToolReceiver": (
+            "android.permission.DUMP", {"com.sutliff.pocket.DEBUG_TOOL"}),
+    }
+    for name in sorted(allowlist):
+        expected_perm, expected_actions = allowlist[name]
+        entry = components.get(name)
+        gate_label = expected_perm or "no permission (system protected broadcast / launcher)"
+        rpt.check(entry is not None and entry["exported"] == "true"
+                  and entry["permission"] == expected_perm,
+                  f"{manifest_rel}: {name} is exported=true gated by {gate_label}",
+                  f"{manifest_rel}: {name} exported={entry['exported'] if entry else None!r} permission={entry['permission'] if entry else None!r} -- allowlisted exported component must stay exported=true with permission {expected_perm!r} (dropped/changed gate = unguarded entry point)")
+        intent_ok = (entry is not None and entry["actions"] == expected_actions
+                     and (name != ".MainActivity"
+                          or launcher_category in entry["categories"]))
+        rpt.check(intent_ok,
+                  f"{manifest_rel}: {name} intent actions pinned exactly ({sorted(expected_actions)})",
+                  f"{manifest_rel}: {name} actions={sorted(entry['actions']) if entry else None!r} -- exported component actions must match the allowlist exactly (extra actions are unguarded entry points; Call/Boot are protected-broadcast-only)")
+
+    exported_now = {n for n, c in components.items() if c["exported"] == "true"}
+    rpt.check(exported_now == set(allowlist),
+              f"{manifest_rel}: exported=true set equals the allowlist exactly ({len(allowlist)} components)",
+              f"{manifest_rel}: exported=true set differs from allowlist -- unexpected {sorted(exported_now - set(allowlist))} missing {sorted(set(allowlist) - exported_now)} (a new exported component must be allowlisted here deliberately, with its gate permission)")
+    undeclared = sorted(n for n, c in components.items() if c["exported"] is None)
+    rpt.check(not undeclared,
+              f"{manifest_rel}: every component declares android:exported explicitly",
+              f"{manifest_rel}: components without an explicit android:exported: {undeclared} -- omitted attribute falls back to intent-filter defaults")
+    bridge = components.get(".bridge.AgentBridgeService")
+    rpt.check(bridge is not None and bridge["exported"] == "false",
+              f"{manifest_rel}: AgentBridgeService stays exported=false (in-process bridge only)",
+              f"{manifest_rel}: AgentBridgeService exported={bridge['exported'] if bridge else None!r} -- the bridge service must stay exported=false")
+
+    manifest_text = read_text(root, manifest_rel) or ""
+    rpt.check("Call and Boot receivers are exported with no android:permission"
+              in manifest_text and "system protected broadcasts" in manifest_text,
+              f"{manifest_rel}: Call/Boot no-permission exception documented (system protected broadcasts)",
+              f"{manifest_rel}: Call/Boot exception comment missing -- document why these two receivers alone are exported with no permission (system protected broadcasts ordinary apps cannot spoof)")
 
 
 def check_scripts(rpt, root):
@@ -1170,6 +1310,7 @@ def main(argv=None):
 
     check_manifests(rpt, root)
     check_gradle_and_manifest_xml(rpt, root)
+    check_exported_component_inventory(rpt, root)
     check_scripts(rpt, root)
     check_web_render_error_precedence(rpt, root)
     check_readme_next_steps(rpt, root)

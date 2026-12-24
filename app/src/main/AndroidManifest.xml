@@ -61,6 +61,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Call and Boot receivers are exported with no android:permission:
+             PHONE_STATE and BOOT_COMPLETED are system protected broadcasts
+             sent only by the OS, so ordinary apps cannot spoof them. This
+             pair is the only no-permission exception in the exported
+             inventory guarded by scripts/static-checks.py; any other
+             intent action on these receivers would be unguarded. -->
         <!-- Call receiver: triggers agent sessions on incoming calls -->
         <receiver
             android:name=".triggers.CallReceiver"
