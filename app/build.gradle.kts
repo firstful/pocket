@@ -146,4 +146,8 @@ dependencies {
 
     // Markdown rendering in chat
     implementation("com.github.jeziellago:compose-markdown:0.7.3")
+
+    // JVM unit tests (app/src/test): JUnit4, pure logic only, no Android
+    // instantiation. Run in CI via :app:testDebugUnitTest before release.
+    testImplementation("junit:junit:4.13.2")
 }

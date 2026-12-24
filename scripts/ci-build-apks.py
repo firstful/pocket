@@ -70,6 +70,14 @@ def main() -> int:
     store_dir = app_cfg["storeDir"]
     task = app_cfg.get("task", "assembleRelease")
 
+    # JVM unit tests first (app/src/test, pure logic only): a failing
+    # test must stop the build before any release APK is assembled.
+    print("=== unit tests (app:testDebugUnitTest) ===", flush=True)
+    r = subprocess.run(["./gradlew", ":app:testDebugUnitTest", "--no-daemon"], cwd=ROOT)
+    if r.returncode != 0:
+        print(f"!! unit tests FAILED (exit {r.returncode})")
+        return r.returncode
+
     print(f"=== build Pocket (app:{task}) ===", flush=True)
     cmd = ["./gradlew", f":app:{task}", "--no-daemon"]
     r = subprocess.run(cmd, cwd=ROOT)

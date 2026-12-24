@@ -42,7 +42,11 @@ drift this repo has already shipped once:
     gate permission on one) silently widening the app's entry-point
     surface -- exported components are allowlisted with their exact
     permission gate and intent actions (the no-permission Call/Boot
-    receivers are the sole exception: system protected broadcasts).
+    receivers are the sole exception: system protected broadcasts);
+  * the JVM unit tests under ``app/src/test`` (JUnit4, pure logic only)
+    disappearing, picking up Android/mock dependencies, or no longer
+    running via ``:app:testDebugUnitTest`` before ``assembleRelease``
+    in ``scripts/ci-build-apks.py``.
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -420,6 +424,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/bridge/AgentBridgeService.kt" in text,
               f"{rel}: push trigger watches AgentBridgeService.kt (exported-component inventory guard)",
               f"{rel}: push paths do not watch AgentBridgeService.kt -- the exported-component guard would only run inside full builds")
+    rpt.check("app/src/test/**" in text,
+              f"{rel}: push trigger watches app/src/test/** (JVM unit-test guard)",
+              f"{rel}: push paths do not watch app/src/test/** -- the unit-test guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -1218,6 +1225,70 @@ def check_readme_inventory(rpt, root):
                   f"README.md: STALE '{stale}' claim present -- MainActivity now hosts AppNavigation (ChatScreen + Settings screens), there is no minimal status screen")
 
 
+def check_jvm_unit_tests(rpt, root):
+    """First JVM unit tests exist, stay pure-logic, and gate the build.
+
+    ``app/src/test`` carries JUnit4 host-side tests (no Android
+    instantiation, no mock frameworks) for pure logic: ToolRegistry
+    register/get/getToolDefinitions and RemoteAgentTool's public name
+    sanitization (``remote_<agent>`` via the private sanitize helper).
+    ``scripts/ci-build-apks.py`` must run ``:app:testDebugUnitTest``
+    BEFORE the ``:app:<task>`` release assembly and fail the build on
+    a test failure -- otherwise the tests would be decorative. CI is
+    the first compile evidence for the Kotlin tests; this guard keeps
+    the wiring (JUnit dep, test sources, step ordering) from drifting.
+    """
+    gradle = read_text(root, "app/build.gradle.kts") or ""
+    rpt.check('testImplementation("junit:junit:4.13.2")' in gradle,
+              'app/build.gradle.kts: declares testImplementation("junit:junit:4.13.2") for JVM unit tests',
+              'app/build.gradle.kts: junit testImplementation missing -- app/src/test unit tests cannot compile/run')
+
+    registry_test_rel = "app/src/test/java/com/sutliff/pocket/tools/ToolRegistryTest.kt"
+    check_path_exists(rpt, root, registry_test_rel,
+                      f"{registry_test_rel} (ToolRegistry/RemoteAgentTool JVM tests)")
+    test_root = root / "app/src/test"
+    kt_files = sorted(test_root.rglob("*.kt")) if test_root.is_dir() else []
+    rpt.check(bool(kt_files),
+              f"app/src/test: JVM unit-test Kotlin sources present ({len(kt_files)} file(s))",
+              "app/src/test: no Kotlin unit-test sources -- the testDebugUnitTest step would run zero tests")
+    combined = ""
+    for path in kt_files:
+        try:
+            combined += path.read_text(encoding="utf-8", errors="replace") + "\n"
+        except OSError:
+            pass
+    for forbidden in ("import android.", "import androidx.", "org.mockito",
+                      "io.mockk", "androidx.test"):
+        rpt.check(forbidden not in combined,
+                  f"app/src/test: pure-logic only (no {forbidden!r} in unit tests)",
+                  f"app/src/test: unit tests reference {forbidden!r} -- tests must stay Android-free pure logic on the host JVM (no Android instantiation, no mock frameworks)")
+    for needle, label in (
+            ("class ToolRegistryTest", "ToolRegistryTest class"),
+            ("@Test", "JUnit4 @Test methods"),
+            ("ToolRegistry()", "ToolRegistry register/get/definitions coverage"),
+            ("RemoteAgentTool(", "RemoteAgentTool public-name sanitization coverage"),
+            ('"remote_my_agent"', "sanitized remote_<agent> name expectation"),
+            ('"remote_agent"', "remote_agent fallback expectation (all-invalid agent name)")):
+        rpt.check(needle in combined,
+                  f"app/src/test: contains {label} ({needle!r})",
+                  f"app/src/test: {label} missing ({needle!r}) -- unit-test coverage was gutted or drifted from ToolRegistry/RemoteAgentTool")
+
+    ci_build = read_text(root, "scripts/ci-build-apks.py") or ""
+    i_test = ci_build.find(":app:testDebugUnitTest")
+    i_asm = ci_build.find('f":app:{task}"')
+    rpt.check(i_test >= 0 and "unit tests FAILED" in ci_build,
+              "scripts/ci-build-apks.py: runs :app:testDebugUnitTest and fails the build on test failure",
+              "scripts/ci-build-apks.py: testDebugUnitTest step missing (or does not abort on failure) -- unit tests must gate the build")
+    rpt.check(0 <= i_test < i_asm,
+              "scripts/ci-build-apks.py: :app:testDebugUnitTest is ordered BEFORE the :app:<task> release assembly",
+              "scripts/ci-build-apks.py: testDebugUnitTest is not ordered before release assembly -- a broken build could ship untested")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("testDebugUnitTest" in readme and "app/src/test" in readme,
+              "README.md: documents the JVM unit tests (app/src/test, testDebugUnitTest)",
+              "README.md: no longer documents the unit tests -- docs drift about what CI runs before assembly")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -1320,6 +1391,7 @@ def main(argv=None):
     check_readme_bridge_protocol(rpt, root)
     check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
+    check_jvm_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "

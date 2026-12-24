@@ -123,7 +123,7 @@ Two permissions formerly declared here were **removed** after an audit found no 
 
 ## Build / CI
 
-This repo is built in CI (Gitea Actions) — **no local Gradle/Android builds on sutliffserver**. The workflows run on the `[android]` runner with the `cimg/android:2026.07-node` image and build/publish via `scripts/ci-build-apks.py`.
+This repo is built in CI (Gitea Actions) — **no local Gradle/Android builds on sutliffserver**. The workflows run on the `[android]` runner with the `cimg/android:2026.07-node` image and build/publish via `scripts/ci-build-apks.py`, which runs the JVM unit tests (`:app:testDebugUnitTest`, JUnit4 tests under `app/src/test/` — pure-logic only, no Android instantiation) before assembling the release APK, and stops the build if they fail.
 
 Both build workflows bundle the Linux env before building by running `scripts/build-pocket-env.sh`, which fetches an aarch64 Alpine minirootfs + a static proot binary and produces `app/src/main/assets/env/alpine-rootfs.tar.gz` and `app/src/main/assets/env/proot` (the `env/` assets are generated in CI, not committed).
 
