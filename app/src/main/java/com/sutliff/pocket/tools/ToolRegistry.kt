@@ -102,7 +102,7 @@ class FsReadTool : Tool {
         putJsonObject("properties") {
             putJsonObject("path") {
                 put("type", "string")
-                put("description", "Absolute file path")
+                put("description", "File path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
             }
             putJsonObject("offset") {
                 put("type", "integer")
@@ -121,7 +121,9 @@ class FsReadTool : Tool {
         val offset = args["offset"]?.toInt() ?: 0
         val limit = args["limit"]?.toInt() ?: 8192
         return try {
-            val file = java.io.File(path)
+            val app = com.sutliff.pocket.AgentApp.instance
+                ?: return "Error: sandbox unavailable (app context missing)"
+            val file = resolveSandboxPath(path, app)
             if (!file.exists()) return "File not found: $path"
             val raf = java.io.RandomAccessFile(file, "r")
             raf.seek(offset.toLong())
@@ -143,7 +145,7 @@ class FsListTool : Tool {
         putJsonObject("properties") {
             putJsonObject("path") {
                 put("type", "string")
-                put("description", "Directory path to list")
+                put("description", "Directory path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
             }
         }
         putJsonArray("required") { add(JsonPrimitive("path")) }
@@ -151,13 +153,21 @@ class FsListTool : Tool {
 
     override fun execute(args: Map<String, String>): String {
         val path = args["path"] ?: return "Error: no path"
-        val dir = java.io.File(path)
-        if (!dir.exists() || !dir.isDirectory) return "Not a directory: $path"
-        return dir.listFiles()?.joinToString("\n") { f ->
-            val type = if (f.isDirectory) "DIR" else "FILE"
-            val size = if (f.isFile) " (${f.length()} bytes)" else ""
-            "$type  ${f.name}$size"
-        } ?: "(empty)"
+        // resolveSandboxPath throws on sandbox escape; surface it as a
+        // tool error instead of crashing the agent loop.
+        return try {
+            val app = com.sutliff.pocket.AgentApp.instance
+                ?: return "Error: sandbox unavailable (app context missing)"
+            val dir = resolveSandboxPath(path, app)
+            if (!dir.exists() || !dir.isDirectory) return "Not a directory: $path"
+            dir.listFiles()?.joinToString("\n") { f ->
+                val type = if (f.isDirectory) "DIR" else "FILE"
+                val size = if (f.isFile) " (${f.length()} bytes)" else ""
+                "$type  ${f.name}$size"
+            } ?: "(empty)"
+        } catch (e: Exception) {
+            "Error: ${e.message}"
+        }
     }
 }
 
@@ -169,7 +179,7 @@ class FsWriteTool : Tool {
         putJsonObject("properties") {
             putJsonObject("path") {
                 put("type", "string")
-                put("description", "File path")
+                put("description", "File path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
             }
             putJsonObject("content") {
                 put("type", "string")
@@ -188,7 +198,9 @@ class FsWriteTool : Tool {
         val content = args["content"] ?: ""
         val append = args["append"]?.toBoolean() ?: false
         return try {
-            val file = java.io.File(path)
+            val app = com.sutliff.pocket.AgentApp.instance
+                ?: return "Error: sandbox unavailable (app context missing)"
+            val file = resolveSandboxPath(path, app)
             file.parentFile?.mkdirs()
             java.io.FileWriter(file, append).use { it.write(content) }
             "Wrote ${content.length} chars to $path"

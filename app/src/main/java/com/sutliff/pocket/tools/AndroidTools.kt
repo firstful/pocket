@@ -705,7 +705,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             putJsonObject("properties") {
                 putJsonObject("path") {
                     put("type", "string")
-                    put("description", "Absolute file path")
+                    put("description", "File path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
                 }
                 putJsonObject("offset") {
                     put("type", "integer")
@@ -745,20 +745,27 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             putJsonObject("properties") {
                 putJsonObject("path") {
                     put("type", "string")
-                    put("description", "Directory path")
+                    put("description", "Directory path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
                 }
             }
             putJsonArray("required") { add(JsonPrimitive("path")) }
         }
         override fun execute(args: Map<String, String>): String {
             val path = args["path"] ?: return "Error: no path"
-            val dir = resolveSandboxPath(path, ctx)
-            if (!dir.exists() || !dir.isDirectory) return "Not a directory: $path"
-            return dir.listFiles()?.joinToString("\n") { f ->
-                val type = if (f.isDirectory) "DIR" else "FILE"
-                val size = if (f.isFile) " (${f.length()} bytes)" else ""
-                "$type  ${f.name}$size"
-            } ?: "(empty)"
+            // resolveSandboxPath throws on sandbox escape (e.g. /tmp/../x
+            // or an absolute path outside the app roots); surface it as a
+            // tool error instead of crashing the agent loop.
+            return try {
+                val dir = resolveSandboxPath(path, ctx)
+                if (!dir.exists() || !dir.isDirectory) return "Not a directory: $path"
+                dir.listFiles()?.joinToString("\n") { f ->
+                    val type = if (f.isDirectory) "DIR" else "FILE"
+                    val size = if (f.isFile) " (${f.length()} bytes)" else ""
+                    "$type  ${f.name}$size"
+                } ?: "(empty)"
+            } catch (e: Exception) {
+                "Error: ${e.message}"
+            }
         }
     })
 
@@ -770,7 +777,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             putJsonObject("properties") {
                 putJsonObject("path") {
                     put("type", "string")
-                    put("description", "File path")
+                    put("description", "File path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
                 }
                 putJsonObject("content") {
                     put("type", "string")
@@ -806,17 +813,23 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             putJsonObject("properties") {
                 putJsonObject("path") {
                     put("type", "string")
-                    put("description", "Path to check")
+                    put("description", "Path under the app sandbox (filesDir/cacheDir/app-specific external files, or /tmp, /workspace, /disks mappings); paths outside are rejected")
                 }
             }
             putJsonArray("required") { add(JsonPrimitive("path")) }
         }
         override fun execute(args: Map<String, String>): String {
             val path = args["path"] ?: return "Error: no path"
-            val file = resolveSandboxPath(path, ctx)
-            if (!file.exists()) return "Not found: $path"
-            val type = if (file.isDirectory) "directory" else "file"
-            return "$path exists ($type, ${file.length()} bytes)"
+            // resolveSandboxPath throws on sandbox escape; surface it as a
+            // tool error instead of crashing the agent loop.
+            return try {
+                val file = resolveSandboxPath(path, ctx)
+                if (!file.exists()) return "Not found: $path"
+                val type = if (file.isDirectory) "directory" else "file"
+                "$path exists ($type, ${file.length()} bytes)"
+            } catch (e: Exception) {
+                "Error: ${e.message}"
+            }
         }
     })
 

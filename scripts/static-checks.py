@@ -22,6 +22,10 @@ drift this repo has already shipped once:
     fires ``onPageFinished`` for its internal error page, so html-first
     returns error-page text instead of the real failure (and loses the
     main-frame-only error filter / dismiss-on-error PiP behaviour);
+  * host ``fs_read``/``fs_list``/``fs_write``/``fs_exists`` resolving
+    arbitrary absolute paths (or ``..``/symlink escapes out of the
+    ``/tmp``/``/workspace``/``/disks`` mappings) instead of being
+    confined by ``SandboxPath`` to canonical app-owned roots;
   * the README "Next Steps" re-listing shipped work as TODO -- proot
     extraction/bootstrapping (``ProotManager.ensureReady``), the
     notification/call triggers, and the SMS reply all shipped long ago;
@@ -370,6 +374,12 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/bridge/DebugToolReceiver.kt" in text,
               f"{rel}: push trigger watches DebugToolReceiver.kt (DUMP-gate guard)",
               f"{rel}: push paths do not watch DebugToolReceiver.kt -- the DUMP-gate guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/SandboxPath.kt" in text,
+              f"{rel}: push trigger watches SandboxPath.kt (fs_* sandbox-confinement guard)",
+              f"{rel}: push paths do not watch SandboxPath.kt -- the sandbox-confinement guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/ToolRegistry.kt" in text,
+              f"{rel}: push trigger watches ToolRegistry.kt (fs_* sandbox-confinement guard)",
+              f"{rel}: push paths do not watch ToolRegistry.kt -- the sandbox-confinement guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -691,6 +701,74 @@ def check_proot_tar_fallback(rpt, root):
               "README.md: STALE claim that extractTarGz requires system tar and throws when absent -- fallback now exists")
 
 
+def check_sandbox_path_confinement(rpt, root):
+    """Host fs_* tools must stay confined to canonical app-owned roots.
+
+    ``SandboxPath.resolveSandboxPath`` used to pass arbitrary absolute
+    paths straight through (``return File(trimmed)``), so the agent's
+    host fs_read/fs_list/fs_write/fs_exists could read/write anywhere
+    the app process could reach. Audit findings baked in here:
+
+      * both fs_* implementations are in scope -- the live ones in
+        AndroidTools.kt (via AndroidToolRegistry/ToolContext) AND the
+        FsReadTool/FsListTool/FsWriteTool copies in ToolRegistry.kt
+        (via DefaultToolRegistry, resolved through AgentApp.instance);
+      * mapped aliases (/tmp, /workspace, /disks) must not escape their
+        backing dir via `..` or a symlink (zip-slip style);
+      * unmapped paths must canonicalise under filesDir/cacheDir/
+        app-specific external roots -- a sibling-prefix path such as
+        `<filesDir>-evil` must not match (separator-aware prefix).
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket/tools"
+    sandbox_rel = f"{pkg}/SandboxPath.kt"
+    sandbox = read_text(root, sandbox_rel)
+    if sandbox is None:
+        rpt.fail(f"{sandbox_rel} MISSING (fs_* sandbox-confinement guard)")
+        return
+    rpt.check(all(n in sandbox for n in (
+                'File(context.cacheDir, "tmp")',
+                'File(context.filesDir, "workspace")',
+                'File(context.filesDir, "disks")')),
+              f"{sandbox_rel}: /tmp, /workspace and /disks map to their app-owned backing dirs",
+              f"{sandbox_rel}: mapped aliases must resolve to cacheDir/tmp, filesDir/workspace and filesDir/disks")
+    rpt.check("context.filesDir" in sandbox and "context.cacheDir" in sandbox
+              and "getExternalFilesDir(null)" in sandbox,
+              f"{sandbox_rel}: allowed roots derive from filesDir/cacheDir/app-specific external files",
+              f"{sandbox_rel}: allowed roots must derive from context.filesDir/cacheDir/getExternalFilesDir(null)")
+    rpt.check("canonicalFile" in sandbox and "isAtOrUnder" in sandbox
+              and "File.separator" in sandbox and "startsWith(prefix)" in sandbox,
+              f"{sandbox_rel}: containment is a canonical-path, separator-aware prefix check (no sibling-prefix or symlink/`..` escape)",
+              f"{sandbox_rel}: missing canonicalFile/isAtOrUnder separator-aware containment check")
+    # Structural needles, not just the error phrases: the KDoc also
+    # mentions both phrases, so a phrase-only check would still pass
+    # with a require() deleted (caught by mutation testing).
+    rpt.check("require(target.isAtOrUnder(canonicalBase))" in sandbox
+              and "require(roots.any { candidate.isAtOrUnder(it) })" in sandbox
+              and "path escapes sandbox" in sandbox and "path outside sandbox" in sandbox,
+              f"{sandbox_rel}: mapped escapes and out-of-root paths are rejected with clear errors (both require() guards present)",
+              f"{sandbox_rel}: missing mapped-escape or out-of-root require() rejection -- escapes must fail closed with a clear error")
+    rpt.check("return File(trimmed)" not in sandbox and "return java.io.File(trimmed)" not in sandbox,
+              f"{sandbox_rel}: no arbitrary-path passthrough (unmapped paths are root-checked)",
+              f"{sandbox_rel}: still passes arbitrary paths through unchanged -- fs_* could reach outside the app roots")
+
+    android_rel = f"{pkg}/AndroidTools.kt"
+    android_tools = read_text(root, android_rel) or ""
+    rpt.check(android_tools.count("resolveSandboxPath(path, ctx)") >= 4,
+              f"{android_rel}: fs_read/fs_list/fs_write/fs_exists all resolve via resolveSandboxPath(path, ctx)",
+              f"{android_rel}: expected >=4 resolveSandboxPath(path, ctx) calls (fs_read/fs_list/fs_write/fs_exists) -- a host fs_* tool is bypassing the sandbox")
+
+    registry_rel = f"{pkg}/ToolRegistry.kt"
+    registry = read_text(root, registry_rel) or ""
+    rpt.check("java.io.File(path)" not in registry and registry.count("resolveSandboxPath(path") >= 3,
+              f"{registry_rel}: FsReadTool/FsListTool/FsWriteTool all resolve via resolveSandboxPath (no raw File(path))",
+              f"{registry_rel}: a host fs_* tool still uses raw java.io.File(path) or skips resolveSandboxPath -- sandbox bypass")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("confined to the app sandbox" in readme.lower(),
+              "README.md: documents that host fs_* tools are confined to the app sandbox",
+              "README.md: no longer documents fs_* sandbox confinement -- docs drift about where the agent can read/write")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -781,6 +859,7 @@ def main(argv=None):
     check_web_render_error_precedence(rpt, root)
     check_readme_next_steps(rpt, root)
     check_proot_tar_fallback(rpt, root)
+    check_sandbox_path_confinement(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
