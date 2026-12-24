@@ -397,6 +397,12 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/AndroidTools.kt" in text,
               f"{rel}: push trigger watches AndroidTools.kt (disk-path confinement guard)",
               f"{rel}: push paths do not watch AndroidTools.kt -- the disk-path confinement guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/network/NetworkMonitor.kt" in text,
+              f"{rel}: push trigger watches NetworkMonitor.kt (README permission-consumer guard)",
+              f"{rel}: push paths do not watch NetworkMonitor.kt -- the ACCESS_NETWORK_STATE consumer guard would only run inside full builds")
+    rpt.check("app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt" in text,
+              f"{rel}: push trigger watches PermissionsSettingsScreen.kt (README permission-consumer guard)",
+              f"{rel}: push paths do not watch PermissionsSettingsScreen.kt -- the location opt-in consumer guard would only run inside full builds")
 
 
 def parse_manifest(rpt, root, rel):
@@ -967,6 +973,111 @@ def check_tool_dispatch_crashproof(rpt, root):
                   f"{rel}: fs_read lacks the EOF read<=0 guard -- String(buffer, 0, read) with read==-1 would throw")
 
 
+def check_readme_inventory(rpt, root):
+    """README inventory must match the manifest and the code, dynamically.
+
+    The Permissions table used to document only 8 of 17 declared
+    ``uses-permission``\ s (and the architecture tree / tool list had
+    drifted to a fraction of the real components). This guard derives
+    the truth from the tree instead of a hand-kept list, so drift
+    fails in either direction:
+
+    * every ``<uses-permission>`` parsed out of AndroidManifest.xml
+      must be named in README.md (documented, with its consumer);
+    * ``RECEIVE_MMS`` / ``WAKE_LOCK`` must stay undeclared -- an audit
+      found no consumer for either (no MMS/WAP_PUSH receiver, no
+      PowerManager wake lock; checked the current tree and the
+      initial commit a10156c), so they were removed, not documented
+      as if used. (The check reads the parsed uses-permission list,
+      not raw text, so the README removal note may name them.)
+    * permission-bearing features must still have their consuming
+      code (structural needles: ConnectivityManager, dataSync
+      foreground type, EXTRA_INCOMING_NUMBER, VibratorManager,
+      WIFI_SERVICE, the location runtime request, ContactsContract);
+    * every tool registered with a literal ``override val name`` in
+      AndroidTools.kt / WebTools.kt / ToolRegistry.kt must appear
+      backticked in README.md, and the RemoteAgentTool
+      (``remote_<agent>``) shape must be documented;
+    * every ``*.kt`` file under the pocket package must be named in
+      README.md (architecture tree) -- a new component without docs
+      fails here;
+    * the stale "minimal status screen/activity" claim (MainActivity
+      hosts the full Compose Chat/Settings UI) must not return.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    manifest_rel = "app/src/main/AndroidManifest.xml"
+    readme = read_text(root, "README.md") or ""
+    readme_lower = readme.lower()
+    manifest = read_text(root, manifest_rel) or ""
+    if not manifest:
+        rpt.fail(f"{manifest_rel} MISSING (README inventory guard)")
+        return
+    perms = re.findall(r'<uses-permission[^>]*android:name="android\.permission\.([A-Z_]+)"', manifest)
+    rpt.check(bool(perms),
+              f"{manifest_rel}: uses-permission inventory parsed for README cross-check ({len(perms)} declared)",
+              f"{manifest_rel}: no uses-permission entries parsed -- inventory guard would be vacuous")
+    for perm in perms:
+        rpt.check(perm in readme,
+                  f"README.md: documents manifest permission {perm}",
+                  f"README.md: manifest declares {perm} but the Permissions table does not document it -- add a row tied to its code consumer")
+    for dead in ("RECEIVE_MMS", "WAKE_LOCK"):
+        rpt.check(dead not in perms,
+                  f"{manifest_rel}: dead permission {dead} stays removed (no consumer exists)",
+                  f"{manifest_rel}: {dead} redeclared -- audit found no MMS receiver / wake-lock consumer (see README Permissions note); remove it or land the consuming code + docs together")
+    consumer_checks = (
+        ("ACCESS_NETWORK_STATE", f"{pkg}/network/NetworkMonitor.kt", "ConnectivityManager",
+         "NetworkMonitor connectivity checks"),
+        ("FOREGROUND_SERVICE_DATA_SYNC", manifest_rel,
+         'android:foregroundServiceType="dataSync"',
+         "AgentBridgeService dataSync foreground-service type"),
+        ("READ_PHONE_STATE", f"{pkg}/triggers/CallReceiver.kt", "EXTRA_INCOMING_NUMBER",
+         "CallReceiver incoming-number extra"),
+        ("VIBRATE", f"{pkg}/tools/AndroidTools.kt", "VibratorManager",
+         "vibrate tool VibratorManager"),
+        ("ACCESS_WIFI_STATE", f"{pkg}/tools/AndroidTools.kt", "WIFI_SERVICE",
+         "wifi tool WifiManager"),
+        ("ACCESS_FINE_LOCATION", f"{pkg}/ui/screens/PermissionsSettingsScreen.kt",
+         "Manifest.permission.ACCESS_FINE_LOCATION", "location opt-in runtime request"),
+        ("READ_CONTACTS", f"{pkg}/tools/AndroidTools.kt", "ContactsContract",
+         "contacts tool ContactsContract lookup"),
+    )
+    consumer_texts = {}
+    for perm, rel, needle, label in consumer_checks:
+        if rel not in consumer_texts:
+            consumer_texts[rel] = read_text(root, rel) or ""
+        rpt.check(perm in perms and needle in consumer_texts[rel],
+                  f"{manifest_rel}: {perm} has a live code consumer ({label}: {needle!r} in {rel})",
+                  f"{rel}: {perm} consumer needle {needle!r} missing ({label}) -- README/manifest would claim a permission nothing consumes")
+    tool_names = set()
+    tool_texts = {}
+    for rel in (f"{pkg}/tools/AndroidTools.kt", f"{pkg}/tools/WebTools.kt",
+                f"{pkg}/tools/ToolRegistry.kt"):
+        text = read_text(root, rel) or ""
+        tool_texts[rel] = text
+        tool_names.update(re.findall(r'override val name =\s*"([a-z_]+)"', text))
+    for name in sorted(tool_names):
+        rpt.check(f"`{name}`" in readme,
+                  f"README.md: documents registered tool `{name}`",
+                  f"README.md: registered tool `{name}` (AndroidTools/WebTools/ToolRegistry) is not documented -- tool list drift")
+    rpt.check("RemoteAgentTool" in readme
+              and "sanitizeRemoteName" in tool_texts.get(f"{pkg}/tools/ToolRegistry.kt", ""),
+              "README.md + ToolRegistry.kt: remote-agent tools documented (RemoteAgentTool, sanitizeRemoteName -> remote_<agent>)",
+              "README.md/ToolRegistry.kt: RemoteAgentTool remote_<agent> tools are not documented as such")
+    src_root = root / pkg
+    kt_files = sorted(src_root.rglob("*.kt")) if src_root.is_dir() else []
+    rpt.check(bool(kt_files),
+              f"{pkg}: Kotlin sources found for README architecture cross-check ({len(kt_files)} files)",
+              f"{pkg}: no Kotlin sources found -- file-inventory guard would be vacuous")
+    for kt in kt_files:
+        rpt.check(kt.name in readme,
+                  f"README.md: architecture tree documents {kt.name}",
+                  f"README.md: {kt.relative_to(root)} is not named in the README architecture tree -- new components must be documented")
+    for stale in ("minimal status screen", "minimal status activity"):
+        rpt.check(stale not in readme_lower,
+                  f"README.md: stale '{stale}' claim gone (MainActivity hosts the full Compose UI)",
+                  f"README.md: STALE '{stale}' claim present -- MainActivity now hosts AppNavigation (ChatScreen + Settings screens), there is no minimal status screen")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -1066,6 +1177,7 @@ def main(argv=None):
     check_sandbox_path_confinement(rpt, root)
     check_disk_path_confinement(rpt, root)
     check_readme_bridge_protocol(rpt, root)
+    check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
     check_secrets_and_readme(rpt, root)
 

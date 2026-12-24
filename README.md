@@ -7,7 +7,7 @@ A native Android app that owns an Alpine proot environment and provides a headle
 - **Not** a separate app that interops with Termux
 - **Is** a self-contained Android app with the agent runtime built directly in
 - The app owns its own proot + Alpine environment (no external Termux dependency)
-- No terminal UI — just a minimal status activity + background service
+- No terminal emulator — a Compose UI (`MainActivity` hosting `AppNavigation`: `ChatScreen` start destination plus Settings screens for inference/remotes/permissions/telemetry/config-import/triggers/invocations) over a background foreground service; agent sessions also run headless with no UI at all (SMS/call/notification/boot triggers)
 
 ## Architecture
 
@@ -15,25 +15,65 @@ A native Android app that owns an Alpine proot environment and provides a headle
 pocket/
 ├── app/src/main/java/com/sutliff/pocket/
 │   ├── AgentApp.kt              # Application class, starts bridge service
-│   ├── MainActivity.kt          # Minimal status screen (no terminal UI)
+│   ├── AppContext.kt            # Compose LocalContext helper
+│   ├── MainActivity.kt          # ComponentActivity hosting Compose AppNavigation
+│   ├── agent/
+│   │   └── AgentSessionManager.kt  # Interactive (UI) agent sessions, guarded tool dispatch
 │   ├── bridge/
-│   │   └── AgentBridgeService.kt    # Foreground service, owns proot + agent
+│   │   ├── AgentBridgeService.kt    # Foreground service (exported=false), owns proot + agent
+│   │   ├── DebugExecReceiver.kt     # DUMP-gated ADB exec hook (on-device validation)
+│   │   └── DebugToolReceiver.kt     # DUMP-gated ADB tool hook (invoke a registered tool)
+│   ├── crypto/
+│   │   └── KeystoreWrap.kt      # AndroidKeyStore AES-GCM wrapping for on-device secrets
 │   ├── data/
-│   │   └── Models.kt            # InferenceConfig, ChatMessage, StreamChunk
+│   │   ├── Models.kt            # InferenceConfig, ChatMessage, remote agents, telemetry, opt-ins
+│   │   └── OutboxStore.kt       # Durable outbox for messages composed while offline
 │   ├── datastore/
-│   │   └── DataStoreHelper.kt   # Config persistence
+│   │   ├── DataStoreHelper.kt   # Inference/trigger/permission config persistence
+│   │   └── SeedConfig.kt        # First-launch application of the gitignored seed config
 │   ├── network/
-│   │   └── InferenceClient.kt   # OpenAI-compatible API client
+│   │   ├── ConfigImportClient.kt   # Passphrase-protected HTTPS config import (HTTPS only)
+│   │   ├── InferenceClient.kt      # OpenAI-compatible inference API client (SSE streaming)
+│   │   ├── NetworkMonitor.kt       # Connectivity checks/callbacks (ConnectivityManager)
+│   │   ├── RemoteAgentClient.kt    # Generic OpenAI-shaped remote-agent client
+│   │   └── RookClient.kt           # Hermes/Rook gateway Responses-API client
+│   ├── permissions/
+│   │   ├── NotificationOptIns.kt   # Notification-listener opt-in gate (disabled by default)
+│   │   └── SmsPermissions.kt       # SMS opt-in runtime-permission helper (disabled by default)
 │   ├── runtime/
-│   │   ├── HeadlessAgentRuntime.kt  # LLM streaming + tool execution
+│   │   ├── HeadlessAgentRuntime.kt  # Headless LLM streaming + tool execution for triggers
+│   │   ├── ProcessSupervisor.kt     # Supervises long-running proot processes (serve/daemons)
 │   │   └── ProotManager.kt          # proot/Alpine extraction + provisioning (ensureReady)
+│   ├── telemetry/
+│   │   └── Telemetry.kt         # OpenTelemetry logs exporter (off unless configured)
 │   ├── tools/
-│   │   └── ToolRegistry.kt      # exec, fs_read, fs_list, health
-│   └── triggers/
-│       ├── SmsTriggerReceiver.kt    # SMS regex → agent session (+ SMS reply)
-│       ├── CallReceiver.kt          # Incoming-call ringing → agent session
-│       ├── NotificationTriggerService.kt  # Notification listener → agent session
-│       └── BootReceiver.kt          # Restart service on boot
+│   │   ├── AndroidTools.kt      # Live tool set: core (exec/fs_*/pkg/disk/serve/…) + device tools
+│   │   ├── SandboxPath.kt       # Canonical confinement of host fs_* paths to app roots
+│   │   ├── ToolRegistry.kt      # Tool registry + built-in copies + RemoteAgentTool (remote_*)
+│   │   └── WebTools.kt          # web_search / web_fetch / web_render tools
+│   ├── triggers/
+│   │   ├── BootReceiver.kt          # Restart service on boot
+│   │   ├── CallReceiver.kt          # Incoming-call ringing → agent session
+│   │   ├── InvocationStore.kt       # Durable record of trigger-started agent runs
+│   │   ├── NotificationTriggerService.kt  # Notification listener → agent session
+│   │   ├── SmsTriggerReceiver.kt    # SMS regex → agent session (+ SMS reply)
+│   │   ├── TriggerLog.kt            # Bounded on-device trigger activity log
+│   │   └── TriggerStore.kt          # Trigger rules (TriggerRule) for SMS/call/notification
+│   └── ui/
+│       ├── AppNavigation.kt         # NavHost: Chat start destination + Settings routes
+│       ├── screens/
+│       │   ├── ChatScreen.kt                # Chat UI (start destination)
+│       │   ├── ConfigImportSettingsScreen.kt  # Import config from passphrase HTTPS endpoint
+│       │   ├── InferenceSettingsScreen.kt     # Inference URL/model/key settings
+│       │   ├── InvocationsScreen.kt           # Trigger-started agent runs history
+│       │   ├── PermissionsSettingsScreen.kt   # Opt-in toggles (SMS / location / notifications)
+│       │   ├── RemoteAgentsSettingsScreen.kt  # Remote-agent registry settings
+│       │   ├── SettingsScreen.kt              # Settings hub (categories)
+│       │   ├── TelemetrySettingsScreen.kt     # Telemetry exporter settings
+│       │   ├── TriggerEditScreen.kt           # Add/edit one trigger rule
+│       │   └── TriggersScreen.kt              # Trigger rules list
+│       └── theme/
+│           └── Theme.kt             # PocketTheme (dark/light)
 ```
 
 ## Key Features
@@ -41,7 +81,7 @@ pocket/
 ### Agent Runtime
 - OpenAI-compatible inference server (configurable URL, API key, model)
 - SSE streaming for real-time responses
-- Tool calling: `exec`, `fs_read`, `fs_list`, `fs_write`, `fs_exists`, `health`
+- Tool calling: core/proot tools `exec`, `fs_read`, `fs_list`, `fs_write`, `fs_exists`, `pkg`, `disk`, `serve`, `invocations`, `health`; device tools `location`, `battery`, `wifi`, `clipboard`, `vibrate`, `notify`, `sms_reply`, `sms_read`, `sms_inbox`, `contacts`, `device_info`, `network`, `launch_app`, `torch`; web tools `web_search`, `web_fetch`, `web_render` (`WebTools.kt`); plus one `remote_<agent>` tool per configured remote agent (`RemoteAgentTool` in `ToolRegistry.kt`, name sanitised via `sanitizeRemoteName`)
 - Host `fs_*` tools are confined to the app sandbox: paths must canonicalise under `filesDir`/`cacheDir`/app-specific external files, or use the `/tmp`, `/workspace`, `/disks` mappings (backed by `cacheDir/tmp`, `filesDir/workspace`, `filesDir/disks`); `..`/symlink escapes and arbitrary absolute paths are rejected (`SandboxPath.kt`). The `disk` tool likewise confines import/delete names to the canonical `filesDir/disks` root (`resolveDiskFile` in `AndroidTools.kt`): `../`/symlink escapes and the disks dir itself are rejected, while flat names and `.tar.gz` suffix resolution keep working
 - Headless operation — no UI required for agent execution
 
@@ -59,16 +99,27 @@ pocket/
 
 ## Permissions
 
+Every `uses-permission` in `AndroidManifest.xml` is listed here, tied to the code that consumes it (declared ≠ granted: dangerous permissions are opt-in runtime grants from Settings > Permissions, never requested at launch — see `MainActivity`, `SmsPermissions.kt`, `PermissionsSettingsScreen.kt`):
+
 | Permission | Purpose |
 |---|---|
-| `INTERNET` | Inference server communication |
-| `RECEIVE_SMS` | SMS trigger receiver |
-| `READ_SMS` | Read SMS content |
-| `SEND_SMS` | SMS reply after an SMS-triggered agent session completes |
-| `READ_PHONE_STATE` | Call trigger receiver (incoming-call state/number) |
-| `RECEIVE_BOOT_COMPLETED` | Auto-start on boot |
-| `FOREGROUND_SERVICE` | Keep bridge alive |
-| `POST_NOTIFICATIONS` | Service notification |
+| `INTERNET` | Inference/remote-agent/web requests (`InferenceClient`, `RemoteAgentClient`, `RookClient`, web tools) |
+| `ACCESS_NETWORK_STATE` | Connectivity state for the `network` tool and `NetworkMonitor` (`ConnectivityManager`) |
+| `FOREGROUND_SERVICE` | Keep the bridge service (`AgentBridgeService`) alive |
+| `FOREGROUND_SERVICE_DATA_SYNC` | Required on API 34+ for `AgentBridgeService`'s `foregroundServiceType="dataSync"` |
+| `POST_NOTIFICATIONS` | Foreground-service and `notify`-tool notifications |
+| `RECEIVE_SMS` | SMS trigger receiver (`SmsTriggerReceiver`) |
+| `READ_SMS` | `sms_read` / `sms_inbox` tools and the SMS opt-in permission set (`SmsPermissions`) |
+| `SEND_SMS` | SMS reply after an SMS-triggered session completes, and the `sms_reply` tool |
+| `READ_PHONE_STATE` | Call trigger receiver (incoming-call state/number, `CallReceiver` `EXTRA_INCOMING_NUMBER`) |
+| `RECEIVE_BOOT_COMPLETED` | Auto-start on boot (`BootReceiver`) |
+| `VIBRATE` | `vibrate` tool (`Vibrator`/`VibratorManager`) |
+| `ACCESS_WIFI_STATE` | `wifi` tool connection info / scan results (`WifiManager`) |
+| `ACCESS_FINE_LOCATION` | `location` tool GPS provider (opt-in via Settings > Permissions) |
+| `ACCESS_COARSE_LOCATION` | `location` tool network-provider fallback; requested alongside fine location in `PermissionsSettingsScreen` |
+| `READ_CONTACTS` | `contacts` tool (`ContactsContract` phone lookup; `SecurityException` surfaces as Permission denied) |
+
+Two permissions formerly declared here were **removed** after an audit found no consumer anywhere in the codebase or its history (initial commit `a10156c` included): `RECEIVE_MMS` (no MMS/`WAP_PUSH_DELIVER` receiver exists — only the manifest line ever mentioned MMS) and `WAKE_LOCK` (no `PowerManager` wake lock is ever taken). Rather than documenting permissions as if they were used, both were deleted from `AndroidManifest.xml`; `scripts/static-checks.py` now fails if either reappears without a consumer, and if any declared permission is missing from this table.
 
 ## Build / CI
 
@@ -87,7 +138,7 @@ Both workflows use the same shared version job: `reeds/ci-pipelines/.gitea/workf
 
 ### Static checks
 
-`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, the secret-file guards in `.gitignore`, `WebTools.kt`'s `web_render` error precedence (`Error:` must win over extracted WebView error-page text on a main-frame failure), and the README Next Steps: shipped proot/trigger/SMS-reply work (verified against `ProotManager.kt`, the trigger receivers, and `SmsTriggerReceiver.kt`'s SMS reply) must not reappear there as TODOs. It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
+`scripts/static-checks.py` is a stdlib-only sanity check (no Gradle, no Android SDK) over both workflows, the app manifests, `AndroidManifest.xml`, `app/build.gradle.kts`, the referenced scripts/paths, the secret-file guards in `.gitignore`, `WebTools.kt`'s `web_render` error precedence (`Error:` must win over extracted WebView error-page text on a main-frame failure), the README inventory (every manifest `uses-permission`, every registered tool name, and every Kotlin source file under `app/src/main/java/com/sutliff/pocket/` must be documented in this README, with permission-bearing code consumers present), and the README Next Steps: shipped proot/trigger/SMS-reply work (verified against `ProotManager.kt`, the trigger receivers, and `SmsTriggerReceiver.kt`'s SMS reply) must not reappear there as TODOs. It runs in `.gitea/workflows/static-checks.yaml` on pushes touching those files, and as a fast pre-build step in both build workflows. Run it locally with:
 
 ```sh
 python3 scripts/static-checks.py
