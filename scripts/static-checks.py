@@ -53,7 +53,13 @@ drift this repo has already shipped once:
     commit ``a5375b1`` once zeroed all five, every ``build-apk`` run
     died with ``Exec format error './gradlew'``, and static-checks
     stayed green because it only pinned gradlew's exec bit. Sizes and
-    content signatures are now pinned so a truncation fails here first.
+    content signatures are now pinned so a truncation fails here first;
+  * the runner's Gradle user home filling across jobs until the
+    wrapper dies unpacking (``No space left on device``) before Gradle
+    starts -- ``scripts/ci-build-apks.py`` now logs disk usage and
+    prunes partial/incomplete wrapper dists (plus rebuildable caches
+    and stale wrapper versions when free space is low) before the
+    first gradlew invocation, confined to ``$GRADLE_USER_HOME``.
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -388,7 +394,7 @@ def check_static_workflow(rpt, root, texts):
               f"{rel}: missing workflow_dispatch trigger")
     # 'gradlew' as a push-path trigger is fine (and required -- see
     # check_build_critical_files); only an actual build invocation is not.
-    rpt.check(re.search(r"(\./gradlew\b|run:\s*[^\n]*\bgradlew\b|ci-build-apks)", text) is None,
+    rpt.check(re.search(r"(\./gradlew\b|run:\s*[^\n]*\bgradlew\b|run:\s*[^\n]*ci-build-apks)", text) is None,
               f"{rel}: stays lightweight (no Gradle/build step)",
               f"{rel}: contains a Gradle/build step -- this workflow must stay static-only")
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in text,
@@ -2189,6 +2195,70 @@ def check_build_critical_files(rpt, root):
               "README.md: no longer documents the a5375b1 build-critical-files guard -- docs drift")
 
 
+def check_ci_build_disk_prune(rpt, root):
+    """Pin the pre-Gradle disk diagnostics + Gradle-home prune in CI.
+
+    Three build attempts died at wrapper unzip (``No space left on
+    device``, /root/.gradle) before Gradle started: the reused runner
+    home accumulates dists/caches across jobs and nothing logged or
+    reclaimed it. ``scripts/ci-build-apks.py`` must therefore, BEFORE
+    the first gradlew invocation: resolve GRADLE_USER_HOME (default
+    ~/.gradle), log disk usage (shutil.disk_usage + df), prune partial
+    downloads and incomplete wrapper dists (no bin/gradle), and -- only
+    when free space is below LOW_DISK_FREE_BYTES -- stale wrapper
+    versions + the rebuildable caches/ tree. Removals go through a
+    commonpath-confined safe_remove under the Gradle home only (never
+    the workspace) and are best-effort. Structural code needles only.
+    (Goal 11, task 29.)
+    """
+    rel = "scripts/ci-build-apks.py"
+    ci_build = read_text(root, rel) or ""
+    for needle, label in (
+            ("def prune_gradle_home() -> None:", "prune_gradle_home definition"),
+            ('os.path.expanduser("~/.gradle")', "default GRADLE_USER_HOME ~/.gradle resolution"),
+            ("GRADLE_USER_HOME", "$GRADLE_USER_HOME override"),
+            ("LOW_DISK_FREE_BYTES = 2 * 1024 * 1024 * 1024", "low-disk threshold (2 GiB) constant"),
+            ("shutil.disk_usage", "disk_usage free-space probe"),
+            ("\"*.part\"", "partial-download (*.part) prune"),
+            ('os.path.join(hash_dir, "*", "bin", "gradle")', "incomplete-dist detection (no bin/gradle)"),
+            ("os.path.commonpath([ap, gradle_home]) != gradle_home", "commonpath confinement to GRADLE_USER_HOME"),
+            ("shutil.rmtree(ap)", "confined safe_remove rmtree"),
+            ("_desired_wrapper_dir()", "desired wrapper version lookup (gradle-wrapper.properties)")):
+        rpt.check(needle in ci_build,
+                  f"{rel}: {label} ({needle!r})",
+                  f"{rel}: {label} missing ({needle!r}) -- pre-Gradle disk prune was gutted; "
+                  f"a filling runner ~/.gradle would again kill the wrapper unzip silently")
+    # Aggressive (low-disk) branch: stale versions + rebuildable caches.
+    rpt.check("free < LOW_DISK_FREE_BYTES" in ci_build
+              and '"caches"' in ci_build
+              and "rebuildable Gradle cache (low-disk prune)" in ci_build,
+              f"{rel}: low-disk branch prunes stale wrapper versions + rebuildable caches/",
+              f"{rel}: low-disk aggressive prune missing -- when free space is low only the light prune would run and the build would still die at wrapper unzip")
+    # Ordering: the (indented, in-main) prune call precedes any gradlew run.
+    i_prune = ci_build.find("\n    prune_gradle_home()\n")
+    i_gradlew = ci_build.find('"./gradlew"')
+    rpt.check(0 <= i_prune < i_gradlew,
+              f"{rel}: prune_gradle_home() is called in main() BEFORE the first ./gradlew invocation",
+              f"{rel}: prune call missing or ordered after gradlew -- the prune must run before the wrapper can die unpacking")
+    # Safety: within the prune function, removals must never target ROOT.
+    i0 = ci_build.find("def prune_gradle_home")
+    i1 = ci_build.find("\ndef main()", i0) if i0 >= 0 else -1
+    segment = ci_build[i0:i1] if 0 <= i0 < i1 else ""
+    rpt.check(bool(segment) and "rmtree(ROOT" not in segment and "unlink(ROOT" not in segment
+              and "safe_remove(ROOT" not in segment and segment.count("safe_remove(") >= 5,
+              f"{rel}: prune removals go through confined safe_remove (>=5 sites), never ROOT/workspace",
+              f"{rel}: prune segment missing, targets ROOT, or safe_remove sites dropped -- prune must stay confined to GRADLE_USER_HOME")
+    # Workflow watch + README documentation.
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("'scripts/ci-build-apks.py'" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches scripts/ci-build-apks.py (disk-prune guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch scripts/ci-build-apks.py -- the disk-prune guard would not run on changes there")
+    readme = read_text(root, "README.md") or ""
+    rpt.check("GRADLE_USER_HOME" in readme and "prunes partial downloads" in readme,
+              "README.md: documents the pre-Gradle disk diagnostics/prune (GRADLE_USER_HOME)",
+              "README.md: no longer documents the GRADLE_USER_HOME disk prune -- docs drift about what CI does before Gradle")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -2296,6 +2366,7 @@ def main(argv=None):
     check_bounded_web_render_live_cap(rpt, root)
     check_redirect_error_stream(rpt, root)
     check_build_critical_files(rpt, root)
+    check_ci_build_disk_prune(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
