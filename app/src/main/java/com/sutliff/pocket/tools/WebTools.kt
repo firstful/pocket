@@ -239,6 +239,15 @@ class WebFetchTool : Tool {
 // ─── WebView renderer (JS-capable) + granular extraction ─────────────────────
 
 object WebRenderManager {
+    // Cap for live WebView extraction, aligned with the HTTP body cap in
+    // BoundedProcessOutput (512,000). The JS below stops collecting lines
+    // past it and slices its return value; Kotlin re-caps the decoded
+    // string before the outline/find/section modes process it, so a huge
+    // rendered page cannot OOM the agent. (The WebView bridge has already
+    // materialised the returned string by then, which is why the in-page
+    // slice is the primary bound and the Kotlin cap is defense in depth.)
+    const val MAX_EXTRACTED_CHARS: Int = 512_000
+
     // JS runs INSIDE the rendered page and returns clean markdown (not raw HTML).
     // Doing the DOM walk in-page avoids shipping ~700KB of markup (scripts,
     // JSON-LD, ad blobs) across the evaluateJavascript bridge, and sidesteps the
@@ -249,6 +258,7 @@ object WebRenderManager {
         (function () {
           try {
             var doc = document;
+            var LIMIT = ${MAX_EXTRACTED_CHARS};
             var NOISE = 'script,style,noscript,svg,canvas,template,iframe,nav,header,footer,aside,form,button,select,textarea,.ads,.advertisement,.advert,.sidebar,.menu,.nav,.footer,.header,.cookie-banner,[role="navigation"],[role="banner"],[role="complementary"],[aria-hidden="true"]';
             // Prefer the main content root when present.
             var root = doc.querySelector('article, main, #mw-content-text, .mw-parser-output, #content, [role="main"]') || doc.body || doc.documentElement;
@@ -276,43 +286,53 @@ object WebRenderManager {
               }
               var c = el.childNodes;
               for (var k = 0; k < c.length; k++) walk(c[k]);
-              return out;
+              return out.length > LIMIT ? out.slice(0, LIMIT) : out;
             }
 
             var lines = [];
-            function push(s) { s = (s || '').replace(/\s+/g, ' ').trim(); if (s) lines.push(s); }
+            var usedChars = 0;
+            var wasTruncated = false;
+            function addLine(s) {
+              if (wasTruncated) return;
+              if (usedChars + s.length > LIMIT) { wasTruncated = true; return; }
+              lines.push(s);
+              usedChars += s.length + 1;
+            }
+            function push(s) { s = (s || '').replace(/\s+/g, ' ').trim(); if (s) addLine(s); }
 
             (function walk(el) {
               if (!el || !el.childNodes) return;
+              if (wasTruncated) return;
               var kids = el.childNodes;
               for (var i = 0; i < kids.length; i++) {
+                if (wasTruncated) return;
                 var n = kids[i];
                 if (n.nodeType !== 1) continue;
                 var tag = n.tagName.toLowerCase();
                 var m = /^h([1-6])$/.exec(tag);
                 if (m) {
-                  lines.push('');
+                  addLine('');
                   push('#'.repeat(parseInt(m[1], 10)) + ' ' + inlineText(n));
-                  lines.push('');
+                  addLine('');
                 } else if (tag === 'p' || tag === 'blockquote') {
                   push(inlineText(n));
-                  lines.push('');
+                  addLine('');
                 } else if (tag === 'li') {
                   push('- ' + inlineText(n));
                 } else if (tag === 'pre' || tag === 'code') {
                   // Indent code so lines like "# comment" aren't parsed as
                   // markdown headings by the Kotlin outline/find layer.
                   var codeText = (n.textContent || '').trim();
-                  codeText.split('\n').forEach(function (cl) { lines.push('    ' + cl); });
+                  codeText.split('\n').forEach(function (cl) { addLine('    ' + cl); });
                 } else if (tag === 'tr') {
                   var cells = n.querySelectorAll('th,td');
                   var vals = [];
                   for (var c = 0; c < cells.length; c++) vals.push((cells[c].textContent || '').replace(/\s+/g, ' ').trim());
-                  if (vals.length) lines.push(vals.join(' | '));
+                  if (vals.length) addLine(vals.join(' | '));
                 } else if (tag === 'table') {
-                  lines.push('');
+                  addLine('');
                   walk(n);
-                  lines.push('');
+                  addLine('');
                 } else {
                   walk(n);
                 }
@@ -321,6 +341,9 @@ object WebRenderManager {
 
             // Collapse 3+ blank lines to one blank line, trim edges.
             var text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+            if (wasTruncated || text.length > LIMIT) {
+              return text.slice(0, LIMIT) + '\n...[output truncated]';
+            }
             return text;
           } catch (e) {
             return '';
@@ -455,7 +478,9 @@ object WebRenderManager {
                                     EXTRACT_JS
                                 ) { value ->
                                     Log.d("WebRenderManager", "evaluateJs callback value_len=${value?.length ?: 0}")
-                                    html = decodeJsString(value)
+                                    val (capped, truncated) = BoundedProcessOutput.cap(decodeJsString(value), MAX_EXTRACTED_CHARS)
+                                    if (truncated) Log.d("WebRenderManager", "extracted text truncated at $MAX_EXTRACTED_CHARS chars")
+                                    html = capped
                                     latch.countDown()
                                 }
                             } catch (e: Exception) {

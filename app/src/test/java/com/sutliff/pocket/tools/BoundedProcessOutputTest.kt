@@ -86,6 +86,27 @@ class BoundedProcessOutputTest {
     }
 
     @Test
+    fun capAtWebRenderScaleTruncatesWithMarker() {
+        // Live web_render extraction cap scale (WebRenderManager's
+        // MAX_EXTRACTED_CHARS mirrors this 512_000 cap; the Android-facing
+        // const itself is pinned by static-checks, not loaded here).
+        val big = "x".repeat(512_000 + 1234)
+        val (out, truncated) = BoundedProcessOutput.cap(big, maxChars = 512_000)
+        assertTrue(truncated)
+        assertEquals(512_000 + BoundedProcessOutput.TRUNCATED_MARKER.length, out.length)
+        assertTrue(out.endsWith(BoundedProcessOutput.TRUNCATED_MARKER))
+        assertTrue(out.startsWith("xxxx"))
+    }
+
+    @Test
+    fun capAtWebRenderScaleExactLimitUnchanged() {
+        val exact = "y".repeat(512_000)
+        val (out, truncated) = BoundedProcessOutput.cap(exact, maxChars = 512_000)
+        assertFalse(truncated)
+        assertEquals(exact, out)
+    }
+
+    @Test
     fun defaultsAreSane() {
         assertEquals(12_000, BoundedProcessOutput.DEFAULT_MAX_CHARS)
         assertEquals(30_000L, BoundedProcessOutput.DEFAULT_TIMEOUT_MS)

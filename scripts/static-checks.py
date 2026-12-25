@@ -1526,6 +1526,83 @@ def check_bounded_web_body_read(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- readBounded tests must stay Android-free pure logic")
 
 
+def check_bounded_web_render_live_cap(rpt, root):
+    """Live WebView extraction must be size-capped in page and in Kotlin.
+
+    Task 23 bounded the HTTP/static-fallback body reads, but the live
+    WebRenderManager path returned the full EXTRACT_JS text: the JS built
+    its lines array unbounded in-page and Kotlin kept the whole decoded
+    string, which WebRenderTool's outline/find/section modes then
+    processed in memory. The fix: EXTRACT_JS stops collecting lines once
+    past MAX_EXTRACTED_CHARS and slices its return value at the same
+    limit (with the truncation marker), and render() re-caps the decoded
+    string via BoundedProcessOutput.cap before returning it. Structural
+    needles on code constructs only -- never strings that also appear in
+    comments (the cap call site must not be documentable in prose).
+    (Task 25.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    web = read_text(root, web_rel)
+    helper = read_text(root, helper_rel)
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (bounded web_render live-cap guard)")
+    else:
+        rpt.check("const val MAX_EXTRACTED_CHARS: Int = 512_000" in web,
+                  f"{web_rel}: declares MAX_EXTRACTED_CHARS = 512_000 live-extraction cap",
+                  f"{web_rel}: missing MAX_EXTRACTED_CHARS const declaration (live extraction cap)")
+        rpt.check("${MAX_EXTRACTED_CHARS}" in web,
+                  f"{web_rel}: EXTRACT_JS interpolates the Kotlin MAX_EXTRACTED_CHARS cap into the in-page LIMIT",
+                  f"{web_rel}: EXTRACT_JS LIMIT is not the MAX_EXTRACTED_CHARS const -- in-page and Kotlin caps can drift")
+        rpt.check("function addLine(" in web and "wasTruncated = true" in web
+                  and "if (wasTruncated) return;" in web,
+                  f"{web_rel}: EXTRACT_JS stops collecting lines past the cap (addLine/wasTruncated early stop)",
+                  f"{web_rel}: EXTRACT_JS has no capped line collection -- a huge page still builds unbounded in-page lines")
+        rpt.check(web.count("lines.push(") == 1,
+                  f"{web_rel}: the only in-page lines.push is inside the capped addLine helper",
+                  f"{web_rel}: direct lines.push calls bypass the capped addLine helper (found {web.count('lines.push(')} -- need exactly 1)")
+        rpt.check("return text.slice(0, LIMIT)" in web and "...[output truncated]" in web,
+                  f"{web_rel}: EXTRACT_JS slices its return value at LIMIT with the truncation marker",
+                  f"{web_rel}: EXTRACT_JS return is not sliced at LIMIT -- full page text still crosses the evaluateJavascript bridge")
+        rpt.check("BoundedProcessOutput.cap(decodeJsString(value), MAX_EXTRACTED_CHARS)" in web,
+                  f"{web_rel}: render() re-caps the decoded evaluateJavascript result via BoundedProcessOutput.cap at MAX_EXTRACTED_CHARS",
+                  f"{web_rel}: render() does not cap the decoded extraction -- Kotlin retains the whole string for outline/find/section processing")
+        rpt.check("html = capped" in web and "extracted text truncated" in web,
+                  f"{web_rel}: render() returns the capped extraction and logs truncation",
+                  f"{web_rel}: render() does not assign/log the capped extraction")
+
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded web_render live-cap guard)")
+    else:
+        rpt.check("const val TRUNCATED_MARKER" in helper and "[output truncated]" in helper
+                  and "const val DEFAULT_MAX_BODY_BYTES" in helper and "= 512_000" in helper,
+                  f"{helper_rel}: TRUNCATED_MARKER + DEFAULT_MAX_BODY_BYTES = 512_000 (marker cap() appends; live cap aligns with it)",
+                  f"{helper_rel}: missing TRUNCATED_MARKER / DEFAULT_MAX_BODY_BYTES consts the live-cap alignment relies on")
+
+    # workflow watch (WebTools.kt must trigger static-checks on change)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches WebTools.kt (bounded web_render live-cap guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch WebTools.kt -- live-cap guard would not run on WebTools changes")
+
+    # unit test coverage for the pure cap decision at web_render scale
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (web_render-scale cap tests)")
+    else:
+        rpt.check("capAtWebRenderScale" in test and "512_000" in test and "TRUNCATED_MARKER" in test,
+                  f"{test_rel}: covers cap() at the 512_000 web_render scale with marker (capAtWebRenderScale)",
+                  f"{test_rel}: missing web_render-scale cap coverage (capAtWebRenderScale / 512_000 / TRUNCATED_MARKER)")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("MAX_EXTRACTED_CHARS" in readme and "decodeJsString" in readme,
+              "README.md: Next Steps documents the bounded live WebView extraction (MAX_EXTRACTED_CHARS/decodeJsString)",
+              "README.md: Next Steps no longer documents the bounded live WebView extraction (MAX_EXTRACTED_CHARS/decodeJsString)")
+
+
 def check_process_supervisor_log_cap(rpt, root):
     """ProcessSupervisor managed-process logs must be size-capped and tail reads bounded.
 
@@ -1994,6 +2071,7 @@ def main(argv=None):
     check_tool_dispatch_crashproof(rpt, root)
     check_bounded_subprocess_io(rpt, root)
     check_bounded_web_body_read(rpt, root)
+    check_bounded_web_render_live_cap(rpt, root)
     check_redirect_error_stream(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
