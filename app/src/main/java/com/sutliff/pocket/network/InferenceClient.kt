@@ -13,6 +13,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.sutliff.pocket.telemetry.Telemetry
+import com.sutliff.pocket.tools.BoundedLineReader
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -112,7 +114,9 @@ class InferenceClient(private val config: InferenceConfig) {
         val contentType = response.header("Content-Type") ?: "(none)"
         Log.d("PocketNet", "streamChat: response code=${response.code} content-type=$contentType")
         if (!response.isSuccessful) {
-            val errBody = response.body?.string()
+            val errBody = response.body?.byteStream()?.use {
+                BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+            }?.text
             val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
             Log.e("PocketNet", "streamChat: $errMsg")
             Telemetry.logError(com.sutliff.pocket.AgentApp.instance!!, "streamChat_http", IOException(errMsg))
@@ -120,13 +124,18 @@ class InferenceClient(private val config: InferenceConfig) {
         }
         onPhase?.invoke(AgentStatus.WAITING)
 
-        val source = response.body?.source() ?: throw IOException("Empty response body")
+        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
         var lineCount = 0
         var dataCount = 0
         var firstDataLogged = false
-        while (!source.exhausted()) {
-            val line = source.readUtf8Line() ?: break
+        while (true) {
+            val read = lineReader.nextLine() ?: break
             lineCount++
+            if (read.truncated) {
+                Log.w("PocketNet", "streamChat: skip oversized SSE line #$lineCount (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                continue
+            }
+            val line = read.text
             if (line.startsWith("data: ")) {
                 val data = line.removePrefix("data: ").trim()
                 if (data == "[DONE]") { Log.d("PocketNet", "streamChat: [DONE] after $lineCount lines ($dataCount data)"); break }
@@ -166,10 +175,11 @@ class InferenceClient(private val config: InferenceConfig) {
 
         val response = client.newCall(request).execute()
         if (!response.isSuccessful) {
-            throw IOException("HTTP ${response.code}: ${response.body?.string()}")
+            throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
         }
 
-        val responseBody = response.body?.string() ?: throw IOException("Empty response")
+        val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+            ?: throw IOException("Empty response")
         val parsed = json.parseToJsonElement(responseBody).jsonObject
         val choice = parsed["choices"]?.jsonArray?.firstOrNull()?.jsonObject
             ?: throw IOException("No choices in response")
@@ -206,7 +216,7 @@ class InferenceClient(private val config: InferenceConfig) {
         val response = client.newCall(request).execute()
         if (!response.isSuccessful) return emptyList()
 
-        val body = response.body?.string() ?: return emptyList()
+        val body = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text ?: return emptyList()
         return try {
             val parsed = json.parseToJsonElement(body).jsonObject
             parsed["data"]?.jsonArray?.map { it.jsonObject["id"]?.jsonPrimitive?.content ?: "" } ?: emptyList()

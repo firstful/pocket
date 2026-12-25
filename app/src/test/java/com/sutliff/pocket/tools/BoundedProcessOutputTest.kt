@@ -112,6 +112,8 @@ class BoundedProcessOutputTest {
         assertEquals(30_000L, BoundedProcessOutput.DEFAULT_TIMEOUT_MS)
         assertTrue(BoundedProcessOutput.TRUNCATED_MARKER.contains("truncated"))
         assertEquals(512_000, BoundedProcessOutput.DEFAULT_MAX_BODY_BYTES)
+        assertEquals(8_000, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+        assertEquals(1_000_000, BoundedProcessOutput.MAX_SSE_LINE_BYTES)
     }
 
     // --- readBounded (HTTP body / InputStream cap, pure JVM) ---
@@ -186,6 +188,119 @@ class BoundedProcessOutputTest {
         val r = BoundedProcessOutput.readBounded(bytes.inputStream(), maxBytes = 3)
         assertTrue(r.truncated)
         assertEquals("€", r.text)
+    }
+
+    // --- BoundedLineReader (SSE line cap, pure JVM) ---
+
+    private fun readAllLines(input: String, maxBytes: Int): List<BoundedProcessOutput.BoundedRead> {
+        val reader = BoundedLineReader(input.toByteArray(Charsets.UTF_8).inputStream(), maxBytes = maxBytes)
+        val out = mutableListOf<BoundedProcessOutput.BoundedRead>()
+        while (true) {
+            val line = reader.nextLine() ?: break
+            out.add(line)
+        }
+        return out
+    }
+
+    @Test
+    fun lineReaderYieldsLinesThenNullAtEof() {
+        val lines = readAllLines("a\nb\n", maxBytes = 1024)
+        assertEquals(2, lines.size)
+        assertEquals("a", lines[0].text)
+        assertFalse(lines[0].truncated)
+        assertEquals("b", lines[1].text)
+        assertFalse(lines[1].truncated)
+    }
+
+    @Test
+    fun lineReaderFinalLineWithoutNewlineAtEof() {
+        val lines = readAllLines("abc", maxBytes = 1024)
+        assertEquals(1, lines.size)
+        assertEquals("abc", lines[0].text)
+        assertFalse(lines[0].truncated)
+    }
+
+    @Test
+    fun lineReaderEmptyStreamIsImmediateNull() {
+        val lines = readAllLines("", maxBytes = 1024)
+        assertTrue(lines.isEmpty())
+    }
+
+    @Test
+    fun lineReaderBlankLinesAreEmptyNotNull() {
+        val lines = readAllLines("\n\n", maxBytes = 1024)
+        assertEquals(2, lines.size)
+        assertEquals("", lines[0].text)
+        assertFalse(lines[0].truncated)
+        assertEquals("", lines[1].text)
+    }
+
+    @Test
+    fun lineReaderStripsTrailingCrForCrlf() {
+        val lines = readAllLines("data: x\r\nnext\r\n", maxBytes = 1024)
+        assertEquals("data: x", lines[0].text)
+        assertEquals("next", lines[1].text)
+    }
+
+    @Test
+    fun lineReaderOverLimitLineIsTruncatedAndNextLineIntact() {
+        // Oversized line: only the first maxBytes are kept (flagged), the
+        // rest is consumed to its newline, and the following line reads clean.
+        val lines = readAllLines("abcdefgh\nzz\n", maxBytes = 4)
+        assertEquals(2, lines.size)
+        assertEquals("abcd", lines[0].text)
+        assertTrue(lines[0].truncated)
+        assertEquals("zz", lines[1].text)
+        assertFalse(lines[1].truncated)
+    }
+
+    @Test
+    fun lineReaderExactLimitLineIsNotTruncated() {
+        val lines = readAllLines("abcd\n", maxBytes = 4)
+        assertEquals(1, lines.size)
+        assertEquals("abcd", lines[0].text)
+        assertFalse(lines[0].truncated)
+    }
+
+    @Test
+    fun lineReaderLongLineSpanningChunksStaysBounded() {
+        // 20,000-char line forces multiple 8 KiB refills; cap keeps 1024
+        // bytes and the line after it is still read correctly.
+        val lines = readAllLines("x".repeat(20_000) + "\nnext\n", maxBytes = 1024)
+        assertEquals(2, lines.size)
+        assertTrue(lines[0].truncated)
+        assertEquals(1024, lines[0].text.length)
+        assertEquals("next", lines[1].text)
+        assertFalse(lines[1].truncated)
+    }
+
+    @Test
+    fun lineReaderLongLineUnderCapSpanningChunksIsWhole() {
+        val big = "y".repeat(9_000)
+        val lines = readAllLines(big + "\nz\n", maxBytes = 100_000)
+        assertEquals(2, lines.size)
+        assertEquals(big, lines[0].text)
+        assertFalse(lines[0].truncated)
+        assertEquals("z", lines[1].text)
+    }
+
+    @Test
+    fun lineReaderZeroMaxBytesMarksNonEmptyLineTruncated() {
+        val lines = readAllLines("abc\n\n", maxBytes = 0)
+        assertEquals(2, lines.size)
+        assertEquals("", lines[0].text)
+        assertTrue(lines[0].truncated)
+        assertEquals("", lines[1].text)
+        assertFalse(lines[1].truncated)
+    }
+
+    @Test
+    fun lineReaderUtf8AtCapBoundaryDoesNotThrow() {
+        // '€' is 3 UTF-8 bytes; cap 3 keeps it whole, rest of line truncated.
+        val lines = readAllLines("€ok\n", maxBytes = 3)
+        assertEquals(1, lines.size)
+        assertEquals("€", lines[0].text)
+        assertTrue(lines[0].truncated)
     }
 
     @Test

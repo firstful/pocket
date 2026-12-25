@@ -2,6 +2,8 @@ package com.sutliff.pocket.network
 
 import com.sutliff.pocket.data.AgentStatus
 import com.sutliff.pocket.data.RemoteAgent
+import com.sutliff.pocket.tools.BoundedLineReader
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -88,13 +90,18 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
         Log.d("RemoteAgentClient", "streamResponses: executing url=$url model=${agent.model}")
         val response = client.newCall(request).execute()
         Log.d("RemoteAgentClient", "streamResponses: code=${response.code}")
-        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.string()}")
+        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
         onPhase?.invoke(AgentStatus.WAITING)
 
-        val source = response.body?.source() ?: throw IOException("Empty response body")
+        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
         var emitted = false
-        while (!source.exhausted()) {
-            val line = source.readUtf8Line() ?: break
+        while (true) {
+            val read = lineReader.nextLine() ?: break
+            if (read.truncated) {
+                Log.w("RemoteAgentClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                continue
+            }
+            val line = read.text
             if (!line.startsWith("data: ")) continue
             val data = line.removePrefix("data: ").trim()
             if (data == "[DONE]") break
@@ -135,8 +142,9 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
             .build()
 
         val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.string()}")
-        val raw = response.body?.string() ?: throw IOException("Empty response")
+        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
+        val raw = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+            ?: throw IOException("Empty response")
         val parsed = json.parseToJsonElement(raw).jsonObject
         return if (isChatCompletions()) {
             parsed["choices"]?.let { choices ->

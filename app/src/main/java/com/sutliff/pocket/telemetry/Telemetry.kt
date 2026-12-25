@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sutliff.pocket.BuildConfig
 import com.sutliff.pocket.data.TelemetryConfig
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import com.sutliff.pocket.datastore.getTelemetryConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,7 +175,12 @@ object Telemetry {
                     .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
                     .build()
                 client.newCall(request).execute().use { response ->
-                    response.body?.string()
+                    // Drain-and-discard, bounded: consume/close the body for
+                    // connection reuse without ever holding an unbounded
+                    // error page in memory (the result is intentionally unused).
+                    response.body?.byteStream()?.use {
+                        BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+                    }
                 }
             } catch (e: Throwable) {
                 Log.d(TAG, "telemetry post failed: ${e.message}")

@@ -36,6 +36,16 @@ object BoundedProcessOutput {
     /** Default cap for HTTP response bodies (web_search/web_fetch). */
     const val DEFAULT_MAX_BODY_BYTES: Int = 512_000
 
+    /** Cap for HTTP error bodies surfaced in exception messages: the first
+     * slice is all a caller ever displays, so a hostile/broken endpoint
+     * cannot OOM the app via an unbounded error page. */
+    const val DEFAULT_MAX_ERROR_BODY_BYTES: Int = 8_000
+
+    /** Per-line cap for SSE streams read via [BoundedLineReader]: legitimate
+     * data lines (a single output delta) are small; anything past this is
+     * skipped and logged rather than parsed/emitted. */
+    const val MAX_SSE_LINE_BYTES: Int = 1_000_000
+
     data class Result(
         val output: String,
         val exitCode: Int?,
@@ -190,5 +200,87 @@ object BoundedProcessOutput {
     ): String {
         val r = runBounded(process, maxChars, timeoutMs)
         return format(r.exitCode, r.output, r.timedOut)
+    }
+}
+
+/**
+ * Stateful bounded line reader over an [InputStream] (e.g. an OkHttp SSE
+ * response-body stream): yields one line at a time without ever holding
+ * more than [maxBytes] bytes of that line in memory. A whole-line read
+ * (OkHttp's `readUtf8Line()`) buffers an entire line before returning,
+ * so a peer that never sends a newline can grow memory without bound;
+ * this reader scans incoming chunks for the newline byte, stores at
+ * most [maxBytes] of the line, and consumes the rest of an oversized
+ * line up to its newline, reporting [BoundedProcessOutput.BoundedRead]
+ * with `truncated = true` so callers can skip and log it instead of
+ * parsing or emitting a partial line. Bytes past a newline within the
+ * same read chunk are retained for the next call. A trailing CR is
+ * stripped (CRLF endings), matching OkHttp line semantics. Returns
+ * null at EOF when no further data remains. Pure JVM (java.io only),
+ * so it is unit-testable over a ByteArrayInputStream.
+ */
+class BoundedLineReader(
+    private val inputStream: InputStream,
+    private val maxBytes: Int = BoundedProcessOutput.MAX_SSE_LINE_BYTES,
+) {
+    private val buf = ByteArray(8192)
+    private var pos = 0
+    private var limit = 0
+    private var eof = false
+
+    fun nextLine(): BoundedProcessOutput.BoundedRead? {
+        val limitBytes = maxBytes.coerceAtLeast(0)
+        val out = ByteArrayOutputStream(minOf(limitBytes.coerceAtLeast(1), 8192))
+        var truncated = false
+        var sawData = false
+        while (true) {
+            if (pos >= limit) {
+                if (eof) break
+                val n = inputStream.read(buf)
+                if (n < 0) {
+                    eof = true
+                    break
+                }
+                if (n == 0) continue
+                pos = 0
+                limit = n
+            }
+            var i = pos
+            while (i < limit && buf[i] != NEWLINE_BYTE) i++
+            if (i > pos) {
+                sawData = true
+                val remaining = limitBytes - out.size()
+                if (remaining > 0) {
+                    val take = minOf(i - pos, remaining)
+                    out.write(buf, pos, take)
+                    if (take < i - pos) truncated = true
+                } else {
+                    truncated = true
+                }
+                pos = i
+            }
+            if (i < limit) {
+                pos = i + 1
+                return finish(out, truncated)
+            }
+        }
+        if (!sawData) return null
+        return finish(out, truncated)
+    }
+
+    private fun finish(
+        out: ByteArrayOutputStream,
+        truncated: Boolean,
+    ): BoundedProcessOutput.BoundedRead {
+        var bytes = out.toByteArray()
+        if (!truncated && bytes.isNotEmpty() && bytes[bytes.size - 1] == CR_BYTE) {
+            bytes = bytes.copyOf(bytes.size - 1)
+        }
+        return BoundedProcessOutput.BoundedRead(bytes.toString(Charsets.UTF_8), truncated)
+    }
+
+    private companion object {
+        val NEWLINE_BYTE: Byte = '\n'.code.toByte()
+        val CR_BYTE: Byte = '\r'.code.toByte()
     }
 }

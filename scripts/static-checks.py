@@ -1789,6 +1789,106 @@ def check_bounded_file_reads(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- bounded-file-read tests must stay Android-free pure logic")
 
 
+def check_bounded_network_bodies(rpt, root):
+    """Network/telemetry HTTP bodies must be read through the bounded helper.
+
+    The network clients (Rook, RemoteAgent, Inference, ConfigImport) and
+    the Telemetry exporter used to read whole response bodies (and whole
+    error pages) into memory before any truncation. A large/hostile body
+    from a configured endpoint can OOM the app. The fix routes every body
+    read through BoundedProcessOutput.readBounded over byteStream():
+    success bodies at the default cap, error bodies at
+    DEFAULT_MAX_ERROR_BODY_BYTES. The three SSE streaming loops no longer
+    use OkHttp's whole-line buffered read either: BoundedLineReader scans
+    chunks for the newline, caps stored bytes per line, and oversized
+    lines are skipped + logged (`read.truncated`) with emit-per-line
+    semantics otherwise unchanged. Guard is scoped to the 5 client files,
+    so the helper's own KDoc (which discusses the old API by name) and
+    unrelated stream reads are not flagged. Structural needles only.
+    (Task 26.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    helper = read_text(root, helper_rel)
+    # rel -> (min readBounded sites, min error-cap sites, is-SSE-streaming)
+    clients = {
+        f"{pkg}/network/RookClient.kt": (3, 2, True),
+        f"{pkg}/network/RemoteAgentClient.kt": (3, 2, True),
+        f"{pkg}/network/InferenceClient.kt": (4, 2, True),
+        f"{pkg}/network/ConfigImportClient.kt": (1, 0, False),
+        f"{pkg}/telemetry/Telemetry.kt": (1, 1, False),
+    }
+    for rel, (minimum, error_min, is_sse) in clients.items():
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (bounded network body guard)")
+            continue
+        rpt.check("body?.string()" not in text and "body()?.string()" not in text,
+                  f"{rel}: no unbounded whole-body read (bodies go through the bounded helper)",
+                  f"{rel}: still contains an unbounded whole-body read -- a large/hostile response can OOM the app")
+        rpt.check("import com.sutliff.pocket.tools.BoundedProcessOutput" in text,
+                  f"{rel}: imports BoundedProcessOutput (bounded body reads)",
+                  f"{rel}: missing BoundedProcessOutput import -- bounded body read unwired")
+        rpt.check(text.count("readBounded(") >= minimum,
+                  f"{rel}: body reads wired to BoundedProcessOutput.readBounded (>= {minimum})",
+                  f"{rel}: missing readBounded wiring (need >= {minimum}) -- a body site bypasses the cap")
+        rpt.check(text.count(".byteStream()") >= minimum,
+                  f"{rel}: bodies read via byteStream() into the bounded reader (>= {minimum})",
+                  f"{rel}: missing byteStream() -> bounded read wiring (need >= {minimum})")
+        if error_min:
+            rpt.check(text.count("DEFAULT_MAX_ERROR_BODY_BYTES") >= error_min,
+                      f"{rel}: error bodies capped at DEFAULT_MAX_ERROR_BODY_BYTES (>= {error_min} sites)",
+                      f"{rel}: missing error-body cap wiring (need >= {error_min} DEFAULT_MAX_ERROR_BODY_BYTES uses)")
+        if is_sse:
+            rpt.check("BoundedLineReader(" in text and ".nextLine()" in text,
+                      f"{rel}: SSE loop reads lines via BoundedLineReader.nextLine()",
+                      f"{rel}: SSE loop not wired to BoundedLineReader.nextLine() -- whole-line buffering can OOM on a newline-free stream")
+            rpt.check("read.truncated" in text,
+                      f"{rel}: oversized SSE lines are skipped via the read.truncated flag (skip + log)",
+                      f"{rel}: missing read.truncated skip handling -- oversized SSE lines would be parsed/emitted partial")
+            rpt.check("readUtf8Line" not in text and ".source()" not in text,
+                      f"{rel}: no whole-line buffered SSE read remains (chunk-scanned bounded lines only)",
+                      f"{rel}: still uses the whole-line buffered SSE read -- a huge single line can OOM before any length check")
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded network body guard)")
+    else:
+        rpt.check("class BoundedLineReader" in helper and "fun nextLine()" in helper,
+                  f"{helper_rel}: exposes BoundedLineReader.nextLine() for bounded SSE lines",
+                  f"{helper_rel}: missing BoundedLineReader class / nextLine()")
+        rpt.check("const val DEFAULT_MAX_ERROR_BODY_BYTES: Int = 8_000" in helper,
+                  f"{helper_rel}: pins DEFAULT_MAX_ERROR_BODY_BYTES = 8_000 error-body cap",
+                  f"{helper_rel}: missing DEFAULT_MAX_ERROR_BODY_BYTES = 8_000 declaration -- error-body cap changed or unwired")
+        rpt.check("const val MAX_SSE_LINE_BYTES: Int = 1_000_000" in helper,
+                  f"{helper_rel}: pins MAX_SSE_LINE_BYTES = 1_000_000 per-line SSE cap",
+                  f"{helper_rel}: missing MAX_SSE_LINE_BYTES = 1_000_000 declaration -- SSE line cap changed or unwired")
+        rpt.check("while (i < limit && buf[i] != NEWLINE_BYTE) i++" in helper
+                  and "val take = minOf(i - pos, remaining)" in helper,
+                  f"{helper_rel}: BoundedLineReader chunk-scans for the newline and stores at most the remaining cap",
+                  f"{helper_rel}: BoundedLineReader lost its chunk-scan/cap structure -- lines would again be buffered whole")
+        rpt.check("import android" not in helper,
+                  f"{helper_rel}: pure JVM (no android imports) so line-reader tests load Android-free",
+                  f"{helper_rel}: gained an android import -- BoundedLineReader tests must stay Android-free")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for watched in clients:
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded network body guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded-network-body guard would not run on changes there")
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded network body unit tests)")
+    else:
+        for needle, label in (
+                ("BoundedLineReader", "BoundedLineReader coverage"),
+                ("nextLine()", "nextLine() coverage"),
+                ("DEFAULT_MAX_ERROR_BODY_BYTES", "error-body cap pin"),
+                ("MAX_SSE_LINE_BYTES", "SSE line-cap pin"),
+                ("lineReaderOverLimitLineIsTruncatedAndNextLineIntact", "oversized-line truncation case")):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded-network-body unit-test coverage was gutted")
+
+
 def check_sandbox_path_unit_tests(rpt, root):
     """Sandbox confinement predicate is pinned by pure-JVM unit tests.
 
@@ -2076,6 +2176,7 @@ def main(argv=None):
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
+    check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 

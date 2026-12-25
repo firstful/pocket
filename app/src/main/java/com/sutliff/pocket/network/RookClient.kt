@@ -1,6 +1,8 @@
 package com.sutliff.pocket.network
 
 import com.sutliff.pocket.data.AgentStatus
+import com.sutliff.pocket.tools.BoundedLineReader
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -59,15 +61,22 @@ class RookClient(
         val response = client.newCall(request).execute()
         Log.d("RookClient", "streamResponses: code=${response.code}")
         if (!response.isSuccessful) {
-            val err = response.body?.string() ?: "HTTP ${response.code}"
+            val err = response.body?.byteStream()?.use {
+                BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+            }?.text ?: "HTTP ${response.code}"
             throw IOException("HTTP ${response.code}: $err")
         }
         onPhase?.invoke(AgentStatus.WAITING)
 
-        val source = response.body?.source() ?: throw IOException("Empty response body")
+        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
         var emitted = false
-        while (!source.exhausted()) {
-            val line = source.readUtf8Line() ?: break
+        while (true) {
+            val read = lineReader.nextLine() ?: break
+            if (read.truncated) {
+                Log.w("RookClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                continue
+            }
+            val line = read.text
             if (line.startsWith("data: ")) {
                 val data = line.removePrefix("data: ").trim()
                 if (data == "[DONE]") break
@@ -111,9 +120,10 @@ class RookClient(
 
         val response = client.newCall(request).execute()
         if (!response.isSuccessful) {
-            throw IOException("HTTP ${response.code}: ${response.body?.string()}")
+            throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
         }
-        val responseBody = response.body?.string() ?: throw IOException("Empty response")
+        val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+            ?: throw IOException("Empty response")
         val parsed = json.parseToJsonElement(responseBody).jsonObject
         val output = parsed["output"]?.jsonArray ?: return ""
         for (item in output) {

@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import com.sutliff.pocket.BuildConfig
+import com.sutliff.pocket.tools.BoundedProcessOutput
 import java.io.IOException
 import java.net.URL
 import java.security.KeyStore
@@ -67,10 +68,13 @@ object ConfigImportClient {
                     401 -> ConfigImportResult.WrongPassphrase
                     429 -> ConfigImportResult.RateLimited
                     in 200..299 -> {
-                        val payload = response.body?.string()?.trim().orEmpty()
+                        val payloadRead = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }
+                        val payload = payloadRead?.text?.trim().orEmpty()
                         // Guard against a 200 carrying an HTML error page. A
-                        // SeedConfig payload is always a JSON object.
-                        if (payload.startsWith("{") && payload.endsWith("}")) {
+                        // SeedConfig payload is always a JSON object. A body
+                        // past the bounded-read cap is rejected as invalid
+                        // rather than trusted (it cannot be a whole config).
+                        if (payloadRead?.truncated != true && payload.startsWith("{") && payload.endsWith("}")) {
                             ConfigImportResult.Success(payload)
                         } else {
                             ConfigImportResult.InvalidResponse
