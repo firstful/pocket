@@ -909,10 +909,18 @@ def check_sandbox_path_confinement(rpt, root):
               and "getExternalFilesDir(null)" in sandbox,
               f"{sandbox_rel}: allowed roots derive from filesDir/cacheDir/app-specific external files",
               f"{sandbox_rel}: allowed roots must derive from context.filesDir/cacheDir/getExternalFilesDir(null)")
+    # The containment predicate itself lives in PathContainment.kt (pure
+    # JVM, no Android imports) so host unit tests can pin it; SandboxPath
+    # only consumes it here.
+    containment_rel = f"{pkg}/PathContainment.kt"
+    containment = read_text(root, containment_rel) or ""
     rpt.check("canonicalFile" in sandbox and "isAtOrUnder" in sandbox
-              and "File.separator" in sandbox and "startsWith(prefix)" in sandbox,
-              f"{sandbox_rel}: containment is a canonical-path, separator-aware prefix check (no sibling-prefix or symlink/`..` escape)",
-              f"{sandbox_rel}: missing canonicalFile/isAtOrUnder separator-aware containment check")
+              and "internal fun File.isAtOrUnder" in containment
+              and "root.canonicalPath" in containment
+              and "File.separator" in containment and "startsWith(prefix)" in containment
+              and "path == rootPath" in containment,
+              f"{sandbox_rel} + {containment_rel}: containment is a canonical-path, separator-aware prefix check (no sibling-prefix or symlink/`..` escape)",
+              f"{sandbox_rel}: missing canonical containment check, or {containment_rel} lost the separator-aware isAtOrUnder predicate")
     # Structural needles, not just the error phrases: the KDoc also
     # mentions both phrases, so a phrase-only check would still pass
     # with a require() deleted (caught by mutation testing).
@@ -961,11 +969,11 @@ def check_disk_path_confinement(rpt, root):
     must be preserved.
     """
     pkg = "app/src/main/java/com/sutliff/pocket/tools"
-    sandbox_rel = f"{pkg}/SandboxPath.kt"
-    sandbox = read_text(root, sandbox_rel) or ""
-    rpt.check("internal fun File.isAtOrUnder" in sandbox,
-              f"{sandbox_rel}: isAtOrUnder is internal (shared with the disk resolver; separator-aware canonical containment)",
-              f"{sandbox_rel}: isAtOrUnder must be `internal fun File.isAtOrUnder` so AndroidTools' resolveDiskFile can reuse the canonical containment check")
+    containment_rel = f"{pkg}/PathContainment.kt"
+    containment = read_text(root, containment_rel) or ""
+    rpt.check("internal fun File.isAtOrUnder" in containment,
+              f"{containment_rel}: isAtOrUnder is internal (shared with the disk resolver; separator-aware canonical containment)",
+              f"{containment_rel}: isAtOrUnder must be `internal fun File.isAtOrUnder` so AndroidTools' resolveDiskFile can reuse the canonical containment check")
 
     android_rel = f"{pkg}/AndroidTools.kt"
     text = read_text(root, android_rel) or ""
@@ -1366,6 +1374,69 @@ def check_bounded_subprocess_io(rpt, root):
                       f"{test_rel}: pure JVM (no {forbidden!r})",
                       f"{test_rel}: references {forbidden!r} -- cap/format tests must stay Android-free pure logic")
 
+
+def check_sandbox_path_unit_tests(rpt, root):
+    """Sandbox confinement predicate is pinned by pure-JVM unit tests.
+
+    ``File.isAtOrUnder`` (PathContainment.kt) is the separator-aware
+    canonical containment check both the fs_* sandbox resolver and
+    the disk tool's resolveDiskFile depend on: root itself and real
+    children pass, but a sibling-prefix path such as ``/foo/bar2``
+    (string-prefix of root ``/foo/bar``) and ``..`` escapes must not.
+    The predicate lives in a pure-JVM file (java.io.File only, no
+    Android imports) so SandboxPathTest can exercise it on the host
+    JVM with no Context/mocks; ``:app:testDebugUnitTest`` wiring is
+    pinned by check_jvm_unit_tests. Structural needles only: code
+    constructs (File("/foo/bar2") assertions, the canonicalPath +
+    separator prefix logic), never phrases that also appear in
+    comments/KDoc.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket/tools"
+    containment_rel = f"{pkg}/PathContainment.kt"
+    containment = read_text(root, containment_rel)
+    if containment is None:
+        rpt.fail(f"{containment_rel} MISSING (sandbox containment unit-test guard)")
+    else:
+        rpt.check("internal fun File.isAtOrUnder" in containment
+                  and "root.canonicalPath" in containment
+                  and "File.separator" in containment
+                  and "startsWith(prefix)" in containment
+                  and "path == rootPath" in containment,
+                  f"{containment_rel}: isAtOrUnder is the canonical, separator-aware predicate (root itself or root+separator prefix)",
+                  f"{containment_rel}: isAtOrUnder lost its canonical/separator-aware structure -- sibling-prefix escapes like /foo/bar2 would match root /foo/bar")
+        rpt.check("import java.io.File" in containment and "import android" not in containment,
+                  f"{containment_rel}: pure JVM (java.io.File only, no android imports) so host tests load it Android-free",
+                  f"{containment_rel}: must stay pure JVM (import java.io.File, no android imports) -- SandboxPathTest must not need a Context/class-load of Android stubs")
+
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/SandboxPathTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (SandboxPath isAtOrUnder unit tests)")
+    else:
+        for needle, label in (
+                ("class SandboxPathTest", "SandboxPathTest class"),
+                (".isAtOrUnder(", "isAtOrUnder call coverage"),
+                ('File("/foo/bar")', "root-itself/child cases against /foo/bar"),
+                ('assertFalse(File("/foo/bar2")', "sibling-prefix /foo/bar2 escape case (assertFalse)"),
+                ('File("/")', "filesystem-root separator-boundary case"),
+                ('"/foo/bar/../bar2"', "dot-dot canonical-escape case")):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- isAtOrUnder boundary coverage was gutted")
+        rpt.check(test.count("@Test") >= 10,
+                  f"{test_rel}: pins the boundary contract with >=10 @Test cases ({test.count('@Test')} found)",
+                  f"{test_rel}: fewer than 10 @Test cases -- the root/child/sibling/parent/root-boundary matrix must stay pinned")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- isAtOrUnder tests must stay Android-free (no Context, no mocks)")
+
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/PathContainment.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches PathContainment.kt (sandbox containment unit-test guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch PathContainment.kt -- changes to the containment predicate would not run this guard on push")
+
+
 def check_jvm_unit_tests(rpt, root):
     """First JVM unit tests exist, stay pure-logic, and gate the build.
 
@@ -1534,6 +1605,7 @@ def main(argv=None):
     check_tool_dispatch_crashproof(rpt, root)
     check_bounded_subprocess_io(rpt, root)
     check_jvm_unit_tests(rpt, root)
+    check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "

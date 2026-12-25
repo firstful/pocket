@@ -49,6 +49,7 @@ pocket/
 │   ├── tools/
 │   │   ├── AndroidTools.kt      # Live tool set: core (exec/fs_*/pkg/disk/serve/…) + device tools
 │   │   ├── BoundedProcessOutput.kt # Capped stdout read + timeout/kill for sync proot/host commands
+│   │   ├── PathContainment.kt   # Pure-JVM canonical containment check (File.isAtOrUnder) for sandbox + disk confinement
 │   │   ├── SandboxPath.kt       # Canonical confinement of host fs_* paths to app roots
 │   │   ├── ToolRegistry.kt      # Tool registry + built-in copies + RemoteAgentTool (remote_*)
 │   │   └── WebTools.kt          # web_search / web_fetch / web_render tools

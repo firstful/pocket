@@ -75,14 +75,6 @@ private fun mappedSandboxFile(base: File, relative: String, original: String): F
     return target
 }
 
-/**
- * True when this (canonical) file is [root] itself or lives beneath it.
- * Shared with the disk tool's host-path resolver (``resolveDiskFile`` in
- * AndroidTools.kt), which confines import/delete names to the canonical
- * /disks backing dir the same way.
- */
-internal fun File.isAtOrUnder(root: File): Boolean {
-    val rootPath = root.canonicalPath
-    val prefix = if (rootPath.endsWith(File.separator)) rootPath else rootPath + File.separator
-    return path == rootPath || canonicalPath.startsWith(prefix)
-}
+// File.isAtOrUnder (the separator-aware canonical containment check used
+// above) lives in PathContainment.kt -- a pure-JVM file with no Android
+// imports, so host unit tests can pin it without loading Android classes.
