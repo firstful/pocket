@@ -813,19 +813,64 @@ def check_readme_next_steps(rpt, root):
               f"{sms_rel}: SMS reply on completion present (sendTextMessage/sendMultipartTextMessage)",
               f"{sms_rel}: SMS reply sending MISSING -- README claim would be stale the other way")
     for rel in (f"{pkg}/triggers/CallReceiver.kt",
-                f"{pkg}/triggers/NotificationTriggerService.kt"):
+                f"{pkg}/triggers/NotificationTriggerService.kt",
+                f"{pkg}/triggers/BootReceiver.kt"):
         check_path_exists(rpt, root, rel,
                           f"{rel} (shipped trigger named in README)")
+
+    # Bounded subprocess IO shipped (tasks 16/17): every sync site routes
+    # through BoundedProcessOutput, so README must document it as shipped
+    # (never as a TODO) and name the timeout/kill mechanics. Structural
+    # needles on code constructs only -- the helper KDoc mentions the old
+    # unbounded pattern, so phrase needles would false-pass.
+    bounded_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    bounded = read_text(root, bounded_rel) or ""
+    rpt.check("object BoundedProcessOutput" in bounded and "fun runBounded(" in bounded
+              and "fun runBoundedToString(" in bounded and "destroyForcibly()" in bounded,
+              f"{bounded_rel}: BoundedProcessOutput runBounded/runBoundedToString + destroyForcibly present (README bounded-IO claim is shipped)",
+              f"{bounded_rel}: BoundedProcessOutput missing runBounded/runBoundedToString/destroyForcibly -- README bounded-IO claim would be stale the other way")
+    android_tools = read_text(root, f"{pkg}/tools/AndroidTools.kt") or ""
+    rpt.check(android_tools.count("BoundedProcessOutput.runBounded") >= 5,
+              f"{pkg}/tools/AndroidTools.kt: all sync sites bounded (>=5 BoundedProcessOutput.runBounded* uses: exec x2, pkg, disk export/import)",
+              f"{pkg}/tools/AndroidTools.kt: fewer than 5 BoundedProcessOutput.runBounded* uses -- a sync subprocess site may be unbounded again")
+    rpt.check("BoundedProcessOutput.runBounded(process, timeoutMs = 600_000L)" in proot,
+              f"{proot_rel}: provisionPackages uses bounded run with timeoutMs = 600_000L (README claim)",
+              f"{proot_rel}: provisionPackages missing BoundedProcessOutput.runBounded(process, timeoutMs = 600_000L)")
+    for rel in (f"{pkg}/tools/ToolRegistry.kt", f"{pkg}/bridge/DebugExecReceiver.kt"):
+        text = read_text(root, rel) or ""
+        # ToolRegistry passes (process), DebugExecReceiver passes (proc) --
+        # needle the call prefix; check_bounded_subprocess_io pins exact args.
+        rpt.check(text.count("BoundedProcessOutput.runBoundedToString(") >= 2,
+                  f"{rel}: both sync branches bounded via BoundedProcessOutput.runBoundedToString( (>=2 uses)",
+                  f"{rel}: fewer than 2 BoundedProcessOutput.runBoundedToString( uses -- a sync branch may be unbounded again")
+    # Still-open ProcessSupervisor log-growth item must stay true: daemon
+    # log pump streams lines to a file with no rotation/cap on the pump.
+    supervisor_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
+    supervisor = read_text(root, supervisor_rel) or ""
+    rpt.check("logFile.bufferedWriter()" in supervisor and "forEachLine" in supervisor
+              and "rotation" not in supervisor.lower(),
+              f"{supervisor_rel}: log pump streams to file without rotation (README still-open log-growth item is real)",
+              f"{supervisor_rel}: log pump/rotation shape changed -- README still-open ProcessSupervisor log item needs re-audit")
 
     readme = read_text(root, "README.md") or ""
     rpt.check("ProotManager" in readme,
               "README.md: names ProotManager for the shipped proot extraction/bootstrap",
               "README.md: no longer names ProotManager -- shipped proot reality undocumented")
+    rpt.check("Bounded subprocess IO" in readme and "BoundedProcessOutput" in readme
+              and "destroyForcibly" in readme and "Exit code: Timeout" in readme
+              and "600_000L" in readme,
+              "README.md: Next Steps documents BoundedProcessOutput shipped (cap/timeout/destroyForcibly/Exit code: Timeout/600_000L provisioning)",
+              "README.md: Next Steps no longer documents bounded subprocess IO as shipped (BoundedProcessOutput/destroyForcibly/Exit code: Timeout/600_000L)")
+    rpt.check("without rotation" in readme and "ProcessSupervisor" in readme,
+              "README.md: still-open ProcessSupervisor log-growth item documented (streams without rotation)",
+              "README.md: still-open ProcessSupervisor log-growth item missing (pump streams without rotation)")
     readme_lower = readme.lower()
     for stale in (
             "Implement proot extraction/bootstrapping on first launch",
             "Add more trigger types (notification listener, call receiver)",
-            "Add SMS reply after agent completes"):
+            "Add SMS reply after agent completes",
+            "sync subprocess output is unbounded",
+            "exec/pkg/disk still read stdout without a timeout"):
         rpt.check(stale.lower() not in readme_lower,
                   f"README.md: stale Next Step gone ({stale!r} -- already shipped)",
                   f"README.md: STALE Next Step re-listed as TODO: {stale!r} -- this already shipped (see ProotManager/triggers/SmsTriggerReceiver)")
