@@ -1593,9 +1593,9 @@ def check_bounded_web_render_live_cap(rpt, root):
     if test is None:
         rpt.fail(f"{test_rel} MISSING (web_render-scale cap tests)")
     else:
-        rpt.check("capAtWebRenderScale" in test and "512_000" in test and "TRUNCATED_MARKER" in test,
-                  f"{test_rel}: covers cap() at the 512_000 web_render scale with marker (capAtWebRenderScale)",
-                  f"{test_rel}: missing web_render-scale cap coverage (capAtWebRenderScale / 512_000 / TRUNCATED_MARKER)")
+        rpt.check("capAtWebRenderScaleTruncatesWithMarker" in test and "512_000" in test and "TRUNCATED_MARKER" in test,
+                  f"{test_rel}: covers cap() at the 512_000 web_render scale with marker (capAtWebRenderScaleTruncatesWithMarker)",
+                  f"{test_rel}: missing web_render-scale cap coverage (capAtWebRenderScaleTruncatesWithMarker / 512_000 / TRUNCATED_MARKER)")
 
     readme = read_text(root, "README.md") or ""
     rpt.check("MAX_EXTRACTED_CHARS" in readme and "decodeJsString" in readme,
