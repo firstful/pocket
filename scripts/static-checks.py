@@ -769,6 +769,39 @@ def check_scripts(rpt, root):
               "scripts/build-pocket-env.sh: produces assets/env/{alpine-rootfs.tar.gz,proot}",
               "scripts/build-pocket-env.sh: env output paths changed")
 
+    # Hardened fetch flags (goal 11, task 29): c58d936's build died on the
+    # proot curl after 2m31s at 0 bytes -- bare --retry does not retry recv
+    # failures (curl 35), and with no timeouts a hung transfer stalls until
+    # the job timeout. Pin the CURL_FETCH_OPTS definition, require both
+    # fetch lines to use it with an explicit --max-time, and forbid any
+    # additional bare curl line (a new fetch must be hardened deliberately).
+    rpt.check('CURL_FETCH_OPTS="--retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30"' in env_text,
+              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS pins retry-all-errors + timeouts",
+              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS definition changed -- fetches must keep --retry 5 --retry-all-errors --connect-timeout 30 (bare --retry misses curl 35 recv failures)")
+    curl_lines = [ln.strip() for ln in env_text.splitlines() if ln.strip().startswith("curl ")]
+    rpt.check(len(curl_lines) == 2,
+              "scripts/build-pocket-env.sh: exactly the 2 known curl fetch lines (minirootfs + proot)",
+              f"scripts/build-pocket-env.sh: {len(curl_lines)} curl lines -- a new fetch needs the hardened flags + this guard updated")
+    for ln in curl_lines:
+        rpt.check("$CURL_FETCH_OPTS" in ln and re.search(r"--max-time \d+", ln),
+                  f"scripts/build-pocket-env.sh: fetch line uses $CURL_FETCH_OPTS + --max-time: {ln[:60]}...",
+                  f"scripts/build-pocket-env.sh: fetch line missing $CURL_FETCH_OPTS/--max-time (unbounded hang risk): {ln[:80]}")
+    mini_line = next((ln for ln in curl_lines if "MINIROOTFS_URL" in ln), "")
+    proot_line = next((ln for ln in curl_lines if "PROOT_URL" in ln), "")
+    rpt.check("--max-time 900" in mini_line,
+              "scripts/build-pocket-env.sh: minirootfs fetch capped at --max-time 900",
+              "scripts/build-pocket-env.sh: minirootfs fetch --max-time 900 missing/changed")
+    rpt.check("--max-time 300" in proot_line,
+              "scripts/build-pocket-env.sh: proot fetch capped at --max-time 300",
+              "scripts/build-pocket-env.sh: proot fetch --max-time 300 missing/changed")
+    rpt.check("--retry 3" not in env_text,
+              "scripts/build-pocket-env.sh: no legacy weak retry flags remain",
+              "scripts/build-pocket-env.sh: --retry 3 reintroduced -- bare retry misses recv failures (curl 35)")
+    sc_yaml = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("'scripts/build-pocket-env.sh'" in sc_yaml,
+              "static-checks.yaml: watches scripts/build-pocket-env.sh (fetch-flag changes retrigger checks)",
+              "static-checks.yaml: scripts/build-pocket-env.sh watch dropped -- fetch-flag regressions would not be checked")
+
 
 def check_web_render_error_precedence(rpt, root):
     rel = "app/src/main/java/com/sutliff/pocket/tools/WebTools.kt"

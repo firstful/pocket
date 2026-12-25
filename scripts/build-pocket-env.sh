@@ -22,13 +22,21 @@ PACKAGES="bash coreutils python3 py3-pip openssh-client curl wget ripgrep grep j
 mkdir -p "$WORK" "$OUT_DIR"
 cd "$WORK"
 
+# Fetch flags are load-bearing (guarded in scripts/static-checks.py):
+# bare --retry does not retry recv failures (curl 35: connection reset
+# mid-transfer), so --retry-all-errors is required, plus connect/total
+# timeouts so a hung zero-byte transfer fails in seconds-minutes instead
+# of stalling the CI build until the job timeout. (Goal 11, task 29:
+# c58d936 build died on the proot fetch after 2m31s at 0 bytes.)
+CURL_FETCH_OPTS="--retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30"
+
 echo "=== [env] fetch minirootfs ==="
 if [ ! -f minirootfs.tar.gz ]; then
-  curl -fL --retry 3 -o minirootfs.tar.gz "$MINIROOTFS_URL"
+  curl -fL $CURL_FETCH_OPTS --max-time 900 -o minirootfs.tar.gz "$MINIROOTFS_URL"
 fi
 
 echo "=== [env] fetch proot (aarch64, bundled into APK) ==="
-curl -fL --retry 3 -o "$OUT_DIR/proot" "$PROOT_URL"
+curl -fL $CURL_FETCH_OPTS --max-time 300 -o "$OUT_DIR/proot" "$PROOT_URL"
 chmod +x "$OUT_DIR/proot"
 
 echo "=== [env] extract rootfs ==="
