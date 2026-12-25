@@ -1,9 +1,0 @@
-# 20261219T121310Z hello-stream (prompt: hello)
---------- beginning of main
-12-19 07:12:45.657 15053 15082 D PocketNet: streamChat: executing request url=http://llm.homelab.internal/v1/chat/completions
-12-19 07:12:45.884 15053 15082 D PocketNet: streamChat: response code=200 content-type=text/event-stream
-12-19 07:12:45.884 15053 15082 D PocketNet: streamChat: first data (242 bytes): {"id":"chatcmpl-5d983024c6e746eabb0f626aa914c4c2","object":"chat.completion.chunk","created":1797682363,"model":"ocg:subq-savant-1.4-free","choices":[{"index":0,"delta":{"role":"assistant"},"logprobs":null,"finish_reason":null}],"usage":null}
-12-19 07:12:46.399 15053 15082 D PocketNet: streamChat: [DONE] after 29 lines (14 data)
-12-19 07:12:46.399 15053 15082 D PocketNet: streamChat: loop done, lines=29 data=14
---- gateway errors ---
-(none)
