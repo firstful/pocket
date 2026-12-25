@@ -1,0 +1,77 @@
+package com.sutliff.pocket.runtime
+
+import java.io.File
+import java.io.RandomAccessFile
+import kotlin.math.min
+
+/**
+ * Pure-JVM cap/rotation/tail decisions for [ProcessSupervisor] managed
+ * process logs.
+ *
+ * Why: the log pump used to append forever (filling app storage on a
+ * chatty service) and logTail used to read the whole file into memory
+ * (OOM risk). This helper owns the size-cap constants and the bounded
+ * tail-read/cap decisions so they can be unit-tested on a plain JVM
+ * without Android.
+ *
+ * Rotation policy: when a pump write would push the log past
+ * [MAX_LOG_BYTES], the current log is rotated to a single ".1" backup
+ * (replacing any previous backup) and a fresh log is started. This
+ * bounds total on-disk use to roughly 2 * MAX_LOG_BYTES per managed
+ * process.
+ */
+object ProcessLogPolicy {
+
+    /** Max size of one log file before rotation (256 KiB). */
+    const val MAX_LOG_BYTES: Long = 256L * 1024L
+
+    /** Default max chars returned by a log tail read. */
+    const val DEFAULT_TAIL_CHARS: Int = 8000
+
+    const val TRUNCATED_MARKER: String = "\n...[log truncated]"
+
+    /** True when [bytesWritten] has reached or exceeded the cap. */
+    fun shouldRotate(bytesWritten: Long, maxBytes: Long = MAX_LOG_BYTES): Boolean =
+        maxBytes >= 0 && bytesWritten >= maxBytes
+
+    /**
+     * Pure tail cap: keep only the last [maxChars] chars of [text].
+     * When the text was cut (or [wasTruncated] is true because the
+     * caller skipped earlier bytes), prefix [TRUNCATED_MARKER].
+     */
+    fun capTail(text: String, maxChars: Int = DEFAULT_TAIL_CHARS, wasTruncated: Boolean = false): String {
+        val limit = if (maxChars < 0) 0 else maxChars
+        val needsCut = text.length > limit
+        val body = if (needsCut) text.takeLast(limit) else text
+        return if (needsCut || wasTruncated) TRUNCATED_MARKER + body else body
+    }
+
+    /**
+     * Bounded tail read: reads at most the trailing [maxChars] bytes
+     * from [file] using a RandomAccessFile seek (never the whole file).
+     * Returns "" for a missing/empty file. Prefixes [TRUNCATED_MARKER]
+     * when the file was larger than the read window.
+     */
+    fun readTail(file: File, maxChars: Int = DEFAULT_TAIL_CHARS): String {
+        if (!file.exists() || !file.isFile) return ""
+        val limit = if (maxChars < 0) 0 else maxChars
+        val len = file.length()
+        if (len <= 0L) return ""
+        val toRead = minOf(len, limit.toLong()).toInt()
+        val buf = ByteArray(toRead)
+        RandomAccessFile(file, "r").use { raf ->
+            raf.seek(len - toRead)
+            var off = 0
+            while (off < toRead) {
+                val n = raf.read(buf, off, toRead - off)
+                if (n <= 0) break
+                off += n
+            }
+        }
+        val text = String(buf, 0, toRead, Charsets.UTF_8)
+        return capTail(text, limit, wasTruncated = len > toRead.toLong())
+    }
+
+    /** The single-backup name for [logFile] (e.g. foo.log -> foo.log.1). */
+    fun rotatedName(logFile: File): File = File(logFile.parentFile, logFile.name + ".1")
+}

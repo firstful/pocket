@@ -15,6 +15,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * and get killed. The reliable pattern is to hold the [Process] handle in the
  * app process (kept alive by AgentBridgeService) and stream its output to a
  * log file.
+ *
+ * Log growth is bounded: the pump rotates the active log to a single ".1"
+ * backup when it exceeds [ProcessLogPolicy.MAX_LOG_BYTES] (so total on-disk
+ * use is ~2x that cap per process), and [logTail] reads only the trailing
+ * bytes via [ProcessLogPolicy.readTail] (never a whole-file read).
  */
 object ProcessSupervisor {
 
@@ -52,13 +57,32 @@ object ProcessSupervisor {
         } catch (e: Exception) { -1L }
 
         // Pump stdout/stderr into the log file on a daemon thread.
+        // Bounded: when the active log reaches ProcessLogPolicy.MAX_LOG_BYTES
+        // it is rotated to a single .1 backup and a fresh file is started, so a
+        // chatty service cannot fill app storage.
         Thread({
             try {
                 process.inputStream.bufferedReader().use { r ->
-                    logFile.bufferedWriter().use { w ->
+                    var writer = logFile.bufferedWriter()
+                    var bytesWritten = logFile.length()
+                    try {
                         r.forEachLine { line ->
-                            w.write(line); w.newLine(); w.flush()
+                            val lineBytes = line.toByteArray(Charsets.UTF_8).size + 1
+                            if (ProcessLogPolicy.shouldRotate(bytesWritten + lineBytes.toLong()) && bytesWritten > 0) {
+                                try { writer.flush(); writer.close() } catch (_: Exception) {}
+                                val backup = ProcessLogPolicy.rotatedName(logFile)
+                                try { if (backup.exists()) backup.delete() } catch (_: Exception) {}
+                                try { logFile.renameTo(backup) } catch (_: Exception) {}
+                                writer = logFile.bufferedWriter()
+                                bytesWritten = 0L
+                            }
+                            writer.write(line)
+                            writer.newLine()
+                            writer.flush()
+                            bytesWritten += lineBytes.toLong()
                         }
+                    } finally {
+                        try { writer.flush(); writer.close() } catch (_: Exception) {}
                     }
                 }
             } catch (e: Exception) {
@@ -101,13 +125,12 @@ object ProcessSupervisor {
         return "stopped $id"
     }
 
-    fun logTail(idOrName: String, maxChars: Int = 8000): String {
+    fun logTail(idOrName: String, maxChars: Int = ProcessLogPolicy.DEFAULT_TAIL_CHARS): String {
         val m = meta.values.firstOrNull { it.id == idOrName || it.name == idOrName || it.pid.toString() == idOrName }
             ?: return "not found: $idOrName"
         val f = File(m.logPath)
         if (!f.exists()) return "no log yet: ${m.logPath}"
-        val text = f.readText()
-        return if (text.length > maxChars) text.takeLast(maxChars) else text
+        return ProcessLogPolicy.readTail(f, maxChars)
     }
 
     fun stopAll() {

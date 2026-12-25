@@ -843,14 +843,24 @@ def check_readme_next_steps(rpt, root):
         rpt.check(text.count("BoundedProcessOutput.runBoundedToString(") >= 2,
                   f"{rel}: both sync branches bounded via BoundedProcessOutput.runBoundedToString( (>=2 uses)",
                   f"{rel}: fewer than 2 BoundedProcessOutput.runBoundedToString( uses -- a sync branch may be unbounded again")
-    # Still-open ProcessSupervisor log-growth item must stay true: daemon
-    # log pump streams lines to a file with no rotation/cap on the pump.
+    # ProcessSupervisor log growth is bounded (task 20): the pump
+    # rotates at the cap and logTail reads a bounded trailing window via
+    # ProcessLogPolicy (no whole-file readText()). This is shipped, not
+    # a still-open TODO.
     supervisor_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
     supervisor = read_text(root, supervisor_rel) or ""
-    rpt.check("logFile.bufferedWriter()" in supervisor and "forEachLine" in supervisor
-              and "rotation" not in supervisor.lower(),
-              f"{supervisor_rel}: log pump streams to file without rotation (README still-open log-growth item is real)",
-              f"{supervisor_rel}: log pump/rotation shape changed -- README still-open ProcessSupervisor log item needs re-audit")
+    rpt.check("logFile.bufferedWriter()" in supervisor and "forEachLine" in supervisor,
+              f"{supervisor_rel}: log pump still streams lines to a bufferedWriter (bounded pump present)",
+              f"{supervisor_rel}: log pump missing bufferedWriter/forEachLine -- ProcessSupervisor log capture regressed")
+    rpt.check("ProcessLogPolicy.shouldRotate(" in supervisor and "ProcessLogPolicy.rotatedName(" in supervisor,
+              f"{supervisor_rel}: pump uses ProcessLogPolicy.shouldRotate/rotatedName (size-cap rotation wired)",
+              f"{supervisor_rel}: pump missing ProcessLogPolicy.shouldRotate/rotatedName -- log rotation not wired (unbounded growth)")
+    rpt.check("ProcessLogPolicy.readTail(" in supervisor,
+              f"{supervisor_rel}: logTail uses ProcessLogPolicy.readTail (bounded tail read)",
+              f"{supervisor_rel}: logTail missing ProcessLogPolicy.readTail -- tail read may be unbounded")
+    rpt.check("readText()" not in supervisor,
+              f"{supervisor_rel}: no unbounded readText() (logTail must be bounded)",
+              f"{supervisor_rel}: contains readText() -- whole-file log read can OOM")
 
     readme = read_text(root, "README.md") or ""
     rpt.check("ProotManager" in readme,
@@ -861,9 +871,13 @@ def check_readme_next_steps(rpt, root):
               and "600_000L" in readme,
               "README.md: Next Steps documents BoundedProcessOutput shipped (cap/timeout/destroyForcibly/Exit code: Timeout/600_000L provisioning)",
               "README.md: Next Steps no longer documents bounded subprocess IO as shipped (BoundedProcessOutput/destroyForcibly/Exit code: Timeout/600_000L)")
-    rpt.check("without rotation" in readme and "ProcessSupervisor" in readme,
-              "README.md: still-open ProcessSupervisor log-growth item documented (streams without rotation)",
-              "README.md: still-open ProcessSupervisor log-growth item missing (pump streams without rotation)")
+    rpt.check("ProcessLogPolicy" in readme and "readTail(" in readme and "shouldRotate(" in readme,
+              "README.md: documents bounded ProcessSupervisor log growth (ProcessLogPolicy/readTail/shouldRotate)",
+              "README.md: missing bounded ProcessSupervisor log-growth documentation (ProcessLogPolicy/readTail/shouldRotate)")
+    rpt.check("streams every line to disk without rotation" not in readme.lower()
+              and "without rotation (only `logtail`'s read is capped)" not in readme.lower(),
+              "README.md: no stale 'streams every line to disk without rotation' still-open claim",
+              "README.md: STALE still-open claim says ProcessSupervisor logs stream without rotation -- log growth is now bounded/rotated")
     readme_lower = readme.lower()
     for stale in (
             "Implement proot extraction/bootstrapping on first launch",
@@ -1420,6 +1434,106 @@ def check_bounded_subprocess_io(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- cap/format tests must stay Android-free pure logic")
 
 
+def check_process_supervisor_log_cap(rpt, root):
+    """ProcessSupervisor managed-process logs must be size-capped and tail reads bounded.
+
+    The log pump used to append forever (chatty long-lived proot service
+    fills app storage) and logTail used File.readText() (whole-file into
+    memory, OOM on big logs). The fix: a pure-JVM helper
+    (runtime/ProcessLogPolicy.kt) owns the cap/rotation/tail decisions
+    (shouldRotate / rotatedName / capTail / readTail via RandomAccessFile
+    seek), the pump rotates to a single .1 backup at MAX_LOG_BYTES, and
+    logTail delegates to readTail (no whole-file read). Structural
+    needles: no readText() in ProcessSupervisor, rotation wired, bounded
+    tail read wired, helper is pure JVM, and the unit test pins the
+    decisions. (Task 20.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
+    pol_rel = f"{pkg}/runtime/ProcessLogPolicy.kt"
+    sup = read_text(root, sup_rel)
+    pol = read_text(root, pol_rel)
+
+    if sup is None:
+        rpt.fail(f"{sup_rel} MISSING (ProcessSupervisor log cap guard)")
+    else:
+        rpt.check("readText()" not in sup,
+                  f"{sup_rel}: no unbounded readText() (log tail must be bounded)",
+                  f"{sup_rel}: still contains readText() -- whole-file log read can OOM/fill memory")
+        rpt.check("ProcessLogPolicy.shouldRotate(" in sup and "ProcessLogPolicy.rotatedName(" in sup,
+                  f"{sup_rel}: pump wired to ProcessLogPolicy.shouldRotate/rotatedName (size-cap rotation)",
+                  f"{sup_rel}: pump missing ProcessLogPolicy.shouldRotate/rotatedName -- log rotation not wired")
+        rpt.check("ProcessLogPolicy.readTail(" in sup,
+                  f"{sup_rel}: logTail wired to ProcessLogPolicy.readTail (bounded tail read)",
+                  f"{sup_rel}: logTail missing ProcessLogPolicy.readTail -- tail read is not bounded")
+        rpt.check("logFile.bufferedWriter()" in sup and "forEachLine" in sup,
+                  f"{sup_rel}: log pump still present (bufferedWriter + forEachLine)",
+                  f"{sup_rel}: log pump missing bufferedWriter/forEachLine -- process log capture regressed")
+        rpt.check("MAX_LOG_BYTES" in sup or "ProcessLogPolicy.MAX_LOG_BYTES" in sup,
+                  f"{sup_rel}: references the log-cap constant (MAX_LOG_BYTES)",
+                  f"{sup_rel}: missing MAX_LOG_BYTES reference -- cap constant not pinned in pump")
+
+    if pol is None:
+        rpt.fail(f"{pol_rel} MISSING (ProcessLogPolicy helper)")
+    else:
+        rpt.check("object ProcessLogPolicy" in pol,
+                  f"{pol_rel}: declares ProcessLogPolicy helper",
+                  f"{pol_rel}: missing ProcessLogPolicy object")
+        rpt.check("const val MAX_LOG_BYTES" in pol and "256L * 1024L" in pol,
+                  f"{pol_rel}: pins MAX_LOG_BYTES = 256 KiB cap",
+                  f"{pol_rel}: missing MAX_LOG_BYTES = 256L * 1024L cap constant")
+        rpt.check("const val DEFAULT_TAIL_CHARS" in pol,
+                  f"{pol_rel}: pins DEFAULT_TAIL_CHARS tail bound",
+                  f"{pol_rel}: missing DEFAULT_TAIL_CHARS constant")
+        rpt.check("fun shouldRotate(" in pol and "bytesWritten >= maxBytes" in pol,
+                  f"{pol_rel}: exposes pure shouldRotate(bytesWritten,maxBytes) decision",
+                  f"{pol_rel}: missing shouldRotate decision -- rotation cap is not testable")
+        rpt.check("fun capTail(" in pol and "TRUNCATED_MARKER" in pol and "takeLast(" in pol,
+                  f"{pol_rel}: exposes pure capTail() with TRUNCATED_MARKER + takeLast",
+                  f"{pol_rel}: missing capTail/TRUNCATED_MARKER/takeLast -- tail-cap decision not testable")
+        rpt.check("fun readTail(" in pol and "RandomAccessFile(" in pol and "raf.seek(" in pol,
+                  f"{pol_rel}: readTail() uses RandomAccessFile seek (bounded, not whole-file)",
+                  f"{pol_rel}: missing readTail() RandomAccessFile seek -- tail read is not bounded")
+        rpt.check("fun rotatedName(" in pol and ".1" in pol,
+                  f"{pol_rel}: exposes rotatedName() single-backup naming (.1)",
+                  f"{pol_rel}: missing rotatedName()/.1 backup naming")
+        # Pure-JVM: no Android deps (must stay host-testable).
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in pol,
+                      f"{pol_rel}: pure JVM (no {forbidden!r})",
+                      f"{pol_rel}: references {forbidden!r} -- ProcessLogPolicy must stay Android-free pure logic")
+
+    # workflow watch: ProcessSupervisor + ProcessLogPolicy must trigger static-checks
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for watched in (sup_rel, pol_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (ProcessSupervisor log cap guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the log-cap guard would not run on changes there")
+
+    # unit test coverage for the pure cap/rotation/tail decisions
+    test_rel = "app/src/test/java/com/sutliff/pocket/runtime/ProcessLogPolicyTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (ProcessSupervisor log cap/rotation/tail unit tests)")
+    else:
+        for needle, label in (
+                ("class ProcessLogPolicyTest", "ProcessLogPolicyTest class"),
+                ("shouldRotate", "shouldRotate() coverage"),
+                ("capTail", "capTail() coverage"),
+                ("readTail", "readTail() bounded-read coverage"),
+                ("rotatedName", "rotatedName() coverage"),
+                ("MAX_LOG_BYTES", "MAX_LOG_BYTES cap pinned"),
+                ("TRUNCATED_MARKER", "truncation-marker coverage"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- log-cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- log-cap tests must stay Android-free pure logic")
+
+
 def check_sandbox_path_unit_tests(rpt, root):
     """Sandbox confinement predicate is pinned by pure-JVM unit tests.
 
@@ -1649,6 +1763,7 @@ def main(argv=None):
     check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
     check_bounded_subprocess_io(rpt, root)
+    check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
