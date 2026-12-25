@@ -1,6 +1,7 @@
 package com.sutliff.pocket.data
 
 import android.content.Context
+import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -22,7 +23,7 @@ class OutboxStore(context: Context) {
     fun load(): List<QueuedMessage> {
         if (!file.exists()) return emptyList()
         return try {
-            json.decodeFromString<List<QueuedMessage>>(file.readText())
+            json.decodeFromString<List<QueuedMessage>>(BoundedFileRead.readTextBounded(file))
         } catch (e: Exception) {
             emptyList()
         }

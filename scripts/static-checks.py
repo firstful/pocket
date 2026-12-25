@@ -1626,6 +1626,92 @@ def check_process_supervisor_log_cap(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- log-cap tests must stay Android-free pure logic")
 
 
+def check_bounded_file_reads(rpt, root):
+    """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
+
+    AgentSessionManager (x7), OutboxStore, TriggerLog, and InvocationStore
+    used to load their JSON files with unbounded whole-file reads. A long
+    session or a corrupted/hostile store can be arbitrarily large and OOM
+    the app on load. The fix: pure-JVM BoundedFileRead.readTextBounded
+    checks file.length() against a cap before reading (and rejects files
+    that grow past the cap mid-read) with IllegalStateException, so the
+    callers' existing catch/null/empty paths treat oversized as corrupt.
+    Caps: MAX_SESSION_BYTES = 4 MiB for sessions, 1 MiB default elsewhere.
+    Guard is scoped to the 4 store files, so SeedConfig's bundled-asset
+    stream read is not flagged. Structural needles only (the length-guard
+    code construct and the constant VALUES, never names alone). (Task 24.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/BoundedFileRead.kt"
+    helper = read_text(root, helper_rel)
+    stores = {
+        f"{pkg}/agent/AgentSessionManager.kt": 7,
+        f"{pkg}/data/OutboxStore.kt": 1,
+        f"{pkg}/triggers/TriggerLog.kt": 1,
+        f"{pkg}/triggers/InvocationStore.kt": 1,
+    }
+    for rel, minimum in stores.items():
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (bounded file read guard)")
+            continue
+        rpt.check(".readText()" not in text,
+                  f"{rel}: no unbounded whole-file readText() (store reads are capped)",
+                  f"{rel}: still contains .readText() -- unbounded store read can OOM on a large/corrupted file")
+        rpt.check(text.count("readTextBounded(") >= minimum,
+                  f"{rel}: store reads wired to BoundedFileRead.readTextBounded (>= {minimum})",
+                  f"{rel}: missing BoundedFileRead.readTextBounded wiring (need >= {minimum}) -- a store site bypasses the cap")
+    asm = read_text(root, f"{pkg}/agent/AgentSessionManager.kt") or ""
+    rpt.check("const val MAX_SESSION_BYTES" in asm and "= 4L * 1024L * 1024L" in asm,
+              f"{pkg}/agent/AgentSessionManager.kt: pins MAX_SESSION_BYTES = 4L * 1024L * 1024L session cap",
+              f"{pkg}/agent/AgentSessionManager.kt: missing MAX_SESSION_BYTES = 4L * 1024L * 1024L declaration -- session cap changed or unwired")
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded file read helper)")
+    else:
+        rpt.check("object BoundedFileRead" in helper and "fun readTextBounded(" in helper,
+                  f"{helper_rel}: exposes pure readTextBounded(file, maxBytes) helper",
+                  f"{helper_rel}: missing BoundedFileRead.readTextBounded helper")
+        rpt.check("const val DEFAULT_MAX_BYTES" in helper and "= 1L * 1024L * 1024L" in helper,
+                  f"{helper_rel}: pins DEFAULT_MAX_BYTES = 1 MiB default cap",
+                  f"{helper_rel}: missing DEFAULT_MAX_BYTES = 1L * 1024L * 1024L declaration")
+        rpt.check("file.length() > limit" in helper,
+                  f"{helper_rel}: length-guards before reading (file.length() > limit reject)",
+                  f"{helper_rel}: missing length guard (file.length() > limit) -- oversized files would be read whole")
+        rpt.check("FileInputStream(file)" in helper and "total > limit" in helper,
+                  f"{helper_rel}: capped chunked read with grew-past-cap probe (FileInputStream + total > limit)",
+                  f"{helper_rel}: missing capped FileInputStream read / total>limit probe")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in helper,
+                      f"{helper_rel}: pure JVM (no {forbidden!r})",
+                      f"{helper_rel}: references {forbidden!r} -- BoundedFileRead must stay Android-free pure logic")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for watched in (helper_rel, f"{pkg}/agent/AgentSessionManager.kt", f"{pkg}/data/OutboxStore.kt",
+                    f"{pkg}/triggers/TriggerLog.kt", f"{pkg}/triggers/InvocationStore.kt"):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded file read guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded-file-read guard would not run on changes there")
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedFileReadTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded file read unit tests)")
+    else:
+        for needle, label in (
+                ("class BoundedFileReadTest", "BoundedFileReadTest class"),
+                ("readTextBounded", "readTextBounded() coverage"),
+                ("TemporaryFolder", "TemporaryFolder fixtures"),
+                ("OverLimit", "over-limit rejection case"),
+                ("Missing", "missing-file rejection case"),
+                ("DEFAULT_MAX_BYTES", "default-cap pin"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded-file-read unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- bounded-file-read tests must stay Android-free pure logic")
+
+
 def check_sandbox_path_unit_tests(rpt, root):
     """Sandbox confinement predicate is pinned by pure-JVM unit tests.
 
@@ -1911,6 +1997,7 @@ def main(argv=None):
     check_redirect_error_stream(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
+    check_bounded_file_reads(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 

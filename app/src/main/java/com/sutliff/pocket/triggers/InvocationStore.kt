@@ -1,6 +1,7 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -128,6 +129,6 @@ object InvocationStore {
 
     private fun readUnlocked(f: File): List<InvocationRecord> {
         if (!f.exists()) return emptyList()
-        return try { json.decodeFromString<List<InvocationRecord>>(f.readText()) } catch (_: Exception) { emptyList() }
+        return try { json.decodeFromString<List<InvocationRecord>>(BoundedFileRead.readTextBounded(f)) } catch (_: Exception) { emptyList() }
     }
 }

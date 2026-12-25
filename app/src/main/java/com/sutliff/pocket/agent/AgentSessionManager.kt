@@ -12,6 +12,7 @@ import com.sutliff.pocket.network.RemoteAgentClient
 import com.sutliff.pocket.permissions.NotificationOptIns
 import com.sutliff.pocket.permissions.SmsPermissions
 import com.sutliff.pocket.tools.AndroidToolRegistry
+import com.sutliff.pocket.tools.BoundedFileRead
 import com.sutliff.pocket.tools.RemoteAgentTool
 import com.sutliff.pocket.tools.ToolContext
 import com.sutliff.pocket.tools.ToolRegistry
@@ -33,6 +34,11 @@ sealed class AgentEvent {
 }
 
 class AgentSessionManager(private val context: Context) {
+    companion object {
+        /** Cap for on-disk session JSON reads; oversized sessions are treated as corrupt (load returns null). */
+        const val MAX_SESSION_BYTES: Long = 4L * 1024L * 1024L
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
     private val sessionsDir = File(context.filesDir, "sessions").apply { mkdirs() }
 
@@ -54,7 +60,7 @@ class AgentSessionManager(private val context: Context) {
         val file = File(sessionsDir, "$sessionId.json")
         if (!file.exists()) return null
         return try {
-            json.decodeFromString<ChatSession>(file.readText())
+            json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(file, MAX_SESSION_BYTES))
         } catch (e: Exception) {
             null
         }
@@ -69,7 +75,7 @@ class AgentSessionManager(private val context: Context) {
         return sessionsDir.listFiles()
             ?.filter { it.extension == "json" }
             ?.mapNotNull { f ->
-                try { json.decodeFromString<ChatSession>(f.readText()) } catch (e: Exception) { null }
+                try { json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES)) } catch (e: Exception) { null }
             }
             ?.filter { !it.archived }
             ?.sortedByDescending { it.updatedAt }
@@ -80,7 +86,7 @@ class AgentSessionManager(private val context: Context) {
         return sessionsDir.listFiles()
             ?.filter { it.extension == "json" }
             ?.mapNotNull { f ->
-                try { json.decodeFromString<ChatSession>(f.readText()) } catch (e: Exception) { null }
+                try { json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES)) } catch (e: Exception) { null }
             }
             ?.filter { it.archived }
             ?.sortedByDescending { it.updatedAt }
@@ -91,7 +97,7 @@ class AgentSessionManager(private val context: Context) {
         val f = File(sessionsDir, "$sessionId.json")
         if (f.exists()) {
             try {
-                val session = json.decodeFromString<ChatSession>(f.readText())
+                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 f.writeText(json.encodeToString(session.copy(archived = true)))
             } catch (e: Exception) { /* ignore */ }
         }
@@ -101,7 +107,7 @@ class AgentSessionManager(private val context: Context) {
         val f = File(sessionsDir, "$sessionId.json")
         if (f.exists()) {
             try {
-                val session = json.decodeFromString<ChatSession>(f.readText())
+                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 f.writeText(json.encodeToString(session.copy(archived = false)))
             } catch (e: Exception) { /* ignore */ }
         }
@@ -111,7 +117,7 @@ class AgentSessionManager(private val context: Context) {
         val f = File(sessionsDir, "$sessionId.json")
         if (f.exists()) {
             try {
-                val session = json.decodeFromString<ChatSession>(f.readText())
+                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 f.writeText(json.encodeToString(session.copy(pinned = true)))
             } catch (e: Exception) { /* ignore */ }
         }
@@ -121,7 +127,7 @@ class AgentSessionManager(private val context: Context) {
         val f = File(sessionsDir, "$sessionId.json")
         if (f.exists()) {
             try {
-                val session = json.decodeFromString<ChatSession>(f.readText())
+                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 f.writeText(json.encodeToString(session.copy(pinned = false)))
             } catch (e: Exception) { /* ignore */ }
         }
