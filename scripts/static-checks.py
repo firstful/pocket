@@ -1434,6 +1434,98 @@ def check_bounded_subprocess_io(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- cap/format tests must stay Android-free pure logic")
 
 
+def check_bounded_web_body_read(rpt, root):
+    """Web fetch/search must cap HTTP response body reads (no OOM on large pages).
+
+    web_fetch/web_search used to do `response.body?.string()` which reads the
+    ENTIRE response body into memory before any truncation. A large or hostile
+    page can OOM the agent. The fix: read at most DEFAULT_MAX_BODY_BYTES via
+    BoundedProcessOutput.readBounded(InputStream) (pure JVM, testable with
+    ByteArrayInputStream) and use the capped string. (Goal 8 / task 23.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    web = read_text(root, web_rel)
+    helper = read_text(root, helper_rel)
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (bounded web body read guard)")
+    else:
+        # Forbid unbounded full-body reads (OkHttp 4 property style and method style).
+        rpt.check("body?.string()" not in web and "body()?.string()" not in web,
+                  f"{web_rel}: no unbounded response.body string() read (OOM risk on large pages)",
+                  f"{web_rel}: still contains unbounded response.body...string() -- full body read can OOM the agent")
+        # Pin the bounded helper usage for web_search + web_fetch + web_render static fallback.
+        rpt.check(web.count("BoundedProcessOutput.readBounded(") >= 3,
+                  f"{web_rel}: web_search + web_fetch + web_render fallback read bodies via BoundedProcessOutput.readBounded(...) (>=3)",
+                  f"{web_rel}: missing BoundedProcessOutput.readBounded(...) usage (need >=3) -- a web tool bypasses the bounded body read")
+        rpt.check(web.count(".byteStream()") >= 3,
+                  f"{web_rel}: web body reads go through byteStream() into bounded reader (>=3)",
+                  f"{web_rel}: missing byteStream() -> bounded read wiring (need >=3)")
+        rpt.check("bodyRead.truncated" in web,
+                  f"{web_rel}: logs/propagates bounded-read truncation flag",
+                  f"{web_rel}: missing bodyRead.truncated handling (truncation not observable)")
+
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded web body read guard)")
+    else:
+        rpt.check("fun readBounded(" in helper and "InputStream" in helper,
+                  f"{helper_rel}: exposes pure readBounded(InputStream, maxBytes) helper",
+                  f"{helper_rel}: missing readBounded(InputStream, ...) helper")
+        rpt.check("data class BoundedRead(" in helper and "val truncated: Boolean" in helper,
+                  f"{helper_rel}: exposes BoundedRead(text, truncated) result",
+                  f"{helper_rel}: missing BoundedRead(text, truncated) result type")
+        rpt.check("const val DEFAULT_MAX_BODY_BYTES" in helper and "= 512_000" in helper,
+                  f"{helper_rel}: defines DEFAULT_MAX_BODY_BYTES = 512_000 cap for web bodies",
+                  f"{helper_rel}: missing DEFAULT_MAX_BODY_BYTES constant declaration (bounded web body cap)")
+        # Structural: actually caps (reads at most limit bytes, probes for truncation) — not a full read.
+        rpt.check("while (remaining > 0)" in helper and "out.write(buf, 0, n)" in helper,
+                  f"{helper_rel}: readBounded reads in bounded chunks (remaining/write loop)",
+                  f"{helper_rel}: readBounded missing bounded chunk loop")
+        rpt.check("val extra = inputStream.read()" in helper and "val truncated = extra != -1" in helper,
+                  f"{helper_rel}: readBounded probes one byte to detect truncation without draining full stream",
+                  f"{helper_rel}: readBounded missing truncation probe")
+
+    # workflow watch (WebTools.kt and BoundedProcessOutput.kt must trigger static-checks)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches WebTools.kt (bounded web body read guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch WebTools.kt -- bounded web body read guard would not run on WebTools changes")
+    rpt.check("app/src/main/java/com/sutliff/pocket/tools/BoundedProcessOutput.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches BoundedProcessOutput.kt (bounded web body read guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch BoundedProcessOutput.kt -- bounded web body read guard would not run on helper changes")
+
+    # unit test coverage for the pure readBounded decision
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (readBounded unit tests)")
+    else:
+        for needle, label in (
+                ("readBounded(", "readBounded() coverage"),
+                ("truncated", "truncation flag assertion"),
+                ("toByteArray", "byte/UTF-8 boundary setup"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- readBounded unit-test coverage was gutted")
+        # pin the specific cases the task asked for
+        rpt.check("readBoundedEmptyStream" in test or ("empty" in test.lower() and "readBounded" in test),
+                  f"{test_rel}: covers empty-stream case",
+                  f"{test_rel}: missing empty-stream readBounded case")
+        rpt.check("OverLimit" in test or "over limit" in test.lower() or ("truncated" in test and "abcd" in test),
+                  f"{test_rel}: covers over-limit readBounded truncation case",
+                  f"{test_rel}: missing over-limit readBounded truncation case")
+        rpt.check("Utf8" in test or "UTF-8" in test or "UTF8" in test,
+                  f"{test_rel}: covers UTF-8 boundary readBounded case",
+                  f"{test_rel}: missing UTF-8 boundary readBounded case")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM for readBounded tests (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- readBounded tests must stay Android-free pure logic")
+
+
 def check_process_supervisor_log_cap(rpt, root):
     """ProcessSupervisor managed-process logs must be size-capped and tail reads bounded.
 
@@ -1815,6 +1907,7 @@ def main(argv=None):
     check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
     check_bounded_subprocess_io(rpt, root)
+    check_bounded_web_body_read(rpt, root)
     check_redirect_error_stream(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)

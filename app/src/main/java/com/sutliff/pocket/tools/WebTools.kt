@@ -100,8 +100,10 @@ class WebSearchTool : Tool {
                     Telemetry.log(app, "web_search_error", mapOf("error" to "http_${response.code}", "duration_ms" to durationMs.toString()))
                     return msg
                 }
-                val html = response.body?.string() ?: ""
-                Log.d(tag, "response code=${response.code} html_len=${html.length} duration_ms=$durationMs")
+                val bodyRead = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }
+                    ?: BoundedProcessOutput.BoundedRead("", false)
+                val html = bodyRead.text
+                Log.d(tag, "response code=${response.code} html_len=${html.length} truncated=${bodyRead.truncated} duration_ms=$durationMs")
 
                 val titleRegex = Regex("""<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
                 val snippetRegex = Regex("""<a[^>]*class="result__snippet"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
@@ -211,8 +213,10 @@ class WebFetchTool : Tool {
                     Telemetry.log(app, "web_fetch_error", mapOf("error" to "http_${response.code}", "duration_ms" to durationMs.toString()))
                     return msg
                 }
-                val html = response.body?.string() ?: ""
-                Log.d(tag, "response code=${response.code} html_len=${html.length} duration_ms=$durationMs")
+                val bodyRead = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }
+                    ?: BoundedProcessOutput.BoundedRead("", false)
+                val html = bodyRead.text
+                Log.d(tag, "response code=${response.code} html_len=${html.length} truncated=${bodyRead.truncated} duration_ms=$durationMs")
                 val cleanedHtml = html
                     .replace(Regex("<script[^>]*>.*?</script>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
                     .replace(Regex("<style[^>]*>.*?</style>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
@@ -675,7 +679,9 @@ class WebRenderTool : Tool {
                     .build()
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return "Error: HTTP ${resp.code} for $url"
-                    resp.body?.string() ?: ""
+                    val bodyRead = resp.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }
+                        ?: BoundedProcessOutput.BoundedRead("", false)
+                    bodyRead.text
                 }
             } catch (e: Exception) {
                 return "Error: ${e.message}"
