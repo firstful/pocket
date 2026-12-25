@@ -1660,6 +1660,58 @@ def check_jvm_unit_tests(rpt, root):
               "README.md: no longer documents the unit tests -- docs drift about what CI runs before assembly")
 
 
+def check_redirect_error_stream(rpt, root):
+    """Every ProcessBuilder subprocess site must merge stderr into stdout.
+
+    BoundedProcessOutput.runBounded* drains only process.stdout. If
+    redirectErrorStream(true) is dropped, stderr goes to a separate pipe
+    that nobody drains; a noisy process fills that pipe and blocks forever
+    (deadlock) while the stdout-side drain hangs waiting for EOF. The same
+    deadlock applies to ProcessSupervisor's manual log pump (it reads
+    inputStream only). This guard pins redirectErrorStream(true) in every
+    file that starts a ProcessBuilder / uses BoundedProcessOutput.runBounded*
+    / pumps process output so a refactor cannot silently reintroduce the
+    stderr-pipe deadlock. (Goal 7, task 22.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    # (relative path, minimum redirectErrorStream(true) count, reason label)
+    # Minimums equal the known process-start / pump sites so removing any one
+    # redirectErrorStream(true) fails the guard (mutation-verified).
+    sites = (
+        (f"{pkg}/tools/AndroidTools.kt", 5,
+         "5 sync tool sites (exec proot+host, pkg, disk export/import) use BoundedProcessOutput"),
+        (f"{pkg}/runtime/ProotManager.kt", 2,
+         "2 sync sites (tar fast-path + provisionPackages) use BoundedProcessOutput"),
+        (f"{pkg}/tools/ToolRegistry.kt", 2,
+         "2 ExecTool sites (proot + host fallback) use BoundedProcessOutput"),
+        (f"{pkg}/bridge/DebugExecReceiver.kt", 2,
+         "2 debug-exec sites (host + proot) use BoundedProcessOutput"),
+        (f"{pkg}/runtime/ProcessSupervisor.kt", 1,
+         "1 managed-process pump site reads process stdout"),
+    )
+    for rel, minimum, label in sites:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (redirectErrorStream stderr-pipe deadlock guard)")
+            continue
+        count = text.count("redirectErrorStream(true)")
+        rpt.check(count >= minimum,
+                  f"{rel}: redirectErrorStream(true) present >= {minimum} ({label})",
+                  f"{rel}: redirectErrorStream(true) appears {count} time(s), need >= {minimum} "
+                  f"({label}) -- without redirectErrorStream(true) stderr is a separate "
+                  f"undrained pipe and a noisy process deadlocks (stdout drain hangs on EOF "
+                  f"while the process blocks on a full stderr pipe)")
+
+    # Workflow watch: these files are already watched by static-checks.yaml
+    # (push.paths). Pin them so a workflow refactor can't drop the trigger.
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, _, _ in sites:
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (redirectErrorStream guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {rel} -- "
+                  f"the redirectErrorStream stderr-deadlock guard would not run on changes there")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -1763,6 +1815,7 @@ def main(argv=None):
     check_readme_inventory(rpt, root)
     check_tool_dispatch_crashproof(rpt, root)
     check_bounded_subprocess_io(rpt, root)
+    check_redirect_error_stream(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
