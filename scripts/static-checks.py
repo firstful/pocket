@@ -46,7 +46,14 @@ drift this repo has already shipped once:
   * the JVM unit tests under ``app/src/test`` (JUnit4, pure logic only)
     disappearing, picking up Android/mock dependencies, or no longer
     running via ``:app:testDebugUnitTest`` before ``assembleRelease``
-    in ``scripts/ci-build-apks.py``.
+    in ``scripts/ci-build-apks.py``;
+  * the build-critical wrapper files (``gradlew``, ``gradlew.bat``,
+    ``gradle/wrapper/gradle-wrapper.jar``, ``gradle.properties``,
+    ``scripts/ci-publish-apk.py``) being truncated to zero bytes --
+    commit ``a5375b1`` once zeroed all five, every ``build-apk`` run
+    died with ``Exec format error './gradlew'``, and static-checks
+    stayed green because it only pinned gradlew's exec bit. Sizes and
+    content signatures are now pinned so a truncation fails here first.
 
 Design constraints (see AGENTS.md / README "Build / CI"):
 
@@ -379,7 +386,9 @@ def check_static_workflow(rpt, root, texts):
     rpt.check("workflow_dispatch:" in text,
               f"{rel}: triggers on workflow_dispatch",
               f"{rel}: missing workflow_dispatch trigger")
-    rpt.check("gradlew" not in text and "ci-build-apks" not in text,
+    # 'gradlew' as a push-path trigger is fine (and required -- see
+    # check_build_critical_files); only an actual build invocation is not.
+    rpt.check(re.search(r"(\./gradlew\b|run:\s*[^\n]*\bgradlew\b|ci-build-apks)", text) is None,
               f"{rel}: stays lightweight (no Gradle/build step)",
               f"{rel}: contains a Gradle/build step -- this workflow must stay static-only")
     rpt.check("app/src/main/java/com/sutliff/pocket/tools/WebTools.kt" in text,
@@ -2067,6 +2076,86 @@ def check_redirect_error_stream(rpt, root):
                   f"the redirectErrorStream stderr-deadlock guard would not run on changes there")
 
 
+def check_build_critical_files(rpt, root):
+    """Pin size + content of the 5 build-critical files a5375b1 truncated.
+
+    Rogue commit a5375b1 zeroed gradlew (8762B), gradle-wrapper.jar
+    (43583B), gradle.properties (480B), gradlew.bat (2966B) and
+    scripts/ci-publish-apk.py (1379B). An empty gradlew keeps its +x bit,
+    so the old exec-bit-only check passed while every CI build died with
+    ``OSError Errno 8 Exec format error './gradlew'``. Minimum sizes are
+    well below the real files (legit wrapper upgrades only grow them) and
+    content needles are structural code, not comments: shebang + wrapper
+    CLASSPATH in gradlew, GradleWrapperMain in gradlew.bat, PK magic in
+    the jar, android.useAndroidX in gradle.properties, and
+    APPSTORE_PUBLISH_TOKEN in ci-publish-apk.py. (Goal 11, task 28.)
+    """
+    specs = (
+        # (rel, min_bytes, [content needles], label)
+        ("gradlew", 1000,
+         ["CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar"],
+         "shell wrapper bootstrapping gradle-wrapper.jar"),
+        ("gradlew.bat", 1000,
+         ["org.gradle.wrapper.GradleWrapperMain", "@rem"],
+         "Windows wrapper bootstrapping GradleWrapperMain"),
+        ("gradle.properties", 100,
+         ["android.useAndroidX=true"],
+         "AndroidX gradle properties"),
+        ("scripts/ci-publish-apk.py", 1000,
+         ["APPSTORE_PUBLISH_TOKEN", "def main():"],
+         "APK store publisher authenticated by APPSTORE_PUBLISH_TOKEN"),
+    )
+    for rel, minimum, needles, label in specs:
+        p = root / rel
+        size = p.stat().st_size if p.is_file() else 0
+        rpt.check(size > minimum,
+                  f"{rel}: non-trivial size ({size}B > {minimum}B; {label})",
+                  f"{rel}: size {size}B <= {minimum}B -- file truncated or "
+                  f"missing (a5375b1 zeroed it; every build would fail)")
+        text = read_text(root, rel) or ""
+        for needle in needles:
+            rpt.check(needle in text,
+                      f"{rel}: contains {needle!r} ({label})",
+                      f"{rel}: missing {needle!r} -- content gutted "
+                      f"(a5375b1-style truncation; {label})")
+    # gradlew shebang: the interpreter line an empty file loses, and the
+    # first thing the kernel needs to exec it at all.
+    gradlew_head = (read_text(root, "gradlew") or "").splitlines()
+    rpt.check(bool(gradlew_head) and gradlew_head[0].startswith("#!/bin/sh"),
+              "gradlew: starts with #!/bin/sh shebang",
+              "gradlew: missing #!/bin/sh shebang on line 1 -- truncated or corrupt")
+    # Wrapper jar is binary: pin ZIP local-file magic + size, not text.
+    jar = root / "gradle/wrapper/gradle-wrapper.jar"
+    jar_bytes = jar.read_bytes()[:4] if jar.is_file() else b""
+    jar_size = jar.stat().st_size if jar.is_file() else 0
+    rpt.check(jar_size > 10000,
+              f"gradle/wrapper/gradle-wrapper.jar: non-trivial size ({jar_size}B > 10000B)",
+              f"gradle/wrapper/gradle-wrapper.jar: size {jar_size}B <= 10000B -- truncated or missing")
+    rpt.check(jar_bytes == b"PK\x03\x04",
+              "gradle/wrapper/gradle-wrapper.jar: starts with PK\\x03\\x04 ZIP magic",
+              f"gradle/wrapper/gradle-wrapper.jar: magic {jar_bytes!r} != PK\\x03\\x04 -- not a ZIP/jar (truncated or corrupt)")
+
+    # Workflow watch: static-checks.yaml must trigger on changes to these
+    # files (scripts/ci-*.py already covers ci-publish-apk.py, but pin the
+    # literal paths so a workflow refactor can't silently drop the trigger).
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel in ("gradlew", "gradlew.bat", "gradle.properties",
+                "gradle/wrapper/gradle-wrapper.jar",
+                "gradle/wrapper/gradle-wrapper.properties",
+                "scripts/ci-publish-apk.py"):
+        # Quoted needle: bare 'gradlew' is a substring of 'gradlew.bat',
+        # so an unquoted check false-passes when the gradlew watch drops.
+        rpt.check(f"'{rel}'" in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (build-critical files guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {rel} -- "
+                  f"the build-critical truncation guard would not run on changes there")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("gradle/wrapper/gradle-wrapper.jar" in readme and "a5375b1" in readme,
+              "README.md: documents the build-critical wrapper-files guard (a5375b1 truncation)",
+              "README.md: no longer documents the a5375b1 build-critical-files guard -- docs drift")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -2173,6 +2262,7 @@ def main(argv=None):
     check_bounded_web_body_read(rpt, root)
     check_bounded_web_render_live_cap(rpt, root)
     check_redirect_error_stream(rpt, root)
+    check_build_critical_files(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
