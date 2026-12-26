@@ -321,6 +321,120 @@ class ProcessLogPolicyTest {
         assertEquals(null, reader.nextLine())
     }
 
+    // --- finished-log retention prune (planLogPrune / pruneFinishedLogs) ---
+
+    private fun logFile(name: String, tag: String, mtime: Long): File {
+        val f = File(tmp.root, name)
+        f.writeText(tag)
+        assertTrue("setLastModified must succeed for $name", f.setLastModified(mtime))
+        return f
+    }
+
+    @Test
+    fun maxFinishedLogsPinned() {
+        assertEquals(20, ProcessLogPolicy.MAX_FINISHED_LOGS)
+    }
+
+    @Test
+    fun logBaseIdMapsActiveAndBackup() {
+        assertEquals("svc_100", ProcessLogPolicy.logBaseId("svc_100.log"))
+        assertEquals("svc_100", ProcessLogPolicy.logBaseId("svc_100.log.1"))
+        assertEquals(null, ProcessLogPolicy.logBaseId("notes.txt"))
+        assertEquals(null, ProcessLogPolicy.logBaseId("svc_100.log.2"))
+        assertEquals(null, ProcessLogPolicy.logBaseId(".log"))
+        assertEquals(null, ProcessLogPolicy.logBaseId(".log.1"))
+    }
+
+    @Test
+    fun planPruneKeepsRunningAndNewestFinished() {
+        // Running group is the OLDEST but must be kept; newest 2 finished kept.
+        val runningOld = logFile("run_1.log", "r", 1_000L)
+        val finNew = logFile("fin_3.log", "a", 3_000L)
+        val finMid = logFile("fin_2.log", "b", 2_000L)
+        val finOld = logFile("fin_1.log", "c", 1_000L)
+        val finOldBak = logFile("fin_1.log.1", "d", 900L)
+        val planned = ProcessLogPolicy.planLogPrune(
+            listOf(runningOld, finNew, finMid, finOld, finOldBak),
+            runningIds = setOf("run_1"),
+            maxFinished = 2
+        )
+        // Only the oldest finished group (both files) is pruned.
+        assertEquals(listOf(finOld, finOldBak).sortedBy { it.name }, planned)
+    }
+
+    @Test
+    fun planPruneGroupRecencyUsesNewestFileInGroup() {
+        // fin_a's active log is old but its backup is newest: group recency
+        // is the max mtime, so fin_a counts as newest and survives while
+        // fin_b (all old) is pruned when keeping only 1 finished group.
+        val aOld = logFile("fin_a.log", "a", 1_000L)
+        val aBakNew = logFile("fin_a.log.1", "a1", 9_000L)
+        val bMid = logFile("fin_b.log", "b", 5_000L)
+        val planned = ProcessLogPolicy.planLogPrune(
+            listOf(aOld, aBakNew, bMid),
+            runningIds = emptySet(),
+            maxFinished = 1
+        )
+        assertEquals(listOf(bMid), planned)
+    }
+
+    @Test
+    fun planPruneIgnoresNonLogFiles() {
+        val txt = logFile("notes.txt", "x", 500L)
+        val otherBak = logFile("svc_1.log.2", "y", 400L)
+        val keepNew = logFile("svc_9.log", "z", 9_000L)
+        val planned = ProcessLogPolicy.planLogPrune(
+            listOf(txt, otherBak, keepNew),
+            runningIds = emptySet(),
+            maxFinished = 0
+        )
+        // maxFinished=0 prunes every finished log group, but only log files.
+        assertEquals(listOf(keepNew), planned)
+    }
+
+    @Test
+    fun planPruneNegativeMaxTreatedAsZero() {
+        val f = logFile("svc_1.log", "x", 100L)
+        val planned = ProcessLogPolicy.planLogPrune(listOf(f), runningIds = emptySet(), maxFinished = -3)
+        assertEquals(listOf(f), planned)
+    }
+
+    @Test
+    fun pruneFinishedLogsDeletesOnlyPlanned() {
+        val dir = tmp.newFolder("logs")
+        fun inDir(name: String, mtime: Long): File {
+            val f = File(dir, name)
+            f.writeText(name)
+            assertTrue(f.setLastModified(mtime))
+            return f
+        }
+        val runLog = inDir("run_1.log", 1_000L) // running: oldest, still kept
+        val newLog = inDir("fin_new.log", 9_000L)
+        val newBak = inDir("fin_new.log.1", 8_000L)
+        val oldLog = inDir("fin_old.log", 2_000L)
+        val oldBak = inDir("fin_old.log.1", 1_500L)
+        val stray = inDir("keepme.txt", 500L) // non-log: untouched
+        val nested = File(dir, "sub")
+        assertTrue(nested.mkdirs())
+        val nestedLog = File(nested, "nested.log")
+        nestedLog.writeText("nested")
+
+        val deleted = ProcessLogPolicy.pruneFinishedLogs(dir, runningIds = setOf("run_1"), maxFinished = 1)
+        assertEquals(2, deleted)
+        assertTrue(runLog.exists())
+        assertTrue(newLog.exists())
+        assertTrue(newBak.exists())
+        assertFalse(oldLog.exists())
+        assertFalse(oldBak.exists())
+        assertTrue(stray.exists())
+        assertTrue(nestedLog.exists())
+    }
+
+    @Test
+    fun pruneFinishedLogsMissingDirDeletesNothing() {
+        assertEquals(0, ProcessLogPolicy.pruneFinishedLogs(File(tmp.root, "nope"), runningIds = emptySet()))
+    }
+
     @Test
     fun boundedLineReaderOverCapWithoutNewlineStillReturnsCappedPrefix() {
         // A newline-free flood that never terminates: reader returns the capped

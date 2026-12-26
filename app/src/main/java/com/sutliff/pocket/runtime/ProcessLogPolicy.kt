@@ -1,5 +1,6 @@
 package com.sutliff.pocket.runtime
 
+import com.sutliff.pocket.tools.isAtOrUnder
 import java.io.File
 import java.io.RandomAccessFile
 import kotlin.math.min
@@ -19,6 +20,15 @@ import kotlin.math.min
  * (replacing any previous backup) and a fresh log is started. This
  * bounds total on-disk use to roughly 2 * MAX_LOG_BYTES per managed
  * process.
+ *
+ * Retention policy: finished processes' log files (active + ".1"
+ * backup) are pruned best-effort on supervisor start/stop/reaper-exit,
+ * keeping logs of currently-running processes plus the newest
+ * [MAX_FINISHED_LOGS] finished log groups (by group mtime, newest file
+ * in the group). Pruning is confined to direct children of the logs
+ * directory (canonical containment) and non-log / nested files are
+ * never touched, so restarted services cannot accumulate dead logs
+ * without limit.
  */
 object ProcessLogPolicy {
 
@@ -37,6 +47,13 @@ object ProcessLogPolicy {
 
     /** Default max chars returned by a log tail read. */
     const val DEFAULT_TAIL_CHARS: Int = 8000
+
+    /**
+     * Max finished-process log groups kept on disk. A group is one
+     * process id's active log plus its ".1" backup (at most ~2 x
+     * [MAX_LOG_BYTES]); running processes are always kept regardless.
+     */
+    const val MAX_FINISHED_LOGS: Int = 20
 
     const val TRUNCATED_MARKER: String = "\n...[log truncated]"
 
@@ -87,6 +104,81 @@ object ProcessLogPolicy {
 
     /** The single-backup name for [logFile] (e.g. foo.log -> foo.log.1). */
     fun rotatedName(logFile: File): File = File(logFile.parentFile, logFile.name + ".1")
+
+    /**
+     * The process-id group for a log file name: `foo_123.log` and
+     * `foo_123.log.1` both map to `foo_123`. Returns null for any other
+     * name (including `.log`-only / empty-base names and other backups
+     * such as `.log.2`), so non-log files are never pruned.
+     */
+    fun logBaseId(fileName: String): String? {
+        val base = when {
+            fileName.endsWith(".log.1") -> fileName.dropLast(".log.1".length)
+            fileName.endsWith(".log") -> fileName.dropLast(".log".length)
+            else -> return null
+        }
+        return base.ifEmpty { null }
+    }
+
+    /**
+     * Pure retention decision: given candidate log files and the ids of
+     * currently-running processes, return the files to delete. Groups
+     * (active log + ".1" backup, see [logBaseId]) belonging to running
+     * ids are always kept; finished groups are kept newest-first by
+     * group recency (newest [File.lastModified] in the group) up to
+     * [maxFinished] (negative treated as 0), and every file of older
+     * finished groups is planned for deletion. Output is name-sorted
+     * for determinism.
+     */
+    fun planLogPrune(
+        files: Collection<File>,
+        runningIds: Set<String>,
+        maxFinished: Int = MAX_FINISHED_LOGS
+    ): List<File> {
+        val keepFinished = if (maxFinished < 0) 0 else maxFinished
+        val byId = files.mapNotNull { f -> logBaseId(f.name)?.let { it to f } }
+            .groupBy({ it.first }, { it.second })
+        val finished = byId.entries
+            .filter { it.key !in runningIds }
+            .sortedByDescending { entry -> entry.value.maxOfOrNull { it.lastModified() } ?: 0L }
+        return finished.drop(keepFinished)
+            .flatMap { it.value }
+            .sortedBy { it.name }
+    }
+
+    /**
+     * Best-effort prune of finished-process logs directly inside
+     * [logsDir]: plans via [planLogPrune], then deletes only regular
+     * files whose canonical path is a direct child of the canonical
+     * logs dir (re-checked immediately before each delete), so symlinks
+     * or odd names cannot escape the logs directory. Returns the number
+     * of files deleted; a missing/non-directory logs dir deletes 0.
+     * Per-file delete failures are skipped.
+     */
+    fun pruneFinishedLogs(
+        logsDir: File,
+        runningIds: Set<String>,
+        maxFinished: Int = MAX_FINISHED_LOGS
+    ): Int {
+        if (!logsDir.isDirectory) return 0
+        val canonicalDir = logsDir.canonicalFile
+        fun confined(f: File): Boolean {
+            val c = f.canonicalFile
+            return c.isAtOrUnder(canonicalDir) && c.parentFile?.path == canonicalDir.path
+        }
+        val candidates = logsDir.listFiles()
+            ?.filter { it.isFile && logBaseId(it.name) != null && confined(it) }
+            ?: return 0
+        var deleted = 0
+        for (f in planLogPrune(candidates, runningIds, maxFinished)) {
+            if (!confined(f)) continue
+            try {
+                if (f.delete()) deleted++
+            } catch (_: Exception) {
+            }
+        }
+        return deleted
+    }
 
     /** Any char NOT allowed in a managed-process name/id (allowed set: [a-zA-Z0-9._-]). */
     private val UNSAFE_NAME_CHAR = Regex("[^a-zA-Z0-9._-]")

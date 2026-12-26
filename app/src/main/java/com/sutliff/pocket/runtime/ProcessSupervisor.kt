@@ -22,6 +22,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * backup when it exceeds [ProcessLogPolicy.MAX_LOG_BYTES] (so total on-disk
  * use is ~2x that cap per process), and [logTail] reads only the trailing
  * bytes via [ProcessLogPolicy.readTail] (never a whole-file read).
+ * Finished processes' logs are pruned best-effort (see
+ * [pruneFinishedLogFiles]) on start/stop/reaper-exit so restarts cannot
+ * accumulate dead log files without limit.
  */
 object ProcessSupervisor {
 
@@ -123,6 +126,7 @@ object ProcessSupervisor {
                 Log.i(TAG, "process $id exited rc=$rc")
                 running.remove(id)
                 meta.remove(id)
+                pruneFinishedLogFiles(dir)
             } catch (_: Exception) {}
         }, "pocket-reaper-$id").apply { isDaemon = true }.start()
 
@@ -130,6 +134,7 @@ object ProcessSupervisor {
         running[id] = process
         meta[id] = m
         counter.incrementAndGet()
+        pruneFinishedLogFiles(dir)
         Log.i(TAG, "started $id pid=$pid cmd=$command")
         return m
     }
@@ -140,6 +145,7 @@ object ProcessSupervisor {
 
     fun stop(idOrPid: String): String {
         val id = resolveId(idOrPid) ?: return "not found: $idOrPid"
+        val finishedDir = meta[id]?.logPath?.let { File(it).parentFile }
         val p = running.remove(id)
         if (p != null) {
             p.destroy()
@@ -147,7 +153,23 @@ object ProcessSupervisor {
             if (p.isAlive) p.destroyForcibly()
         }
         meta.remove(id)
+        if (finishedDir != null) pruneFinishedLogFiles(finishedDir)
         return if (p != null) "stopped $id" else "not running: $id"
+    }
+
+    /**
+     * Best-effort prune of finished-process logs in [dir] (running
+     * processes' logs plus the newest finished groups are kept, see
+     * [ProcessLogPolicy.pruneFinishedLogs]). Never crashes the
+     * supervisor: any failure is logged and ignored.
+     */
+    private fun pruneFinishedLogFiles(dir: File) {
+        try {
+            val deleted = ProcessLogPolicy.pruneFinishedLogs(dir, running.keys + meta.keys)
+            if (deleted > 0) Log.i(TAG, "pruned $deleted finished process log file(s) from ${dir.name}")
+        } catch (e: Exception) {
+            Log.w(TAG, "finished process log prune failed (ignored): ${e.message}")
+        }
     }
 
     fun logTail(idOrName: String, maxChars: Int = ProcessLogPolicy.DEFAULT_TAIL_CHARS): String {

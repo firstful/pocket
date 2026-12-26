@@ -1676,6 +1676,14 @@ def check_process_supervisor_log_cap(rpt, root):
     BoundedLineReader wired with MAX_LOG_LINE_BYTES, rotation wired,
     bounded tail read wired, helper is pure JVM, and the unit test pins
     the decisions. (Tasks 20, 39.)
+
+    Retention (task 40): finished-process log files are pruned
+    best-effort on start/stop/reaper-exit via the pure-JVM
+    planLogPrune/pruneFinishedLogs decisions in ProcessLogPolicy
+    (keep running ids + newest MAX_FINISHED_LOGS finished groups by
+    mtime, canonical direct-child confinement under logsDir). Segment-
+    scoped structural needles pin the three call sites (a finish-prune
+    only in a comment or in a single path does not satisfy the guard).
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
@@ -1713,6 +1721,32 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("MAX_LOG_BYTES" in sup or "ProcessLogPolicy.MAX_LOG_BYTES" in sup,
                   f"{sup_rel}: references the log-cap constant (MAX_LOG_BYTES)",
                   f"{sup_rel}: missing MAX_LOG_BYTES reference -- cap constant not pinned in pump")
+        # Retention prune wiring (task 40): one best-effort helper called
+        # from start() tail, stop(), and the reaper-exit path.
+        rpt.check("ProcessLogPolicy.pruneFinishedLogs(dir, running.keys + meta.keys)" in sup,
+                  f"{sup_rel}: prune helper delegates to ProcessLogPolicy.pruneFinishedLogs with running ids",
+                  f"{sup_rel}: missing ProcessLogPolicy.pruneFinishedLogs(dir, running.keys + meta.keys) -- retention prune not wired")
+        rpt.check(sup.count("pruneFinishedLogFiles(") >= 4,
+                  f"{sup_rel}: pruneFinishedLogFiles defined + called from start/stop/reaper (>=4 occurrences)",
+                  f"{sup_rel}: pruneFinishedLogFiles occurrences={sup.count('pruneFinishedLogFiles(')} (<4) -- a start/stop/reaper prune call site was dropped")
+        rpt.check(".deleteRecursively()" not in sup,
+                  f"{sup_rel}: no recursive delete (prune is per-file, confined by the policy)",
+                  f"{sup_rel}: uses .deleteRecursively() -- finished-log prune must stay per-file confined")
+
+        def _segment(start_needle, end_needle):
+            a = sup.find(start_needle)
+            b = sup.find(end_needle, a + 1) if a >= 0 else -1
+            return sup[a:b] if a >= 0 and b > a else ""
+
+        rpt.check("pruneFinishedLogFiles(dir)" in _segment("meta[id] = m", "fun list()"),
+                  f"{sup_rel}: start() prunes finished logs after registering the new process",
+                  f"{sup_rel}: start() no longer prunes finished logs after meta registration")
+        rpt.check("pruneFinishedLogFiles(finishedDir)" in _segment("fun stop(", "fun logTail("),
+                  f"{sup_rel}: stop() prunes finished logs after removing the stopped process",
+                  f"{sup_rel}: stop() no longer prunes finished logs -- stopped logs accumulate")
+        rpt.check("pruneFinishedLogFiles(dir)" in _segment("val rc = process.waitFor()", '"pocket-reaper-$id"'),
+                  f"{sup_rel}: reaper-exit path prunes finished logs",
+                  f"{sup_rel}: reaper-exit path no longer prunes finished logs")
 
     if pol is None:
         rpt.fail(f"{pol_rel} MISSING (ProcessLogPolicy helper)")
@@ -1744,11 +1778,29 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("fun rotatedName(" in pol and ".1" in pol,
                   f"{pol_rel}: exposes rotatedName() single-backup naming (.1)",
                   f"{pol_rel}: missing rotatedName()/.1 backup naming")
+        rpt.check("const val MAX_FINISHED_LOGS: Int = 20\n" in pol,
+                  f"{pol_rel}: pins MAX_FINISHED_LOGS = 20 finished-group retention cap",
+                  f"{pol_rel}: missing MAX_FINISHED_LOGS = 20 -- finished-log retention cap not pinned")
+        rpt.check("fun logBaseId(" in pol and '".log.1"' in pol,
+                  f"{pol_rel}: exposes logBaseId() grouping active log + .1 backup",
+                  f"{pol_rel}: missing logBaseId()/.log.1 grouping -- prune cannot pair a log with its backup")
+        rpt.check("fun planLogPrune(" in pol and "it.key !in runningIds" in pol and "maxOfOrNull" in pol and "lastModified()" in pol,
+                  f"{pol_rel}: exposes pure planLogPrune() (runningIds kept, newest finished by group mtime)",
+                  f"{pol_rel}: missing planLogPrune runningIds/max-mtime structure -- retention decision not pure/testable")
+        rpt.check("fun pruneFinishedLogs(" in pol and "isAtOrUnder(canonicalDir)" in pol and ".deleteRecursively()" not in pol,
+                  f"{pol_rel}: pruneFinishedLogs() is canonical-confined per-file (no recursive delete)",
+                  f"{pol_rel}: pruneFinishedLogs missing isAtOrUnder(canonicalDir) confinement (or uses recursive delete)")
         # Pure-JVM: no Android deps (must stay host-testable).
         for forbidden in ("import android.", "import androidx."):
             rpt.check(forbidden not in pol,
                       f"{pol_rel}: pure JVM (no {forbidden!r})",
                       f"{pol_rel}: references {forbidden!r} -- ProcessLogPolicy must stay Android-free pure logic")
+
+    # README documents the retention prune (task 40).
+    readme = read_text(root, "README.md") or ""
+    rpt.check("MAX_FINISHED_LOGS" in readme and "pruneFinishedLogs(" in readme,
+              "README.md: documents finished-log retention prune (MAX_FINISHED_LOGS/pruneFinishedLogs)",
+              "README.md: missing MAX_FINISHED_LOGS/pruneFinishedLogs retention documentation -- finished-log accumulation could return undocumented")
 
     # workflow watch: ProcessSupervisor + ProcessLogPolicy must trigger static-checks
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
@@ -1779,6 +1831,16 @@ def check_process_supervisor_log_cap(rpt, root):
             rpt.check(needle in test,
                       f"{test_rel}: contains {label} ({needle!r})",
                       f"{test_rel}: {label} missing ({needle!r}) -- log-cap unit-test coverage was gutted")
+        for needle, label in (
+                ("MAX_FINISHED_LOGS", "MAX_FINISHED_LOGS retention cap pinned"),
+                ("planLogPrune", "planLogPrune() retention-decision coverage"),
+                ("pruneFinishedLogs", "pruneFinishedLogs() filesystem prune coverage"),
+                ("planPruneKeepsRunningAndNewestFinished", "retention keeps running + newest finished case"),
+                ("pruneFinishedLogsDeletesOnlyPlanned", "prune deletes only planned files case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- retention unit-test coverage was gutted")
         for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
             rpt.check(forbidden not in test,
                       f"{test_rel}: pure JVM (no {forbidden!r})",
