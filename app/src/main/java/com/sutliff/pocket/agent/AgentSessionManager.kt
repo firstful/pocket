@@ -62,20 +62,47 @@ class AgentSessionManager(private val context: Context) {
         return try {
             json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(file, MAX_SESSION_BYTES))
         } catch (e: Exception) {
+            // Quarantine corrupt/oversized session so it is preserved for inspection and
+            // does not remain a dead file that future reads keep tripping over.
+            quarantineCorrupt(file)
             null
         }
     }
 
     fun saveSession(session: ChatSession = ChatSession(id = currentSessionId, title = "Session", messages = currentMessages)) {
         val file = File(sessionsDir, "${session.id}.json")
-        file.writeText(json.encodeToString(session))
+        try {
+            val capped = SessionPolicy.trimToFit(session, json, MAX_SESSION_BYTES)
+            file.writeText(json.encodeToString(capped))
+        } catch (e: Exception) {
+            // Best effort: keep the previous file rather than throwing into UI paths.
+            Log.w("AgentSessionManager", "saveSession failed for ${session.id}", e)
+        }
+    }
+
+    private fun quarantineCorrupt(target: File) {
+        try {
+            if (!target.exists()) return
+            val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
+            if (!target.renameTo(quarantined)) {
+                // Best effort: remove the corrupt/oversized file so future reads can recover.
+                target.delete()
+            }
+        } catch (_: Exception) {
+            // Best effort: never throw into UI/call paths.
+        }
     }
 
     fun listSessions(): List<ChatSession> {
         return sessionsDir.listFiles()
             ?.filter { it.extension == "json" }
             ?.mapNotNull { f ->
-                try { json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES)) } catch (e: Exception) { null }
+                try {
+                    json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                    null
+                }
             }
             ?.filter { !it.archived }
             ?.sortedByDescending { it.updatedAt }
@@ -86,7 +113,12 @@ class AgentSessionManager(private val context: Context) {
         return sessionsDir.listFiles()
             ?.filter { it.extension == "json" }
             ?.mapNotNull { f ->
-                try { json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES)) } catch (e: Exception) { null }
+                try {
+                    json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                    null
+                }
             }
             ?.filter { it.archived }
             ?.sortedByDescending { it.updatedAt }
@@ -98,8 +130,10 @@ class AgentSessionManager(private val context: Context) {
         if (f.exists()) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                f.writeText(json.encodeToString(session.copy(archived = true)))
-            } catch (e: Exception) { /* ignore */ }
+                saveSession(session.copy(archived = true))
+            } catch (e: Exception) {
+                quarantineCorrupt(f)
+            }
         }
     }
 
@@ -108,8 +142,10 @@ class AgentSessionManager(private val context: Context) {
         if (f.exists()) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                f.writeText(json.encodeToString(session.copy(archived = false)))
-            } catch (e: Exception) { /* ignore */ }
+                saveSession(session.copy(archived = false))
+            } catch (e: Exception) {
+                quarantineCorrupt(f)
+            }
         }
     }
 
@@ -118,8 +154,10 @@ class AgentSessionManager(private val context: Context) {
         if (f.exists()) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                f.writeText(json.encodeToString(session.copy(pinned = true)))
-            } catch (e: Exception) { /* ignore */ }
+                saveSession(session.copy(pinned = true))
+            } catch (e: Exception) {
+                quarantineCorrupt(f)
+            }
         }
     }
 
@@ -128,8 +166,10 @@ class AgentSessionManager(private val context: Context) {
         if (f.exists()) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                f.writeText(json.encodeToString(session.copy(pinned = false)))
-            } catch (e: Exception) { /* ignore */ }
+                saveSession(session.copy(pinned = false))
+            } catch (e: Exception) {
+                quarantineCorrupt(f)
+            }
         }
     }
 

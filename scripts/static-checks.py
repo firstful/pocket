@@ -2191,6 +2191,100 @@ def check_outbox_write_cap(rpt, root):
               ".gitea/workflows/static-checks.yaml: push trigger watches outbox policy tests (outbox write cap guard)",
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the outbox write-cap guard would not run on test changes")
 
+
+def check_session_write_cap(rpt, root):
+    """Session writes must be capped and corrupt/oversized reads quarantined.
+
+    AgentSessionManager used to write sessions uncapped: a long conversation
+    could grow session JSON past MAX_SESSION_BYTES (4 MiB), after which every
+    read site silently returned null/skip (load/list/listArchived) or ignored
+    the failure (archive/unarchive/pin/unpin) -- the oversized session became
+    permanently inaccessible and the dead file was never preserved. The fix:
+    SessionPolicy.trimToFit drops oldest messages (keeping the latest turn,
+    messages.size >= 1) until the serialized JSON fits MAX_SESSION_BYTES and
+    is wired into saveSession(); every read/decode failure in
+    loadSession/listSessions/listArchivedSessions/archive/unarchive/pin/unpin
+    quarantines the file to *.corrupt.<ts> (OutboxStore pattern). Pure-JVM
+    trim helper + JUnit4 tests (no Android). Structural needles only.
+    (Task 37.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    mgr_rel = f"{pkg}/agent/AgentSessionManager.kt"
+    policy_rel = f"{pkg}/data/SessionPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/SessionPolicyTest.kt"
+    mgr = read_text(root, mgr_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if mgr is None:
+        rpt.fail(f"{mgr_rel} MISSING (session write cap guard)")
+    else:
+        rpt.check("SessionPolicy.trimToFit(" in mgr,
+                  f"{mgr_rel}: save path caps via SessionPolicy.trimToFit(...)",
+                  f"{mgr_rel}: missing SessionPolicy.trimToFit(...) wiring -- session writes are unbounded and can grow past MAX_SESSION_BYTES")
+        rpt.check(mgr.count("quarantineCorrupt") >= 2,
+                  f"{mgr_rel}: quarantines corrupt/oversized sessions on read (quarantineCorrupt defined + called)",
+                  f"{mgr_rel}: quarantineCorrupt missing or never called -- an oversized/corrupt session would be silently skipped with no evidence preserved")
+        rpt.check('".corrupt."' in mgr,
+                  f"{mgr_rel}: quarantine renames to a .corrupt.<ts> sibling (preserves bad session)",
+                  f"{mgr_rel}: missing \".corrupt.\" quarantine rename -- oversized/corrupt sessions are not preserved for inspection")
+        rpt.check(mgr.count("quarantineCorrupt(") >= 6,
+                  f"{mgr_rel}: every corrupt/oversized read site quarantines (load/list/listArchived/archive/unarchive/pin/unpin)",
+                  f"{mgr_rel}: fewer than 6 quarantineCorrupt( call sites -- a read/decode failure path silently ignores an oversized/corrupt session (expected load/list/listArchived/archive/unarchive/pin/unpin)")
+        rpt.check("catch (e: Exception) { null }" not in mgr and "/* ignore */" not in mgr,
+                  f"{mgr_rel}: no silent-ignore left on corrupt/oversized session reads",
+                  f"{mgr_rel}: still contains a silent-ignore catch (catch (e: Exception) {{ null }} or /* ignore */) -- oversized/corrupt sessions must be quarantined, not silently skipped")
+        rpt.check("BoundedFileRead.readTextBounded(" in mgr,
+                  f"{mgr_rel}: still reads via BoundedFileRead.readTextBounded (bounded load)",
+                  f"{mgr_rel}: missing BoundedFileRead.readTextBounded read -- session load regressed to unbounded read")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (session write cap policy)")
+    else:
+        rpt.check("object SessionPolicy" in policy and "fun trimToFit(" in policy,
+                  f"{policy_rel}: exposes pure SessionPolicy.trimToFit(...) helper",
+                  f"{policy_rel}: missing SessionPolicy.trimToFit helper (pure-JVM cap/trim)")
+        rpt.check("const val MAX_SESSION_BYTES" in policy and "= 4L * 1024L * 1024L" in policy,
+                  f"{policy_rel}: pins MAX_SESSION_BYTES = 4L * 1024L * 1024L",
+                  f"{policy_rel}: missing MAX_SESSION_BYTES = 4L * 1024L * 1024L constant -- session size cap is not pinned")
+        rpt.check("messages.drop(1)" in policy,
+                  f"{policy_rel}: drops oldest messages via drop(1) (keeps newest)",
+                  f"{policy_rel}: missing drop(1) oldest-trim -- session overflow must drop oldest messages, not newest")
+        rpt.check("messages.size > 1" in policy,
+                  f"{policy_rel}: always keeps the latest message (messages.size > 1 loop guard)",
+                  f"{policy_rel}: missing messages.size > 1 guard -- trimming must keep at least the latest turn")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- SessionPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (session write cap unit tests)")
+    else:
+        for needle, label in (
+                ("class SessionPolicyTest", "SessionPolicyTest class"),
+                ("trimToFit", "trimToFit() coverage"),
+                ("trimsOldest", "oldest-trim case"),
+                ("keepsAtLeast", "keeps-latest case"),
+                ("MAX_SESSION_BYTES", "MAX_SESSION_BYTES pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- session write-cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- SessionPolicy tests must stay Android-free pure logic")
+
+    for watched in (policy_rel, mgr_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (session write cap guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the session write-cap guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches session policy tests (session write cap guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the session write-cap guard would not run on test changes")
+
 def check_bounded_network_bodies(rpt, root):
     """Network/telemetry HTTP bodies must be read through the bounded helper.
 
@@ -2845,6 +2939,7 @@ def main(argv=None):
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_outbox_write_cap(rpt, root)
+    check_session_write_cap(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)

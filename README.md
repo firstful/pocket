@@ -28,7 +28,8 @@ pocket/
 │   ├── data/
 │   │   ├── Models.kt            # InferenceConfig, ChatMessage, remote agents, telemetry, opt-ins
 │   │   ├── OutboxPolicy.kt      # Pure-JVM outbox cap/trim (max messages + per-message text)
-│   │   └── OutboxStore.kt       # Durable outbox for messages composed while offline (capped, quarantines corrupt/oversized)
+│   │   ├── OutboxStore.kt       # Durable outbox for messages composed while offline (capped, quarantines corrupt/oversized)
+│   │   └── SessionPolicy.kt     # Pure-JVM session write cap: trim oldest messages (keep latest, >=1) until serialized JSON fits MAX_SESSION_BYTES
 │   ├── datastore/
 │   │   ├── DataStoreHelper.kt   # Inference/trigger/permission config persistence
 │   │   └── SeedConfig.kt        # First-launch application of the gitignored seed config
