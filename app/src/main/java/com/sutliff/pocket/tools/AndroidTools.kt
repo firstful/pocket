@@ -1057,14 +1057,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         }
                     }
                     "logs" -> com.sutliff.pocket.runtime.ProcessSupervisor.logTail(args["id"] ?: args["name"] ?: "")
-                    "status" -> {
-                        val id = args["id"] ?: args["name"] ?: return "Error: id required"
-                        val items = com.sutliff.pocket.runtime.ProcessSupervisor.list()
-                        val m = items.firstOrNull { it.id == id || it.name == id || it.pid.toString() == id }
-                            ?: return "not found: $id"
-                        val alive = com.sutliff.pocket.runtime.ProcessSupervisor.isAlive(m.id)
-                        "id=${m.id} pid=${m.pid} alive=$alive uptime_ms=${System.currentTimeMillis() - m.startedAt} log=${m.logPath}"
-                    }
+                    "status" -> com.sutliff.pocket.runtime.ProcessSupervisor.status(args["id"] ?: args["name"] ?: return "Error: id required")
                     else -> "Error: unknown action $action"
                 }
             } catch (e: Exception) { "Error: ${e.message}" }

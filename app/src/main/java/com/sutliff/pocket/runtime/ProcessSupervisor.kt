@@ -145,6 +145,12 @@ object ProcessSupervisor {
         return ProcessLogPolicy.readTail(f, maxChars)
     }
 
+    fun status(idOrName: String): String {
+        val m = resolveManaged(idOrName) ?: return "not found: $idOrName"
+        val alive = isAlive(m.id)
+        return "id=${m.id} pid=${m.pid} alive=$alive uptime_ms=${System.currentTimeMillis() - m.startedAt} log=${m.logPath}"
+    }
+
     /** Resolve a query (id/name/pid/prefix) to a managed id, or null. */
     private fun resolveId(query: String): String? = resolveManaged(query)?.id
 

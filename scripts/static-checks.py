@@ -1878,6 +1878,9 @@ def check_process_supervisor_name_resolution(rpt, root):
     sup = read_text(root, sup_rel)
     pol = read_text(root, pol_rel)
 
+    at_rel = f"{pkg}/tools/AndroidTools.kt"
+    at = read_text(root, at_rel)
+
     if sup is None:
         rpt.fail(f"{sup_rel} MISSING (ProcessSupervisor name-resolution guard)")
     else:
@@ -1905,6 +1908,13 @@ def check_process_supervisor_name_resolution(rpt, root):
         rpt.check("meta.remove(id)" in sup and 'return if (p != null) "stopped $id" else "not running: $id"' in sup,
                   f"{sup_rel}: stop() removes meta and reports stopped/not-running consistently",
                   f"{sup_rel}: stop() meta-cleanup/status contract regressed")
+        # status() resolves by name/prefix (same contract as stop/logs) — no ad-hoc match in tools
+        rpt.check("fun status(idOrName: String): String" in sup,
+                  f"{sup_rel}: exposes status(idOrName) backed by shared resolver (name/prefix/pid/id consistent with stop/logs)",
+                  f"{sup_rel}: missing status(idOrName) -- serve status action has no resolver-backed entry point")
+        rpt.check("val m = resolveManaged(idOrName) ?: return \"not found: $idOrName\"" in sup and "return \"id=${m.id} pid=${m.pid} alive=$alive" in sup,
+                  f"{sup_rel}: status() resolves via resolveManaged and reports not-found/identity consistently",
+                  f"{sup_rel}: status() not backed by resolveManaged/not-found contract regressed")
 
     if pol is None:
         rpt.fail(f"{pol_rel} MISSING (ProcessSupervisor name-resolution helper guard)")
@@ -1934,6 +1944,17 @@ def check_process_supervisor_name_resolution(rpt, root):
             rpt.check(forbidden not in pol,
                       f"{pol_rel}: resolve helper stays pure JVM (no {forbidden!r})",
                       f"{pol_rel}: references {forbidden!r} -- resolve helper must stay Android-free pure logic")
+
+    if at is None:
+        rpt.fail(f"{at_rel} MISSING (ProcessSupervisor name-resolution serve-tool wiring guard)")
+    else:
+        # serve status action must use the shared resolver (no ad-hoc id/name/pid match in tool)
+        rpt.check("ProcessSupervisor.status(" in at,
+                  f"{at_rel}: serve status action wired to ProcessSupervisor.status() (shared resolver)",
+                  f"{at_rel}: serve status action not wired to ProcessSupervisor.status() -- status bypasses name/prefix resolution")
+        rpt.check("items.firstOrNull { it.id == id || it.name == id || it.pid.toString() == id }" not in at,
+                  f"{at_rel}: no ad-hoc serve-status id/name/pid resolution (uses ProcessSupervisor.status)",
+                  f"{at_rel}: ad-hoc serve-status resolution still present -- status contradicts stop/logs name+prefix contract")
 
     # unit test coverage
     test_rel = "app/src/test/java/com/sutliff/pocket/runtime/ProcessLogPolicyTest.kt"
