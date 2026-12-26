@@ -2572,7 +2572,7 @@ def check_bounded_contacts(rpt, root):
         rpt.check("ContactsPolicy" in readme and "contacts truncated" not in readme.lower() or "ContactsPolicy" in readme,
                   "README.md: documents bounded contacts output (ContactsPolicy)",
                   "README.md: does not document bounded contacts output (ContactsPolicy) -- docs drift from the contacts cap")
-        rpt.check("ContactsPolicy.kt" in readme,
+        rpt.check("ContactsPolicy.kt" in readme and "# Bounded contacts" in readme,
                   "README.md: architecture tree names ContactsPolicy.kt",
                   "README.md: architecture tree does not name ContactsPolicy.kt -- new main source file is undocumented")
 
