@@ -126,6 +126,70 @@ def _desired_wrapper_dir() -> str | None:
     return f"gradle-{m.group(1)}-bin" if m else None
 
 
+# Container-local fallback when the default Gradle home sits on a
+# critically-full volume (goal 11 task 29: workspace PVC 100% full,
+# wrapper unzip "No space left on device"; /tmp is often a separate
+# mount). Selected only when it has meaningfully more free space.
+FALLBACK_GRADLE_HOME = "/tmp/pocket-gradle-home"
+
+
+def _pick_gradle_home() -> tuple[str, bool]:
+    """Resolve GRADLE_USER_HOME, falling back to a container-local path
+    when the default volume is critically low on free space.
+
+    Returns (gradle_home, used_fallback). Sets os.environ["GRADLE_USER_HOME"]
+    so the subsequent ./gradlew invocation uses the selected home.
+    """
+    default_home = os.path.abspath(os.environ.get(
+        "GRADLE_USER_HOME") or os.path.expanduser("~/.gradle"))
+    free_default = _free_bytes(default_home) if os.path.exists(default_home) else _free_bytes(os.path.dirname(default_home))
+    fallback = os.path.abspath(FALLBACK_GRADLE_HOME)
+    free_fallback = _free_bytes(os.path.dirname(fallback))
+    print(f"gradle-home: default={default_home} free={_human(free_default) if free_default is not None else 'unknown'}", flush=True)
+    print(f"gradle-home: fallback={fallback} free={_human(free_fallback) if free_fallback is not None else 'unknown'}", flush=True)
+    use_fallback = False
+    if free_default is not None and free_default < LOW_DISK_FREE_BYTES:
+        if free_fallback is not None and free_fallback > free_default:
+            use_fallback = True
+    chosen = fallback if use_fallback else default_home
+    if use_fallback:
+        os.makedirs(chosen, exist_ok=True)
+        os.environ["GRADLE_USER_HOME"] = chosen
+        print(f"gradle-home: FALLBACK selected {chosen} "
+              f"(default free {_human(free_default)} < {_human(LOW_DISK_FREE_BYTES)}; "
+              f"fallback free {_human(free_fallback)})", flush=True)
+    else:
+        # Keep env consistent with the resolved default (explicit) so
+        # ./gradlew and any child process see the same path we probed.
+        os.environ.setdefault("GRADLE_USER_HOME", chosen)
+        print(f"gradle-home: using default {chosen}", flush=True)
+    return chosen, use_fallback
+
+
+def _emit_infra_blocked_if_low(gradle_home: str, context: str) -> None:
+    """Emit a loud, grep-able INFRA-BLOCKED banner when disk is still too
+    low for a Gradle wrapper/build to plausibly succeed. This does NOT
+    abort the build by itself -- the build will fail with its real error
+    -- but makes the infra cause unmistakable in CI logs (goal 11 task 30).
+    """
+    free = _free_bytes(gradle_home)
+    probe = gradle_home if os.path.exists(gradle_home) else os.path.dirname(gradle_home)
+    free_probe = _free_bytes(probe)
+    worst = free_probe if free_probe is not None else free
+    if worst is not None and worst < LOW_DISK_FREE_BYTES:
+        print("", flush=True)
+        print("============================================================", flush=True)
+        print("INFRA-BLOCKED: insufficient disk for Gradle build", flush=True)
+        print(f"  context: {context}", flush=True)
+        print(f"  gradle_home: {gradle_home}", flush=True)
+        print(f"  free: {_human(worst)} < threshold {_human(LOW_DISK_FREE_BYTES)}", flush=True)
+        print("  Runner workspace/PVC is likely full (host-side infra).", flush=True)
+        print("  Free the runner PVC / act workspaces on the runner host, then rerun.", flush=True)
+        print("  This is NOT a code/build-logic failure in Pocket.", flush=True)
+        print("============================================================", flush=True)
+        print("", flush=True)
+
+
 def prune_gradle_home() -> None:
     """Best-effort disk diagnostics + safe prune of the Gradle user home.
 
@@ -140,12 +204,13 @@ def prune_gradle_home() -> None:
     the workspace. Every removal is best-effort: a prune failure logs
     and continues -- it must never fail the build by itself.
     """
-    gradle_home = os.path.abspath(os.environ.get(
-        "GRADLE_USER_HOME") or os.path.join(os.path.expanduser("~/.gradle")))
-    print(f"=== gradle disk diagnostics: GRADLE_USER_HOME={gradle_home} ===", flush=True)
+    gradle_home, used_fallback = _pick_gradle_home()
+    print(f"=== gradle disk diagnostics: GRADLE_USER_HOME={gradle_home} (fallback={used_fallback}) ===", flush=True)
     _log_disk_usage("before prune", gradle_home)
+    _emit_infra_blocked_if_low(gradle_home, "before prune")
     if not os.path.isdir(gradle_home):
         print("prune: gradle home does not exist yet -- nothing to prune", flush=True)
+        _emit_infra_blocked_if_low(gradle_home, "gradle home missing (no prune possible)")
         return
     freed = 0
 
@@ -212,6 +277,15 @@ def prune_gradle_home() -> None:
         print(f"prune: free space {(_human(free) if free is not None else 'unknown')} "
               f"is sufficient -- keeping caches", flush=True)
     _log_disk_usage("after prune", gradle_home)
+    _emit_infra_blocked_if_low(gradle_home, "after prune")
+    # Also flag when the workspace volume itself is critically low: Gradle
+    # writes build outputs under the workspace (app/build/...) so a full
+    # PVC blocks the build even if GRADLE_USER_HOME was moved to /tmp.
+    ws_free = _free_bytes(ROOT)
+    if ws_free is not None and ws_free < LOW_DISK_FREE_BYTES:
+        print("INFRA-BLOCKED: workspace volume low on disk "
+              f"(free={_human(ws_free)} < {_human(LOW_DISK_FREE_BYTES)} root={ROOT}) "
+              "-- build outputs may fail with No space left on device", flush=True)
 
 
 def main() -> int:

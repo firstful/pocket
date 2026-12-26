@@ -2259,6 +2259,59 @@ def check_ci_build_disk_prune(rpt, root):
               "README.md: no longer documents the GRADLE_USER_HOME disk prune -- docs drift about what CI does before Gradle")
 
 
+def check_ci_build_gradle_fallback(rpt, root):
+    """Pin the GRADLE_USER_HOME fallback + INFRA-BLOCKED banner in ci-build-apks.py.
+
+    Task 29 showed the runner workspace PVC at 100% (150MiB free) and /root
+    also full, so the Gradle wrapper unzip dies with "No space left on device"
+    before any Kotlin compiles (goal 11). Pruning ~/.gradle cannot help when
+    the whole volume is full. Mitigation (task 30): when the default gradle
+    home volume is critically low, prefer a container-local fallback path
+    (e.g. /tmp/pocket-gradle-home, often a separate tmpfs mount) IF it has
+    more free space, set os.environ["GRADLE_USER_HOME"] so ./gradlew uses it,
+    and emit an explicit grep-able INFRA-BLOCKED banner when disk remains
+    insufficient (workspace PVC or gradle home) so infra cause is unmistakable.
+    Structural needles only.
+    """
+    rel = "scripts/ci-build-apks.py"
+    ci_build = read_text(root, rel) or ""
+    for needle, label in (
+            ('FALLBACK_GRADLE_HOME = "/tmp/pocket-gradle-home"', "fallback gradle home constant (/tmp/pocket-gradle-home)"),
+            ("def _pick_gradle_home()", "gradle-home resolver/fallback function"),
+            ("def _emit_infra_blocked_if_low(", "INFRA-BLOCKED banner emitter function"),
+            ("INFRA-BLOCKED: insufficient disk for Gradle build", "INFRA-BLOCKED banner string"),
+            ('os.makedirs(chosen, exist_ok=True)\n        os.environ[\"GRADLE_USER_HOME\"] = chosen', "fallback creates dir and sets GRADLE_USER_HOME env for ./gradlew"),
+            ("free_fallback > free_default", "fallback selected only when it has more free space"),
+            ("gradle_home, used_fallback = _pick_gradle_home()", "prune_gradle_home uses the resolver/fallback (call-site wired)"),
+            ('_log_disk_usage("after prune", gradle_home)\n    _emit_infra_blocked_if_low(gradle_home, "after prune")', "INFRA-BLOCKED banner emitted after prune (wired after disk log)"),
+            ("INFRA-BLOCKED: workspace volume low on disk", "workspace-PVC low-disk INFRA-BLOCKED banner"),
+            ("LOW_DISK_FREE_BYTES", "low-disk threshold referenced by fallback/banner")):
+        rpt.check(needle in ci_build,
+                  f"{rel}: {label} ({needle!r})",
+                  f"{rel}: {label} missing ({needle!r}) -- PVC-full mitigation (fallback to /tmp + INFRA-BLOCKED banner) was gutted; "
+                  f"runner disk exhaustion would again fail opaquely at wrapper unzip")
+    # Fallback must be guarded by the critical-low condition, not unconditional.
+    rpt.check("free_default is not None and free_default < LOW_DISK_FREE_BYTES" in ci_build
+              and "use_fallback = True" in ci_build,
+              f"{rel}: fallback is gated on default being critically low (< LOW_DISK_FREE_BYTES)",
+              f"{rel}: fallback gating missing -- fallback must trigger only when the default gradle home is critically low")
+    # Banner must name the real cause (runner PVC / host-side infra), not blame code.
+    rpt.check("Runner workspace/PVC is likely full" in ci_build
+              and "NOT a code/build-logic failure in Pocket" in ci_build,
+              f"{rel}: INFRA-BLOCKED banner names runner PVC / not-a-code-failure cause",
+              f"{rel}: INFRA-BLOCKED banner lost the infra-cause wording -- CI log would be ambiguous")
+    # Workspace volume is checked too (build outputs land under ROOT/app/build).
+    rpt.check("ws_free = _free_bytes(ROOT)" in ci_build
+              and "ws_free < LOW_DISK_FREE_BYTES" in ci_build,
+              f"{rel}: workspace (ROOT) free space checked against LOW_DISK_FREE_BYTES",
+              f"{rel}: workspace free-space check missing -- a full PVC would still fail opaquely even with GRADLE_USER_HOME on /tmp")
+    # README documents the fallback + banner.
+    readme = read_text(root, "README.md") or ""
+    rpt.check("/tmp/pocket-gradle-home" in readme and "INFRA-BLOCKED" in readme,
+              "README.md: documents /tmp/pocket-gradle-home fallback and INFRA-BLOCKED banner",
+              "README.md: no longer documents the gradle-home fallback / INFRA-BLOCKED banner -- docs drift about the PVC-full mitigation")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -2367,6 +2420,7 @@ def main(argv=None):
     check_redirect_error_stream(rpt, root)
     check_build_critical_files(rpt, root)
     check_ci_build_disk_prune(rpt, root)
+    check_ci_build_gradle_fallback(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
