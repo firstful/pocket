@@ -129,6 +129,26 @@ object InvocationStore {
 
     private fun readUnlocked(f: File): List<InvocationRecord> {
         if (!f.exists()) return emptyList()
-        return try { json.decodeFromString<List<InvocationRecord>>(BoundedFileRead.readTextBounded(f)) } catch (_: Exception) { emptyList() }
+        return try {
+            json.decodeFromString<List<InvocationRecord>>(BoundedFileRead.readTextBounded(f))
+        } catch (_: Exception) {
+            // Quarantine the unreadable/oversized store so it is preserved for inspection and
+            // cannot be silently overwritten by the next append()/finish().
+            quarantineCorrupt(f)
+            emptyList()
+        }
+    }
+
+    private fun quarantineCorrupt(target: File) {
+        try {
+            if (!target.exists()) return
+            val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
+            if (!target.renameTo(quarantined)) {
+                // Best effort: remove the corrupt/oversized file so future reads/writes can recover.
+                target.delete()
+            }
+        } catch (_: Exception) {
+            // Best effort: never throw into trigger paths.
+        }
     }
 }

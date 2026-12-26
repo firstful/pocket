@@ -55,6 +55,26 @@ object TriggerLog {
 
     private fun readUnlocked(f: File): List<Entry> {
         if (!f.exists()) return emptyList()
-        return try { json.decodeFromString<List<Entry>>(BoundedFileRead.readTextBounded(f)) } catch (_: Exception) { emptyList() }
+        return try {
+            json.decodeFromString<List<Entry>>(BoundedFileRead.readTextBounded(f))
+        } catch (_: Exception) {
+            // Quarantine the unreadable/oversized log so it is preserved for inspection and
+            // cannot be silently overwritten by the next append().
+            quarantineCorrupt(f)
+            emptyList()
+        }
+    }
+
+    private fun quarantineCorrupt(target: File) {
+        try {
+            if (!target.exists()) return
+            val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
+            if (!target.renameTo(quarantined)) {
+                // Best effort: remove the corrupt/oversized file so future reads/appends can recover.
+                target.delete()
+            }
+        } catch (_: Exception) {
+            // Best effort: never throw into trigger/logging paths.
+        }
     }
 }

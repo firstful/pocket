@@ -2285,6 +2285,47 @@ def check_session_write_cap(rpt, root):
               ".gitea/workflows/static-checks.yaml: push trigger watches session policy tests (session write cap guard)",
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the session write-cap guard would not run on test changes")
 
+def check_trigger_log_invocation_quarantine(rpt, root):
+    """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
+
+    TriggerLog and InvocationStore used to catch any read/decode failure
+    (including BoundedFileRead's oversize rejection) and return emptyList()
+    while leaving the bad file in place. The next append()/finish() then
+    wrote a fresh list, silently overwriting the corrupt/oversized evidence.
+    Same class of bug as OutboxStore (task 36) and AgentSessionManager
+    (task 37). Fix: on read failure quarantine the file to *.corrupt.<ts>
+    (rename, best-effort delete fallback) before returning emptyList(), so
+    the bad file is preserved for inspection and cannot be silently
+    replaced. Structural needles only. (Task 38.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    targets = {
+        f"{pkg}/triggers/TriggerLog.kt": "trigger log",
+        f"{pkg}/triggers/InvocationStore.kt": "invocation store",
+    }
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, label in targets.items():
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING ({label} quarantine guard)")
+            continue
+        rpt.check(text.count("quarantineCorrupt") >= 2,
+                  f"{rel}: quarantines corrupt/oversized {label} on read (quarantineCorrupt defined + called)",
+                  f"{rel}: quarantineCorrupt missing or never called -- an oversized/corrupt {label} would be silently replaced by the next append/write")
+        rpt.check('".corrupt."' in text,
+                  f'{rel}: quarantine renames to a .corrupt.<ts> sibling (preserves bad {label})',
+                  f'{rel}: missing ".corrupt." quarantine rename -- oversized/corrupt {label} is not preserved for inspection')
+        rpt.check("quarantineCorrupt(f)" in text,
+                  f"{rel}: read failure path calls quarantineCorrupt(f)",
+                  f"{rel}: read failure path does not call quarantineCorrupt(f) -- corrupt/oversized {label} is not quarantined before returning empty")
+        rpt.check("BoundedFileRead.readTextBounded(" in text,
+                  f"{rel}: still reads via BoundedFileRead.readTextBounded (bounded load)",
+                  f"{rel}: missing BoundedFileRead.readTextBounded read -- load regressed to unbounded read")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} ({label} quarantine guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {rel} -- the {label} quarantine guard would not run on changes there")
+
+
 def check_bounded_network_bodies(rpt, root):
     """Network/telemetry HTTP bodies must be read through the bounded helper.
 
@@ -2940,6 +2981,7 @@ def main(argv=None):
     check_bounded_file_reads(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
+    check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
