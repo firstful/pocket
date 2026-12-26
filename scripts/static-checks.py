@@ -2104,6 +2104,93 @@ def check_bounded_file_reads(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- bounded-file-read tests must stay Android-free pure logic")
 
 
+
+def check_outbox_write_cap(rpt, root):
+    """Outbox writes must be capped and corrupt/oversized loads quarantined.
+
+    OutboxStore used to append unbounded messages and, on an oversized/corrupt
+    load (BoundedFileRead throws), silently return empty while leaving the bad
+    file in place - so the next add() overwrote it and lost the queue. The fix:
+    OutboxPolicy.trim caps MAX_MESSAGES + per-message text on write, and load()
+    quarantines the unreadable file (rename to *.corrupt.<ts>) before returning
+    empty so the bad file is preserved and cannot be silently overwritten.
+    Pure-JVM trim helper + JUnit4 tests (no Android). (Task 36.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    store_rel = f"{pkg}/data/OutboxStore.kt"
+    policy_rel = f"{pkg}/data/OutboxPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/OutboxPolicyTest.kt"
+    store = read_text(root, store_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if store is None:
+        rpt.fail(f"{store_rel} MISSING (outbox write cap guard)")
+    else:
+        rpt.check("OutboxPolicy.trim(" in store,
+                  f"{store_rel}: write path caps via OutboxPolicy.trim(...)",
+                  f"{store_rel}: missing OutboxPolicy.trim(...) wiring -- outbox writes are unbounded and can grow past the 1MiB read cap")
+        rpt.check(store.count("quarantineCorrupt") >= 2,
+                  f"{store_rel}: quarantines corrupt/oversized outbox on load (quarantineCorrupt defined + called)",
+                  f"{store_rel}: quarantineCorrupt missing or never called -- an oversized/corrupt outbox would be silently replaced by the next add()")
+        rpt.check('".corrupt."' in store,
+                  f'{store_rel}: quarantine renames to a .corrupt.<ts> sibling (preserves bad file)',
+                  f'{store_rel}: missing ".corrupt." quarantine rename -- oversized/corrupt outbox is not preserved for inspection')
+        rpt.check("BoundedFileRead.readTextBounded(" in store,
+                  f"{store_rel}: still reads via BoundedFileRead.readTextBounded (bounded load)",
+                  f"{store_rel}: missing BoundedFileRead.readTextBounded read -- load regressed to unbounded read")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (outbox write cap policy)")
+    else:
+        rpt.check("object OutboxPolicy" in policy and "fun trim(" in policy,
+                  f"{policy_rel}: exposes pure OutboxPolicy.trim(...) helper",
+                  f"{policy_rel}: missing OutboxPolicy.trim helper (pure-JVM cap/trim)")
+        rpt.check("const val MAX_MESSAGES" in policy and "= 200" in policy,
+                  f"{policy_rel}: pins MAX_MESSAGES = 200",
+                  f"{policy_rel}: missing MAX_MESSAGES = 200 constant -- outbox message count cap is not pinned")
+        rpt.check("const val MAX_MESSAGE_TEXT_CHARS" in policy and "= 4000" in policy,
+                  f"{policy_rel}: pins MAX_MESSAGE_TEXT_CHARS = 4000",
+                  f"{policy_rel}: missing MAX_MESSAGE_TEXT_CHARS = 4000 constant -- per-message text cap is not pinned")
+        rpt.check("takeLast(" in policy,
+                  f"{policy_rel}: keeps newest messages via takeLast (trims oldest on overflow)",
+                  f"{policy_rel}: missing takeLast(...) -- outbox overflow must trim oldest messages, not newest")
+        rpt.check(".take(textLimit)" in policy or ".take(maxTextChars)" in policy,
+                  f"{policy_rel}: caps per-message text via take(textLimit)",
+                  f"{policy_rel}: missing per-message text cap (take(textLimit)) -- oversized message text can bloat the outbox")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- OutboxPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (outbox write cap unit tests)")
+    else:
+        for needle, label in (
+                ("class OutboxPolicyTest", "OutboxPolicyTest class"),
+                ("trim", "trim() coverage"),
+                ("trimsOldest", "oldest-trim case"),
+                ("capsPerMessageText", "per-message text cap case"),
+                ("MAX_MESSAGES", "MAX_MESSAGES pin case"),
+                ("MAX_MESSAGE_TEXT_CHARS", "MAX_MESSAGE_TEXT_CHARS pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- outbox write-cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- OutboxPolicy tests must stay Android-free pure logic")
+
+    for watched in (store_rel, policy_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (outbox write cap guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the outbox write-cap guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches outbox policy tests (outbox write cap guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the outbox write-cap guard would not run on test changes")
+
 def check_bounded_network_bodies(rpt, root):
     """Network/telemetry HTTP bodies must be read through the bounded helper.
 
@@ -2757,6 +2844,7 @@ def main(argv=None):
     check_process_supervisor_name_resolution(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
+    check_outbox_write_cap(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)

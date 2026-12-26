@@ -27,7 +27,8 @@ pocket/
 │   │   └── KeystoreWrap.kt      # AndroidKeyStore AES-GCM wrapping for on-device secrets
 │   ├── data/
 │   │   ├── Models.kt            # InferenceConfig, ChatMessage, remote agents, telemetry, opt-ins
-│   │   └── OutboxStore.kt       # Durable outbox for messages composed while offline
+│   │   ├── OutboxPolicy.kt      # Pure-JVM outbox cap/trim (max messages + per-message text)
+│   │   └── OutboxStore.kt       # Durable outbox for messages composed while offline (capped, quarantines corrupt/oversized)
 │   ├── datastore/
 │   │   ├── DataStoreHelper.kt   # Inference/trigger/permission config persistence
 │   │   └── SeedConfig.kt        # First-launch application of the gitignored seed config
