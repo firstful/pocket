@@ -2473,6 +2473,118 @@ def check_bounded_fs_list(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded fs_list guard would not run on test changes")
 
 
+def check_bounded_contacts(rpt, root):
+    """ContactsTool cursor iteration + output must be bounded (no unbounded loop/join).
+
+    ContactsTool used to iterate the whole contacts cursor with no limit
+    and join every matching row, so a broad %query% search returned every
+    contact into the agent context/memory -- same unbounded-materialisation
+    class as fs_list (task 41). Fix: pure-JVM ContactsPolicy resolves the
+    limit arg (default DEFAULT_CONTACTS, clamped 1..MAX_CONTACTS); the
+    cursor loop breaks (truncated = true) as soon as results reach the
+    limit and one more row exists, without reading that peeked row; output
+    goes through ContactsPolicy.format (char cap + marker). Segment-scoped
+    to class ContactsTool so other tools' joins/loops do not false-fire.
+    Structural needles only. (Task 42.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    policy_rel = f"{pkg}/tools/ContactsPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/ContactsPolicyTest.kt"
+    android_text = read_text(root, android_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if android_text is None:
+        rpt.fail(f"{android_rel} MISSING (bounded contacts guard)")
+    else:
+        a = android_text.find("class ContactsTool")
+        b = android_text.find("class DeviceInfoTool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: ContactsTool segment found (bounded contacts guard)",
+                  f"{android_rel}: ContactsTool segment missing -- bounded contacts guard cannot scope")
+        for needle, label in (
+                ('putJsonObject("limit")', "limit arg declared in tool parameters"),
+                ("ContactsPolicy.resolveLimit(args[\"limit\"]?.toIntOrNull())", "limit resolved via ContactsPolicy.resolveLimit (bounded cursor)"),
+                ("results.size >= limit", "cursor loop hard-breaks at the limit (peek row)"),
+                ("truncated = true", "peek sets truncated for the marker"),
+                ("ContactsPolicy.format(results, truncated)", "output formats via ContactsPolicy.format (bounded)"),
+        ):
+            rpt.check(needle in seg,
+                      f"{android_rel}: ContactsTool -- {label}",
+                      f"{android_rel}: ContactsTool missing {needle!r} -- {label} regressed, contacts output may be unbounded again")
+        rpt.check("break" in seg,
+                  f"{android_rel}: ContactsTool cursor loop breaks at the limit",
+                  f"{android_rel}: ContactsTool cursor loop has no break -- unbounded while(moveToNext()) regressed")
+        rpt.check("results.joinToString" not in seg,
+                  f"{android_rel}: ContactsTool has no uncapped results join",
+                  f"{android_rel}: ContactsTool still contains results.joinToString -- unbounded contacts materialisation regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded contacts policy)")
+    else:
+        rpt.check("object ContactsPolicy" in policy and "fun format(" in policy and "fun resolveLimit(" in policy,
+                  f"{policy_rel}: exposes pure ContactsPolicy.format/resolveLimit helpers",
+                  f"{policy_rel}: missing ContactsPolicy format/resolveLimit helpers")
+        for needle, label in (
+                ("const val MAX_CONTACTS: Int = 100\n", "MAX_CONTACTS = 100"),
+                ("const val DEFAULT_CONTACTS: Int = 50\n", "DEFAULT_CONTACTS = 50"),
+                ("const val MAX_CONTACTS_CHARS: Int = 12_000\n", "MAX_CONTACTS_CHARS = 12_000"),
+                ("coerceIn(1, MAX_CONTACTS)", "resolveLimit clamps to 1..MAX_CONTACTS"),
+                ("nextLength > charCap", "format stops at the char cap (nextLength > charCap)"),
+                ("contacts truncated: showing first ", "truncation marker names the shown count"),
+        ):
+            rpt.check(needle in policy,
+                      f"{policy_rel}: {label}",
+                      f"{policy_rel}: missing {needle!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- ContactsPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded contacts unit tests)")
+    else:
+        for needle, label in (
+                ("class ContactsPolicyTest", "ContactsPolicyTest class"),
+                ("resolveLimitDefaultsAndClamps", "limit default/clamp case"),
+                ("formatUnderLimitHasNoMarker", "under-limit no-marker case"),
+                ("formatTruncatedFlagAppendsMarkerWithShownCount", "truncated marker case"),
+                ("formatCharCapTruncatesWithMarker", "char-cap case"),
+                ("formatEmptyIsEmpty", "empty case"),
+                ("MAX_CONTACTS", "MAX_CONTACTS pin case"),
+                ("DEFAULT_CONTACTS", "DEFAULT_CONTACTS pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded contacts unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- ContactsPolicy tests must stay Android-free pure logic")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded contacts guard)")
+    else:
+        rpt.check("ContactsPolicy" in readme and "contacts truncated" not in readme.lower() or "ContactsPolicy" in readme,
+                  "README.md: documents bounded contacts output (ContactsPolicy)",
+                  "README.md: does not document bounded contacts output (ContactsPolicy) -- docs drift from the contacts cap")
+        rpt.check("ContactsPolicy.kt" in readme,
+                  "README.md: architecture tree names ContactsPolicy.kt",
+                  "README.md: architecture tree does not name ContactsPolicy.kt -- new main source file is undocumented")
+
+    for watched in (policy_rel, android_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded contacts guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded contacts guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches contacts policy tests (bounded contacts guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded contacts guard would not run on test changes")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3170,6 +3282,7 @@ def main(argv=None):
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
     check_bounded_fs_list(rpt, root)
+    check_bounded_contacts(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)

@@ -443,13 +443,17 @@ class SmsInboxTool : Tool {
 
 class ContactsTool : Tool {
     override val name = "contacts"
-    override val description = "Search contacts by name."
+    override val description = "Search contacts by name (bounded: limit arg, default 50, max 100)."
     override val parameters = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
             putJsonObject("query") {
                 put("type", "string")
                 put("description", "Name to search for")
+            }
+            putJsonObject("limit") {
+                put("type", "integer")
+                put("description", "Max contacts to return (default 50, max 100)")
             }
         }
         putJsonArray("required") { add(JsonPrimitive("query")) }
@@ -462,7 +466,11 @@ class ContactsTool : Tool {
     fun execute(args: Map<String, String>, ctx: ToolContext): String {
         return try {
             val query = args["query"] ?: return "No query"
+            // Bounded cursor iteration (ContactsPolicy): a broad %query%
+            // search must not materialise every matching contact row.
+            val limit = ContactsPolicy.resolveLimit(args["limit"]?.toIntOrNull())
             val results = mutableListOf<String>()
+            var truncated = false
             val cursor = ctx.context.contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 arrayOf(
@@ -475,13 +483,17 @@ class ContactsTool : Tool {
             )
             cursor?.use {
                 while (it.moveToNext()) {
+                    if (results.size >= limit) {
+                        truncated = true
+                        break
+                    }
                     val name = it.getString(0) ?: continue
                     val number = it.getString(1) ?: continue
                     results.add("$name: $number")
                 }
             }
             if (results.isEmpty()) return "No contacts found for '$query'"
-            results.joinToString("\n")
+            ContactsPolicy.format(results, truncated)
         } catch (e: SecurityException) {
             "Permission denied: ${e.message}"
         } catch (e: Exception) {
