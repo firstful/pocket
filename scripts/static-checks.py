@@ -1751,6 +1751,115 @@ def check_process_supervisor_log_cap(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- log-cap tests must stay Android-free pure logic")
 
 
+def check_process_supervisor_name_confinement(rpt, root):
+    """ProcessSupervisor.start() must sanitize the caller-supplied name and confine the log file.
+
+    The name used to flow raw into the log filename/id (`%s_%d`.format(name,...)
+    -> File(dir, "$id.log")), so a crafted name could inject path separators or
+    surprising chars. Fix: sanitize at source via ProcessLogPolicy.sanitizeName
+    (shared [a-zA-Z0-9._-] allow-class regex, safe fallback for empty/dot-only),
+    build the id from the sanitized name only, and confine the resolved log path
+    under logsDir by canonical containment (isAtOrUnder + not-the-dir). (Task 31.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
+    pol_rel = f"{pkg}/runtime/ProcessLogPolicy.kt"
+    sup = read_text(root, sup_rel)
+    pol = read_text(root, pol_rel)
+
+    if sup is None:
+        rpt.fail(f"{sup_rel} MISSING (ProcessSupervisor name confinement guard)")
+    else:
+        # no raw name in the id/log path: id is formatted from safeName
+        rpt.check('ProcessLogPolicy.sanitizeName(name)' in sup,
+                  f"{sup_rel}: sanitizes name at source via ProcessLogPolicy.sanitizeName(name)",
+                  f"{sup_rel}: missing ProcessLogPolicy.sanitizeName(name) -- raw name reaches the log path")
+        rpt.check('"%s_%d".format(safeName,' in sup,
+                  f"{sup_rel}: id formatted from safeName (not raw name)",
+                  f"{sup_rel}: id is not formatted from safeName -- raw name may flow into the log id/path")
+        rpt.check('"%s_%d".format(name,' not in sup,
+                  f"{sup_rel}: raw name not formatted into the log id",
+                  f"{sup_rel}: raw name still formatted into the log id -- unsanitized name reaches the log path")
+        rpt.check('File(dir, "$id.log")' in sup,
+                  f"{sup_rel}: log file still built from the id under logsDir",
+                  f"{sup_rel}: log file construction changed unexpectedly (File(dir, \"$id.log\") missing)")
+        # canonical containment under logsDir
+        rpt.check('val canonicalDir = dir.canonicalFile' in sup
+                  and 'val canonicalLog = logFile.canonicalFile' in sup,
+                  f"{sup_rel}: resolves canonical dir/log paths for containment check",
+                  f"{sup_rel}: missing canonical dir/log resolution -- containment cannot be verified")
+        rpt.check('canonicalLog.isAtOrUnder(canonicalDir)' in sup
+                  and 'canonicalLog.path != canonicalDir.path' in sup,
+                  f"{sup_rel}: confines log file under logsDir by canonical containment (isAtOrUnder, not-the-dir)",
+                  f"{sup_rel}: missing canonical containment (isAtOrUnder / not-the-dir) -- log path may escape logsDir")
+        rpt.check('require(canonicalLog.isAtOrUnder(canonicalDir)' in sup,
+                  f"{sup_rel}: containment is enforced with require() (fail closed)",
+                  f"{sup_rel}: containment not enforced with require() -- escape would not be rejected")
+        rpt.check('import com.sutliff.pocket.tools.isAtOrUnder' in sup,
+                  f"{sup_rel}: imports shared isAtOrUnder containment predicate",
+                  f"{sup_rel}: missing isAtOrUnder import -- confinement predicate not wired")
+        rpt.check('Managed(id, safeName,' in sup,
+                  f"{sup_rel}: Managed stores sanitized name (not raw name)",
+                  f"{sup_rel}: Managed still stores raw name -- unsanitized name leaks into metadata")
+
+    if pol is None:
+        rpt.fail(f"{pol_rel} MISSING (ProcessSupervisor name sanitizer guard)")
+    else:
+        rpt.check('fun sanitizeName(name: String): String' in pol,
+                  f"{pol_rel}: exposes pure sanitizeName(name) sanitizer",
+                  f"{pol_rel}: missing sanitizeName(name) -- no pure-JVM sanitizer to test/guard")
+        rpt.check('Regex("[^a-zA-Z0-9._-]")' in pol,
+                  f"{pol_rel}: uses shared [a-zA-Z0-9._-] allow-class regex (disallowed-char replacer)",
+                  f"{pol_rel}: missing Regex(\"[^a-zA-Z0-9._-]\") -- name sanitizer regex not pinned")
+        rpt.check('const val DEFAULT_PROCESS_NAME' in pol and '"proc"' in pol,
+                  f"{pol_rel}: defines DEFAULT_PROCESS_NAME safe fallback (\"proc\")",
+                  f"{pol_rel}: missing DEFAULT_PROCESS_NAME fallback -- empty names not safely handled")
+        rpt.check("cleaned.isEmpty() || cleaned.all { it == '.' }" in pol,
+                  f"{pol_rel}: falls back for empty/dot-only names",
+                  f"{pol_rel}: missing empty/dot-only fallback -- '.'/'..' can survive sanitization")
+        rpt.check('UNSAFE_NAME_CHAR.replace(name, "_")' in pol,
+                  f"{pol_rel}: replaces disallowed chars via the shared regex",
+                  f"{pol_rel}: sanitizer does not replace via UNSAFE_NAME_CHAR -- regex not actually applied")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in pol,
+                      f"{pol_rel}: pure JVM (no {forbidden!r})",
+                      f"{pol_rel}: references {forbidden!r} -- sanitizer must stay Android-free pure logic")
+
+    # workflow watch (also asserted by log-cap guard, but pinned here too)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for watched in (sup_rel, pol_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (ProcessSupervisor name confinement guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- name-confinement guard would not run on changes there")
+
+    # unit test coverage for the pure sanitizer
+    test_rel = "app/src/test/java/com/sutliff/pocket/runtime/ProcessLogPolicyTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (ProcessSupervisor name sanitizer unit tests)")
+    else:
+        for needle, label in (
+                ("sanitizeNameKeepsSafeChars", "sanitizeName keeps safe chars"),
+                ("sanitizeNameReplacesSlashesAndSpaces", "sanitizeName replaces slashes/spaces"),
+                ("sanitizeNameBlocksPathTraversal", "sanitizeName blocks path traversal"),
+                ("sanitizeNameFallsBackForEmpty", "sanitizeName empty fallback"),
+                ("sanitizeNameFallsBackForDotOnly", "sanitizeName dot-only fallback"),
+                ("sanitizeNameFallsBackForAllUnsafe", "sanitizeName all-unsafe fallback"),
+                ("DEFAULT_PROCESS_NAME", "DEFAULT_PROCESS_NAME pinned"),
+                ('"hello-world_1.2"', "safe-char case pinned"),
+                ('"../../etc/passwd"', "path-traversal case pinned"),
+                ('sanitizeName("..")', "dot-dot fallback case pinned"),
+                ('sanitizeName("")', "empty-name fallback case pinned"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- name-sanitizer unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- name-sanitizer tests must stay Android-free pure logic")
+
+
 def check_bounded_file_reads(rpt, root):
     """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
 
@@ -2422,6 +2531,7 @@ def main(argv=None):
     check_ci_build_disk_prune(rpt, root)
     check_ci_build_gradle_fallback(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
+    check_process_supervisor_name_confinement(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_bounded_network_bodies(rpt, root)

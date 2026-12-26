@@ -2,6 +2,7 @@ package com.sutliff.pocket.runtime
 
 import android.content.Context
 import android.util.Log
+import com.sutliff.pocket.tools.isAtOrUnder
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,9 +45,15 @@ object ProcessSupervisor {
 
     fun start(context: Context, name: String, command: String, cwd: String): Managed {
         val pm = ProotManager(context)
-        val id = "%s_%d".format(name, System.currentTimeMillis())
+        val safeName = ProcessLogPolicy.sanitizeName(name)
+        val id = "%s_%d".format(safeName, System.currentTimeMillis())
         val dir = logsDir(context)
         val logFile = File(dir, "$id.log")
+        val canonicalDir = dir.canonicalFile
+        val canonicalLog = logFile.canonicalFile
+        require(canonicalLog.isAtOrUnder(canonicalDir) && canonicalLog.path != canonicalDir.path) {
+            "process log escapes logsDir: $name"
+        }
         val process = pm.newProcessBuilder(command, cwd)
             .redirectErrorStream(true)
             .start()
@@ -100,7 +107,7 @@ object ProcessSupervisor {
             } catch (_: Exception) {}
         }, "pocket-reaper-$id").apply { isDaemon = true }.start()
 
-        val m = Managed(id, name, command, cwd, pid, logFile.absolutePath, System.currentTimeMillis())
+        val m = Managed(id, safeName, command, cwd, pid, logFile.absolutePath, System.currentTimeMillis())
         running[id] = process
         meta[id] = m
         counter.incrementAndGet()

@@ -152,4 +152,49 @@ class ProcessLogPolicyTest {
         assertEquals("foo_123.log.1", rotated.name)
         assertEquals("/tmp/services", rotated.parentFile.path)
     }
+
+    // --- sanitizeName (process name -> safe filename/id fragment) ---
+
+    @Test
+    fun sanitizeNameKeepsSafeChars() {
+        assertEquals("hello-world_1.2", ProcessLogPolicy.sanitizeName("hello-world_1.2"))
+    }
+
+    @Test
+    fun sanitizeNameReplacesSlashesAndSpaces() {
+        assertEquals("foo_bar_baz", ProcessLogPolicy.sanitizeName("foo/bar baz"))
+    }
+
+    @Test
+    fun sanitizeNameBlocksPathTraversal() {
+        // Slashes are replaced; result is a single safe filename fragment (no dir separators).
+        val out = ProcessLogPolicy.sanitizeName("../../etc/passwd")
+        assertFalse(out.contains("/"))
+        assertFalse(out.contains("\\"))
+        assertTrue(out.contains("etc"))
+        assertTrue(out.contains("passwd"))
+    }
+
+    @Test
+    fun sanitizeNameFallsBackForEmpty() {
+        assertEquals(ProcessLogPolicy.DEFAULT_PROCESS_NAME, ProcessLogPolicy.sanitizeName(""))
+    }
+
+    @Test
+    fun sanitizeNameFallsBackForDotOnly() {
+        assertEquals(ProcessLogPolicy.DEFAULT_PROCESS_NAME, ProcessLogPolicy.sanitizeName("."))
+        assertEquals(ProcessLogPolicy.DEFAULT_PROCESS_NAME, ProcessLogPolicy.sanitizeName(".."))
+        assertEquals(ProcessLogPolicy.DEFAULT_PROCESS_NAME, ProcessLogPolicy.sanitizeName("..."))
+    }
+
+    @Test
+    fun sanitizeNameFallsBackForAllUnsafe() {
+        // spaces/slashes become underscores then trimmed -> empty -> fallback
+        assertEquals(ProcessLogPolicy.DEFAULT_PROCESS_NAME, ProcessLogPolicy.sanitizeName(" / "))
+    }
+
+    @Test
+    fun sanitizeNameDefaultIsProc() {
+        assertEquals("proc", ProcessLogPolicy.DEFAULT_PROCESS_NAME)
+    }
 }

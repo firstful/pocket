@@ -74,4 +74,20 @@ object ProcessLogPolicy {
 
     /** The single-backup name for [logFile] (e.g. foo.log -> foo.log.1). */
     fun rotatedName(logFile: File): File = File(logFile.parentFile, logFile.name + ".1")
+
+    /** Any char NOT allowed in a managed-process name/id (allowed set: [a-zA-Z0-9._-]). */
+    private val UNSAFE_NAME_CHAR = Regex("[^a-zA-Z0-9._-]")
+
+    /** Fallback when a sanitized process name is empty or dot-only. */
+    const val DEFAULT_PROCESS_NAME: String = "proc"
+
+    /**
+     * Sanitizes a caller-supplied process name for use in log filenames / ids.
+     * Replaces chars outside [a-zA-Z0-9._-] with '_'; falls back to
+     * [DEFAULT_PROCESS_NAME] when the result is empty or dot-only (e.g. ".", "..").
+     */
+    fun sanitizeName(name: String): String {
+        val cleaned = UNSAFE_NAME_CHAR.replace(name, "_").trim('_')
+        return if (cleaned.isEmpty() || cleaned.all { it == '.' }) DEFAULT_PROCESS_NAME else cleaned
+    }
 }
