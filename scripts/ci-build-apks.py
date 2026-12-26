@@ -190,6 +190,31 @@ def _emit_infra_blocked_if_low(gradle_home: str, context: str) -> None:
         print("", flush=True)
 
 
+def fail_fast_if_workspace_low_disk() -> None:
+    """Exit early when the workspace volume (ROOT) is critically low.
+
+    Build outputs land under ROOT (app/build/...). On a 100%-full runner
+    PVC Gradle fails minutes into wrapper unzip/build with a generic
+    "No space left on device" (goal 11). Detect it BEFORE the first
+    gradlew invocation so the job fails in seconds with an unambiguous
+    INFRA-BLOCKED cause (goal 13, task 32).
+    """
+    free = _free_bytes(ROOT)
+    if free is not None and free < LOW_DISK_FREE_BYTES:
+        print("", flush=True)
+        print("============================================================", flush=True)
+        print("INFRA-BLOCKED: insufficient disk for Gradle build", flush=True)
+        print("  context: workspace ROOT critically low before Gradle", flush=True)
+        print(f"  root: {ROOT}", flush=True)
+        print(f"  free: {_human(free)} < threshold {_human(LOW_DISK_FREE_BYTES)}", flush=True)
+        print("  Runner workspace/PVC is likely full (host-side infra).", flush=True)
+        print("  Free the runner PVC / act workspaces on the runner host, then rerun.", flush=True)
+        print("  This is NOT a code/build-logic failure in Pocket.", flush=True)
+        print("============================================================", flush=True)
+        print("", flush=True)
+        sys.exit(2)
+
+
 def prune_gradle_home() -> None:
     """Best-effort disk diagnostics + safe prune of the Gradle user home.
 
@@ -302,6 +327,9 @@ def main() -> int:
     # invocation: the runner's ~/.gradle can fill across jobs and the
     # wrapper dies unpacking with "No space left on device" (task 29).
     prune_gradle_home()
+    # Fail fast on a full workspace PVC before spending minutes in Gradle
+    # only to hit "No space left on device" (goal 13, task 32).
+    fail_fast_if_workspace_low_disk()
 
     # JVM unit tests first (app/src/test, pure logic only): a failing
     # test must stop the build before any release APK is assembled.
@@ -347,5 +375,52 @@ def main() -> int:
     return 0
 
 
+def _self_check() -> int:
+    """Lightweight self-check (no Gradle): fail-fast exits on low workspace disk."""
+    import io
+    import contextlib
+
+    orig = _free_bytes
+    # Simulate critically-low workspace: fail_fast must exit(2) with banner.
+    buf = io.StringIO()
+    try:
+        globals()["_free_bytes"] = lambda path: 0  # critically low
+        got_exit = None
+        with contextlib.redirect_stdout(buf):
+            try:
+                fail_fast_if_workspace_low_disk()
+            except SystemExit as e:
+                got_exit = e
+        out = buf.getvalue()
+        if got_exit is None:
+            print("SELF-CHECK FAIL: fail_fast_if_workspace_low_disk() did not exit on low disk")
+            return 1
+        ok = (got_exit.code == 2
+              and "INFRA-BLOCKED: insufficient disk for Gradle build" in out
+              and "workspace ROOT critically low before Gradle" in out
+              and "NOT a code/build-logic failure in Pocket" in out)
+        if not ok:
+            print(f"SELF-CHECK FAIL: exit={got_exit.code} banner missing/wrong\n{out}")
+            return 1
+        print("self-check: low-disk fail-fast -> exit 2 with INFRA-BLOCKED banner: OK")
+    finally:
+        globals()["_free_bytes"] = orig
+
+    # Simulate ample workspace: must NOT exit.
+    buf2 = io.StringIO()
+    try:
+        globals()["_free_bytes"] = lambda path: LOW_DISK_FREE_BYTES + 1
+        with contextlib.redirect_stdout(buf2):
+            fail_fast_if_workspace_low_disk()
+        print("self-check: ample-disk no-exit: OK")
+    finally:
+        globals()["_free_bytes"] = orig
+
+    print("self-check: PASS")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--self-check" in sys.argv:
+        sys.exit(_self_check())
     sys.exit(main())

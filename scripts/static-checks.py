@@ -2421,6 +2421,69 @@ def check_ci_build_gradle_fallback(rpt, root):
               "README.md: no longer documents the gradle-home fallback / INFRA-BLOCKED banner -- docs drift about the PVC-full mitigation")
 
 
+def check_ci_build_workspace_fail_fast(rpt, root):
+    """Pin the workspace-PVC fail-fast in ci-build-apks.py (goal 13 task 32).
+
+    ``prune_gradle_home()`` logs/banners when the runner PVC is full but
+    does NOT exit: the job then spends minutes in Gradle (wrapper
+    download/unzip, testDebugUnitTest, assembleRelease) only to die with
+    a generic "No space left on device". The build must instead detect a
+    critically-low workspace (ROOT) free space AFTER prune and exit early
+    with the INFRA-BLOCKED banner + nonzero code BEFORE the first gradlew
+    invocation, so full-PVC jobs fail in seconds with an unambiguous
+    infra cause. Structural needles only (segment-scoped to the function
+    so a needle can't be satisfied by prune_gradle_home's own workspace
+    check).
+    """
+    rel = "scripts/ci-build-apks.py"
+    ci_build = read_text(root, rel) or ""
+    # Segment-scope to the fail-fast function body (def .. next def).
+    i0 = ci_build.find("def fail_fast_if_workspace_low_disk() -> None:")
+    i1 = ci_build.find("\ndef ", i0 + 1) if i0 >= 0 else -1
+    seg = ci_build[i0:i1] if 0 <= i0 < i1 else ""
+    rpt.check(bool(seg),
+              f"{rel}: fail_fast_if_workspace_low_disk() function exists",
+              f"{rel}: fail_fast_if_workspace_low_disk() function missing -- workspace-PVC fail-fast was gutted")
+    for needle, label in (
+            ("free = _free_bytes(ROOT)", "workspace ROOT free-space probe"),
+            ("free < LOW_DISK_FREE_BYTES", "critically-low threshold check (ROOT)"),
+            ("sys.exit(2)", "nonzero fail-fast exit code"),
+            ("INFRA-BLOCKED: insufficient disk for Gradle build", "INFRA-BLOCKED banner string"),
+            ("  context: workspace ROOT critically low before Gradle", "workspace fail-fast context string"),
+            ("  root: {ROOT}", "banner reports ROOT path"),
+            ("Runner workspace/PVC is likely full (host-side infra).", "infra-cause wording (PVC)"),
+            ("NOT a code/build-logic failure in Pocket.", "not-a-code-failure wording")):
+        rpt.check(needle in seg,
+                  f"{rel}: fail_fast body: {label} ({needle!r})",
+                  f"{rel}: fail_fast body: {label} missing ({needle!r}) -- workspace-PVC fail-fast was gutted; "
+                  f"a full runner PVC would again waste minutes in Gradle before dying opaquely")
+
+    # Ordering: prune -> fail_fast -> first gradlew (all in main).
+    i_prune = ci_build.find("\n    prune_gradle_home()\n")
+    i_failfast = ci_build.find("\n    fail_fast_if_workspace_low_disk()\n")
+    i_gradlew = ci_build.find('"./gradlew"')
+    rpt.check(0 <= i_prune < i_failfast < i_gradlew,
+              f"{rel}: fail_fast_if_workspace_low_disk() called after prune_gradle_home() and BEFORE first ./gradlew in main()",
+              f"{rel}: workspace fail-fast missing or mis-ordered (prune@{i_prune} failfast@{i_failfast} gradlew@{i_gradlew}) -- "
+              f"must exit before Gradle on a full PVC")
+
+    # Lightweight python self-check (no Gradle) is wired and exercises the fail-fast.
+    rpt.check("def _self_check() -> int:" in ci_build and "--self-check" in ci_build,
+              f"{rel}: lightweight --self-check mode exists (no Gradle)",
+              f"{rel}: --self-check mode missing -- no lightweight python self-check for the fail-fast path")
+    rpt.check("fail_fast_if_workspace_low_disk()" in ci_build and "sys.exit(_self_check())" in ci_build,
+              f"{rel}: --self-check invokes _self_check() and exercises fail_fast_if_workspace_low_disk()",
+              f"{rel}: self-check does not wire fail_fast_if_workspace_low_disk() -- self-check would not cover the fail-fast")
+    rpt.check('self-check: PASS' in ci_build and "exit 2 with INFRA-BLOCKED banner" in ci_build,
+              f"{rel}: self-check asserts exit 2 + INFRA-BLOCKED banner and prints PASS",
+              f"{rel}: self-check missing exit-2/banner/PASS assertions -- lightweight self-check is hollow")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("fail_fast_if_workspace_low_disk" in readme and "INFRA-BLOCKED" in readme,
+              "README.md: documents the workspace-PVC fail-fast (fail_fast_if_workspace_low_disk / INFRA-BLOCKED)",
+              "README.md: no longer documents the workspace-PVC fail-fast -- docs drift about the pre-Gradle PVC guard")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -2530,6 +2593,7 @@ def main(argv=None):
     check_build_critical_files(rpt, root)
     check_ci_build_disk_prune(rpt, root)
     check_ci_build_gradle_fallback(rpt, root)
+    check_ci_build_workspace_fail_fast(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_process_supervisor_name_confinement(rpt, root)
     check_jvm_unit_tests(rpt, root)
