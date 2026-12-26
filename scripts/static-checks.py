@@ -1825,9 +1825,45 @@ def check_process_supervisor_name_confinement(rpt, root):
                       f"{pol_rel}: pure JVM (no {forbidden!r})",
                       f"{pol_rel}: references {forbidden!r} -- sanitizer must stay Android-free pure logic")
 
+    # serve tool must defer name sanitization to ProcessSupervisor/ProcessLogPolicy (single source of truth).
+    # The old AndroidTools serve start pre-sanitized with the same regex but diverged semantically
+    # (no dot-only/empty fallback, duplicated authority) — task 35 removed it.
+    at_rel = f"{pkg}/tools/AndroidTools.kt"
+    at = read_text(root, at_rel)
+    if at is None:
+        rpt.fail(f"{at_rel} MISSING (ProcessSupervisor name-confinement serve-start wiring guard)")
+    else:
+        bad_presanitize = '(args["name"] ?: "svc").replace(Regex("[^a-zA-Z0-9._-]"), "_")'
+        rpt.check(bad_presanitize not in at,
+                  f"{at_rel}: serve start has no redundant/divergent name pre-sanitize (defers to ProcessSupervisor.sanitizeName)",
+                  f"{at_rel}: serve start reintroduced redundant name pre-sanitize -- diverges from ProcessLogPolicy.sanitizeName (dot-only/empty fallback) and duplicates authority")
+        # positive: start passes the raw/default name through to the supervisor
+        rpt.check('val name = args["name"] ?: "svc"' in at
+                  and 'com.sutliff.pocket.runtime.ProcessSupervisor.start(ctx.context, name, command, cwd)' in at,
+                  f"{at_rel}: serve start passes raw name to ProcessSupervisor.start (single sanitization source of truth)",
+                  f"{at_rel}: serve start does not pass raw name to ProcessSupervisor.start as expected")
+        # disk create/export regex is a different domain (disk archive naming) — must remain
+        rpt.check('val safe = name.replace(Regex("[^a-zA-Z0-9._-]"), "_")' in at,
+                  f"{at_rel}: disk create/export keep their own filename sanitization (different domain)",
+                  f"{at_rel}: disk filename sanitization missing -- unrelated disk-name guard regressed")
+
+    # README documents the name sanitization+confinement and resolver contract (tasks 31/33/34/35)
+    readme = read_text(root, "README.md") or ""
+    for needle, label in (
+            ("ProcessLogPolicy.sanitizeName", "ProcessLogPolicy.sanitizeName named as sanitization authority"),
+            ("sanitizes the caller-supplied name via `ProcessLogPolicy.sanitizeName`", "start() sanitizes name via ProcessLogPolicy.sanitizeName (task 31)"),
+            ("canonical containment of the log path under `logsDir`", "log-path canonical containment under logsDir documented"),
+            ("ProcessLogPolicy.resolveProcess(", "resolveProcess resolver documented"),
+            ("replaces an existing same-name process before launch", "same-name replacement on start documented"),
+            ("id/name/pid/prefix", "id/name/pid/prefix resolution contract documented"),
+    ):
+        rpt.check(needle in readme,
+                  f"README.md: documents {label} ({needle!r})",
+                  f"README.md: missing {label} ({needle!r}) -- ProcessSupervisor name/resolution contract drifted undocumented")
+
     # workflow watch (also asserted by log-cap guard, but pinned here too)
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
-    for watched in (sup_rel, pol_rel):
+    for watched in (sup_rel, pol_rel, at_rel):
         rpt.check(watched in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (ProcessSupervisor name confinement guard)",
                   f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- name-confinement guard would not run on changes there")

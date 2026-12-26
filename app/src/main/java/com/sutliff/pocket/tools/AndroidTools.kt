@@ -1043,7 +1043,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                     "start" -> {
                         val command = args["command"] ?: return "Error: command required"
                         val cwd = args["cwd"] ?: "/workspace"
-                        val name = (args["name"] ?: "svc").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                        val name = args["name"] ?: "svc"
                         val m = com.sutliff.pocket.runtime.ProcessSupervisor.start(ctx.context, name, command, cwd)
                         "started id=${m.id} pid=${m.pid}\nlog=${m.logPath}\ncommand=$command"
                     }
