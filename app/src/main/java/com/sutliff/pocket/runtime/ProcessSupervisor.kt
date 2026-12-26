@@ -2,6 +2,7 @@ package com.sutliff.pocket.runtime
 
 import android.content.Context
 import android.util.Log
+import com.sutliff.pocket.tools.BoundedLineReader
 import com.sutliff.pocket.tools.isAtOrUnder
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -73,14 +74,25 @@ object ProcessSupervisor {
         // Pump stdout/stderr into the log file on a daemon thread.
         // Bounded: when the active log reaches ProcessLogPolicy.MAX_LOG_BYTES
         // it is rotated to a single .1 backup and a fresh file is started, so a
-        // chatty service cannot fill app storage.
+        // chatty service cannot fill app storage. Lines are read via
+        // BoundedLineReader (bounded per-line, no whole-line unbounded read) so a
+        // newline-free flood cannot OOM the app: an oversized line is
+        // truncated to MAX_LOG_LINE_BYTES with a marker and the rest of the
+        // line is consumed to its newline (pump stays in sync).
         Thread({
             try {
-                process.inputStream.bufferedReader().use { r ->
+                process.inputStream.use { raw ->
+                    val reader = BoundedLineReader(raw, ProcessLogPolicy.MAX_LOG_LINE_BYTES)
                     var writer = logFile.bufferedWriter()
                     var bytesWritten = logFile.length()
                     try {
-                        r.forEachLine { line ->
+                        while (true) {
+                            val read = reader.nextLine() ?: break
+                            val line = if (read.truncated) {
+                                read.text + ProcessLogPolicy.LINE_TRUNCATED_MARKER
+                            } else {
+                                read.text
+                            }
                             val lineBytes = line.toByteArray(Charsets.UTF_8).size + 1
                             if (ProcessLogPolicy.shouldRotate(bytesWritten + lineBytes.toLong()) && bytesWritten > 0) {
                                 try { writer.flush(); writer.close() } catch (_: Exception) {}

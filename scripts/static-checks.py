@@ -897,9 +897,15 @@ def check_readme_next_steps(rpt, root):
     # a still-open TODO.
     supervisor_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
     supervisor = read_text(root, supervisor_rel) or ""
-    rpt.check("logFile.bufferedWriter()" in supervisor and "forEachLine" in supervisor,
-              f"{supervisor_rel}: log pump still streams lines to a bufferedWriter (bounded pump present)",
-              f"{supervisor_rel}: log pump missing bufferedWriter/forEachLine -- ProcessSupervisor log capture regressed")
+    rpt.check("logFile.bufferedWriter()" in supervisor and "BoundedLineReader(" in supervisor,
+              f"{supervisor_rel}: log pump streams via BoundedLineReader to a bufferedWriter (bounded pump present)",
+              f"{supervisor_rel}: log pump missing bufferedWriter/BoundedLineReader -- ProcessSupervisor log capture regressed")
+    rpt.check(".forEachLine" not in supervisor and "bufferedReader(" not in supervisor,
+              f"{supervisor_rel}: pump forbids .forEachLine/bufferedReader() (newline-free flood OOM guard)",
+              f"{supervisor_rel}: pump still uses .forEachLine/bufferedReader() -- a newline-free process output can OOM before rotation runs")
+    rpt.check("ProcessLogPolicy.MAX_LOG_LINE_BYTES" in supervisor and "ProcessLogPolicy.LINE_TRUNCATED_MARKER" in supervisor,
+              f"{supervisor_rel}: pump pins MAX_LOG_LINE_BYTES cap and LINE_TRUNCATED_MARKER",
+              f"{supervisor_rel}: pump missing MAX_LOG_LINE_BYTES/LINE_TRUNCATED_MARKER -- oversized log line not bounded/marked")
     rpt.check("ProcessLogPolicy.shouldRotate(" in supervisor and "ProcessLogPolicy.rotatedName(" in supervisor,
               f"{supervisor_rel}: pump uses ProcessLogPolicy.shouldRotate/rotatedName (size-cap rotation wired)",
               f"{supervisor_rel}: pump missing ProcessLogPolicy.shouldRotate/rotatedName -- log rotation not wired (unbounded growth)")
@@ -1660,10 +1666,16 @@ def check_process_supervisor_log_cap(rpt, root):
     (runtime/ProcessLogPolicy.kt) owns the cap/rotation/tail decisions
     (shouldRotate / rotatedName / capTail / readTail via RandomAccessFile
     seek), the pump rotates to a single .1 backup at MAX_LOG_BYTES, and
-    logTail delegates to readTail (no whole-file read). Structural
-    needles: no readText() in ProcessSupervisor, rotation wired, bounded
-    tail read wired, helper is pure JVM, and the unit test pins the
-    decisions. (Task 20.)
+    logTail delegates to readTail (no whole-file read). The pump reads
+    lines via BoundedLineReader (not bufferedReader().forEachLine) so a
+    newline-free flood cannot OOM the app (task 39, same class as the
+    SSE readline fix): an oversized line is truncated to
+    MAX_LOG_LINE_BYTES with a marker and the rest of the line is
+    consumed to its newline. Structural needles: no readText()/no
+    forEachLine/no bufferedReader() pump shape in ProcessSupervisor,
+    BoundedLineReader wired with MAX_LOG_LINE_BYTES, rotation wired,
+    bounded tail read wired, helper is pure JVM, and the unit test pins
+    the decisions. (Tasks 20, 39.)
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
@@ -1677,15 +1689,27 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("readText()" not in sup,
                   f"{sup_rel}: no unbounded readText() (log tail must be bounded)",
                   f"{sup_rel}: still contains readText() -- whole-file log read can OOM/fill memory")
+        rpt.check(".forEachLine" not in sup,
+                  f"{sup_rel}: no .forEachLine pump (whole-line buffer OOM risk on newline-free flood)",
+                  f"{sup_rel}: still uses .forEachLine -- a newline-free process output can OOM before rotation runs")
+        rpt.check("bufferedReader(" not in sup,
+                  f"{sup_rel}: no bufferedReader() pump shape (use BoundedLineReader)",
+                  f"{sup_rel}: still uses bufferedReader() -- pump must read via BoundedLineReader to cap line memory")
+        rpt.check("BoundedLineReader(" in sup and "ProcessLogPolicy.MAX_LOG_LINE_BYTES" in sup,
+                  f"{sup_rel}: pump wired to BoundedLineReader with ProcessLogPolicy.MAX_LOG_LINE_BYTES cap",
+                  f"{sup_rel}: missing BoundedLineReader/MAX_LOG_LINE_BYTES wiring -- log line reads are not bounded")
         rpt.check("ProcessLogPolicy.shouldRotate(" in sup and "ProcessLogPolicy.rotatedName(" in sup,
                   f"{sup_rel}: pump wired to ProcessLogPolicy.shouldRotate/rotatedName (size-cap rotation)",
                   f"{sup_rel}: pump missing ProcessLogPolicy.shouldRotate/rotatedName -- log rotation not wired")
         rpt.check("ProcessLogPolicy.readTail(" in sup,
                   f"{sup_rel}: logTail wired to ProcessLogPolicy.readTail (bounded tail read)",
                   f"{sup_rel}: logTail missing ProcessLogPolicy.readTail -- tail read is not bounded")
-        rpt.check("logFile.bufferedWriter()" in sup and "forEachLine" in sup,
-                  f"{sup_rel}: log pump still present (bufferedWriter + forEachLine)",
-                  f"{sup_rel}: log pump missing bufferedWriter/forEachLine -- process log capture regressed")
+        rpt.check("logFile.bufferedWriter()" in sup and "reader.nextLine()" in sup,
+                  f"{sup_rel}: log pump still present (bufferedWriter + BoundedLineReader nextLine loop)",
+                  f"{sup_rel}: log pump missing bufferedWriter/nextLine loop -- process log capture regressed")
+        rpt.check("read.truncated" in sup and "ProcessLogPolicy.LINE_TRUNCATED_MARKER" in sup,
+                  f"{sup_rel}: oversized pumped line is truncated with LINE_TRUNCATED_MARKER (not buffered whole)",
+                  f"{sup_rel}: missing read.truncated/LINE_TRUNCATED_MARKER handling -- oversized line not marked/truncated in pump")
         rpt.check("MAX_LOG_BYTES" in sup or "ProcessLogPolicy.MAX_LOG_BYTES" in sup,
                   f"{sup_rel}: references the log-cap constant (MAX_LOG_BYTES)",
                   f"{sup_rel}: missing MAX_LOG_BYTES reference -- cap constant not pinned in pump")
@@ -1699,6 +1723,12 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("const val MAX_LOG_BYTES" in pol and "256L * 1024L" in pol,
                   f"{pol_rel}: pins MAX_LOG_BYTES = 256 KiB cap",
                   f"{pol_rel}: missing MAX_LOG_BYTES = 256L * 1024L cap constant")
+        rpt.check("const val MAX_LOG_LINE_BYTES" in pol and "256 * 1024" in pol,
+                  f"{pol_rel}: pins MAX_LOG_LINE_BYTES per-line pump cap (newline-free flood OOM guard)",
+                  f"{pol_rel}: missing MAX_LOG_LINE_BYTES = 256 * 1024 per-line cap -- pump line reads not bounded by a named const")
+        rpt.check("const val LINE_TRUNCATED_MARKER" in pol,
+                  f"{pol_rel}: pins LINE_TRUNCATED_MARKER for oversized pumped lines",
+                  f"{pol_rel}: missing LINE_TRUNCATED_MARKER -- oversized pumped lines have no truncation marker")
         rpt.check("const val DEFAULT_TAIL_CHARS" in pol,
                   f"{pol_rel}: pins DEFAULT_TAIL_CHARS tail bound",
                   f"{pol_rel}: missing DEFAULT_TAIL_CHARS constant")
@@ -1740,6 +1770,10 @@ def check_process_supervisor_log_cap(rpt, root):
                 ("readTail", "readTail() bounded-read coverage"),
                 ("rotatedName", "rotatedName() coverage"),
                 ("MAX_LOG_BYTES", "MAX_LOG_BYTES cap pinned"),
+                ("MAX_LOG_LINE_BYTES", "MAX_LOG_LINE_BYTES per-line pump cap pinned"),
+                ("LINE_TRUNCATED_MARKER", "line truncation-marker coverage"),
+                ("BoundedLineReader", "BoundedLineReader over-cap line-read coverage"),
+                ("nextLine", "BoundedLineReader nextLine() over-cap coverage"),
                 ("TRUNCATED_MARKER", "truncation-marker coverage"),
         ):
             rpt.check(needle in test,

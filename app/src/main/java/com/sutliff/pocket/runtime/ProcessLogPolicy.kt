@@ -25,10 +25,23 @@ object ProcessLogPolicy {
     /** Max size of one log file before rotation (256 KiB). */
     const val MAX_LOG_BYTES: Long = 256L * 1024L
 
+    /**
+     * Max bytes of a single log line accepted from a managed process
+     * pump. A newline-free flood beyond this is truncated (prefix kept
+     * + [LINE_TRUNCATED_MARKER]) instead of buffering the whole line in
+     * memory — the same OOM class as the SSE readline case (task 26).
+     * The oversized line is still consumed to its newline so the pump
+     * stays in sync with the stream.
+     */
+    const val MAX_LOG_LINE_BYTES: Int = 256 * 1024
+
     /** Default max chars returned by a log tail read. */
     const val DEFAULT_TAIL_CHARS: Int = 8000
 
     const val TRUNCATED_MARKER: String = "\n...[log truncated]"
+
+    /** Marker appended when a single pumped log line exceeded [MAX_LOG_LINE_BYTES]. */
+    const val LINE_TRUNCATED_MARKER: String = " ...[line truncated]"
 
     /** True when [bytesWritten] has reached or exceeded the cap. */
     fun shouldRotate(bytesWritten: Long, maxBytes: Long = MAX_LOG_BYTES): Boolean =

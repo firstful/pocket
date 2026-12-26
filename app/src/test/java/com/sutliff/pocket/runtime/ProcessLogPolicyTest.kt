@@ -1,11 +1,13 @@
 package com.sutliff.pocket.runtime
 
+import com.sutliff.pocket.tools.BoundedLineReader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
@@ -268,5 +270,68 @@ class ProcessLogPolicyTest {
         val b = handle("web_2", "api", 2L)
         // "web_" is a unique prefix? both start with "web_" -> ambiguous
         assertEquals(null, ProcessLogPolicy.resolveProcess(listOf(a, b), "web_"))
+    }
+
+    // --- log-pump line cap (OOM guard for newline-free process output) ---
+
+    @Test
+    fun logLineCapPinned() {
+        // 256 KiB per line: generous for real log lines, bounded against floods.
+        assertEquals(256 * 1024, ProcessLogPolicy.MAX_LOG_LINE_BYTES)
+        assertTrue(ProcessLogPolicy.LINE_TRUNCATED_MARKER.isNotEmpty())
+        assertTrue(ProcessLogPolicy.LINE_TRUNCATED_MARKER.contains("truncated"))
+    }
+
+    @Test
+    fun boundedLineReaderUnderCapReturnsFullLine() {
+        val input = "hello log line\n".toByteArray(Charsets.UTF_8)
+        val reader = BoundedLineReader(ByteArrayInputStream(input), ProcessLogPolicy.MAX_LOG_LINE_BYTES)
+        val read = reader.nextLine()
+        assertTrue(read != null)
+        assertEquals("hello log line", read!!.text)
+        assertFalse(read.truncated)
+        assertEquals(null, reader.nextLine())
+    }
+
+    @Test
+    fun boundedLineReaderOverCapTruncatesAndKeepsPumpInSync() {
+        // A newline-free flood larger than the cap must not be buffered whole.
+        // The shared BoundedLineReader keeps only the capped prefix, reports
+        // truncated=true, consumes the rest of the line to its newline, and the
+        // next line is still readable (pump stays in sync).
+        val cap = 32
+        val longLine = "A".repeat(200) // > cap, newline-terminated
+        val input = (longLine + "\nNEXT\n").toByteArray(Charsets.UTF_8)
+        val reader = BoundedLineReader(ByteArrayInputStream(input), cap)
+
+        val first = reader.nextLine()
+        assertTrue(first != null)
+        assertTrue("oversized line must be marked truncated", first!!.truncated)
+        assertEquals(cap, first.text.toByteArray(Charsets.UTF_8).size)
+        assertEquals("A".repeat(cap), first.text)
+        // Pump writes the capped prefix + marker (not the whole line).
+        val written = first.text + ProcessLogPolicy.LINE_TRUNCATED_MARKER
+        assertTrue(written.contains(ProcessLogPolicy.LINE_TRUNCATED_MARKER))
+        assertTrue(written.length < longLine.length)
+
+        val second = reader.nextLine()
+        assertTrue(second != null)
+        assertEquals("NEXT", second!!.text)
+        assertFalse(second.truncated)
+        assertEquals(null, reader.nextLine())
+    }
+
+    @Test
+    fun boundedLineReaderOverCapWithoutNewlineStillReturnsCappedPrefix() {
+        // A newline-free flood that never terminates: reader returns the capped
+        // prefix at EOF, truncated=true (no unbounded buffer growth).
+        val cap = 16
+        val input = "B".repeat(100).toByteArray(Charsets.UTF_8) // no newline
+        val reader = BoundedLineReader(ByteArrayInputStream(input), cap)
+        val read = reader.nextLine()
+        assertTrue(read != null)
+        assertTrue(read!!.truncated)
+        assertEquals("B".repeat(cap), read.text)
+        assertEquals(null, reader.nextLine())
     }
 }
