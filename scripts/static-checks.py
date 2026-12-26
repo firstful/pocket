@@ -1860,6 +1860,107 @@ def check_process_supervisor_name_confinement(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- name-sanitizer tests must stay Android-free pure logic")
 
 
+def check_process_supervisor_name_resolution(rpt, root):
+    """ProcessSupervisor stop() must resolve by name (consistent with logTail/tool contract) and start() must replace same-name.
+
+    stop() used to match only exact id / id-prefix / pid and missed name,
+    so `serve stop name=foo` (tool passes id||name) returned "not found"
+    while logTail could resolve by name. start() never replaced an existing
+    same-name process, leaking orphans and causing port conflicts on
+    restart. Fix: pure-JVM ProcessLogPolicy.resolveProcess() (id -> name
+    most-recent -> pid -> unique id-prefix) is the single resolver used by
+    stop() and logTail(); start() stops existing same-name entries before
+    launching. (Task 33.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
+    pol_rel = f"{pkg}/runtime/ProcessLogPolicy.kt"
+    sup = read_text(root, sup_rel)
+    pol = read_text(root, pol_rel)
+
+    if sup is None:
+        rpt.fail(f"{sup_rel} MISSING (ProcessSupervisor name-resolution guard)")
+    else:
+        # resolver wired (no old inline id-only stop / inline logTail match)
+        rpt.check("ProcessLogPolicy.resolveProcess(" in sup,
+                  f"{sup_rel}: stop/logTail resolve via ProcessLogPolicy.resolveProcess (name-aware, consistent)",
+                  f"{sup_rel}: missing ProcessLogPolicy.resolveProcess use -- stop/logTail name resolution not wired to pure helper")
+        rpt.check("fun resolveManaged(query: String)" in sup and "fun resolveId(query: String)" in sup,
+                  f"{sup_rel}: exposes resolveManaged/resolveId helpers backed by the pure resolver",
+                  f"{sup_rel}: missing resolveManaged/resolveId -- resolution not centralized in ProcessSupervisor")
+        rpt.check("running.keys.firstOrNull { it == idOrPid }" not in sup,
+                  f"{sup_rel}: old id-only stop resolution removed",
+                  f"{sup_rel}: old id-only stop resolution still present -- stop will miss name lookups")
+        rpt.check("meta.values.firstOrNull { it.id == idOrName || it.name == idOrName || it.pid.toString() == idOrName }" not in sup,
+                  f"{sup_rel}: old inline logTail resolution removed (uses shared resolver)",
+                  f"{sup_rel}: old inline logTail resolution still present -- logTail/stop resolution is duplicated/inconsistent")
+        # start() replaces existing same-name process before launching
+        rpt.check("meta.values.filter { it.name == safeName }" in sup,
+                  f"{sup_rel}: start() finds existing same-name managed processes for replacement",
+                  f"{sup_rel}: start() does not find existing same-name processes -- restart leaks orphan/port-conflict")
+        rpt.check("stop(existingId)" in sup,
+                  f"{sup_rel}: start() stops existing same-name process before launching replacement",
+                  f"{sup_rel}: start() does not stop existing same-name process -- orphan/port-conflict leak on restart")
+        # stop() cleans meta even when process handle is gone (stale-meta safe)
+        rpt.check("meta.remove(id)" in sup and 'return if (p != null) "stopped $id" else "not running: $id"' in sup,
+                  f"{sup_rel}: stop() removes meta and reports stopped/not-running consistently",
+                  f"{sup_rel}: stop() meta-cleanup/status contract regressed")
+
+    if pol is None:
+        rpt.fail(f"{pol_rel} MISSING (ProcessSupervisor name-resolution helper guard)")
+    else:
+        rpt.check("data class ProcessHandle(" in pol,
+                  f"{pol_rel}: declares pure ProcessHandle identity (no Android deps)",
+                  f"{pol_rel}: missing ProcessHandle data class -- resolve helper not a pure-JVM extract")
+        rpt.check("fun resolveProcess(" in pol,
+                  f"{pol_rel}: exposes pure resolveProcess(entries, query) helper",
+                  f"{pol_rel}: missing resolveProcess() -- name resolution not extracted as pure helper")
+        rpt.check("it.id == query" in pol and "it.name == query" in pol,
+                  f"{pol_rel}: resolveProcess matches exact id and exact name",
+                  f"{pol_rel}: resolveProcess missing exact id/name match -- name resolution broken")
+        rpt.check("maxByOrNull { it.startedAt }" in pol,
+                  f"{pol_rel}: resolveProcess prefers most-recently-started same-name entry",
+                  f"{pol_rel}: resolveProcess missing most-recent name selection -- ambiguous name restart can resolve wrongly")
+        rpt.check("pid.toString() == query" in pol,
+                  f"{pol_rel}: resolveProcess matches pid string",
+                  f"{pol_rel}: resolveProcess missing pid-string match")
+        rpt.check("it.id.startsWith(query)" in pol and "prefixMatches.size == 1" in pol,
+                  f"{pol_rel}: resolveProcess allows unique id-prefix match (ambiguous -> null)",
+                  f"{pol_rel}: resolveProcess missing unique-prefix resolution/ambiguity guard")
+        rpt.check("if (query.isEmpty()) return null" in pol,
+                  f"{pol_rel}: resolveProcess rejects empty query",
+                  f"{pol_rel}: resolveProcess missing empty-query guard")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in pol,
+                      f"{pol_rel}: resolve helper stays pure JVM (no {forbidden!r})",
+                      f"{pol_rel}: references {forbidden!r} -- resolve helper must stay Android-free pure logic")
+
+    # unit test coverage
+    test_rel = "app/src/test/java/com/sutliff/pocket/runtime/ProcessLogPolicyTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (ProcessSupervisor name-resolution unit tests)")
+    else:
+        for needle, label in (
+                ("resolveProcessExactId", "exact-id resolution"),
+                ("resolveProcessExactName", "exact-name resolution"),
+                ("resolveProcessPidString", "pid-string resolution"),
+                ("resolveProcessUniqueIdPrefix", "unique-prefix resolution"),
+                ("resolveProcessAmbiguousPrefixReturnsNull", "ambiguous-prefix rejection"),
+                ("resolveProcessNamePrefersMostRecentlyStarted", "most-recent same-name selection"),
+                ("resolveProcessEmptyQueryReturnsNull", "empty-query rejection"),
+                ("resolveProcessUnknownReturnsNull", "unknown-query rejection"),
+                ("ProcessLogPolicy.resolveProcess(", "resolveProcess exercised"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- name-resolution unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- name-resolution tests must stay Android-free pure logic")
+
+
 def check_bounded_file_reads(rpt, root):
     """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
 
@@ -2596,6 +2697,7 @@ def main(argv=None):
     check_ci_build_workspace_fail_fast(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_process_supervisor_name_confinement(rpt, root)
+    check_process_supervisor_name_resolution(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_bounded_network_bodies(rpt, root)

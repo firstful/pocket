@@ -46,6 +46,13 @@ object ProcessSupervisor {
     fun start(context: Context, name: String, command: String, cwd: String): Managed {
         val pm = ProotManager(context)
         val safeName = ProcessLogPolicy.sanitizeName(name)
+        // Replace any existing same-name managed process so a name restart does not
+        // leak the old process (orphan + port conflict) while name-based control
+        // resolves ambiguously.
+        meta.values.filter { it.name == safeName }.map { it.id }.forEach { existingId ->
+            Log.i(TAG, "replacing existing same-name process name=$safeName oldId=$existingId")
+            stop(existingId)
+        }
         val id = "%s_%d".format(safeName, System.currentTimeMillis())
         val dir = logsDir(context)
         val logFile = File(dir, "$id.log")
@@ -120,25 +127,36 @@ object ProcessSupervisor {
     fun isAlive(id: String): Boolean = running[id]?.isAlive == true
 
     fun stop(idOrPid: String): String {
-        val id = running.keys.firstOrNull { it == idOrPid }
-            ?: running.keys.firstOrNull { it.startsWith(idOrPid) }
-            ?: meta.values.firstOrNull { it.pid.toString() == idOrPid }?.id
-            ?: return "not found: $idOrPid"
-        val p = running.remove(id) ?: return "not running: $id"
-        p.destroy()
-        try { p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
-        if (p.isAlive) p.destroyForcibly()
+        val id = resolveId(idOrPid) ?: return "not found: $idOrPid"
+        val p = running.remove(id)
+        if (p != null) {
+            p.destroy()
+            try { p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS) } catch (_: Exception) {}
+            if (p.isAlive) p.destroyForcibly()
+        }
         meta.remove(id)
-        return "stopped $id"
+        return if (p != null) "stopped $id" else "not running: $id"
     }
 
     fun logTail(idOrName: String, maxChars: Int = ProcessLogPolicy.DEFAULT_TAIL_CHARS): String {
-        val m = meta.values.firstOrNull { it.id == idOrName || it.name == idOrName || it.pid.toString() == idOrName }
-            ?: return "not found: $idOrName"
+        val m = resolveManaged(idOrName) ?: return "not found: $idOrName"
         val f = File(m.logPath)
         if (!f.exists()) return "no log yet: ${m.logPath}"
         return ProcessLogPolicy.readTail(f, maxChars)
     }
+
+    /** Resolve a query (id/name/pid/prefix) to a managed id, or null. */
+    private fun resolveId(query: String): String? = resolveManaged(query)?.id
+
+    /** Resolve a query (id/name/pid/prefix) to a managed record, or null. */
+    private fun resolveManaged(query: String): Managed? {
+        val handle = ProcessLogPolicy.resolveProcess(meta.values.map { it.toHandle() }, query)
+            ?: return null
+        return meta[handle.id]
+    }
+
+    private fun Managed.toHandle(): ProcessLogPolicy.ProcessHandle =
+        ProcessLogPolicy.ProcessHandle(id = id, name = name, pid = pid, startedAt = startedAt)
 
     fun stopAll() {
         running.keys.toList().forEach { stop(it) }

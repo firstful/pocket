@@ -90,4 +90,21 @@ object ProcessLogPolicy {
         val cleaned = UNSAFE_NAME_CHAR.replace(name, "_").trim('_')
         return if (cleaned.isEmpty() || cleaned.all { it == '.' }) DEFAULT_PROCESS_NAME else cleaned
     }
+
+    /** Minimal identity for resolving a managed process by id/name/pid. Pure data, no Android deps. */
+    data class ProcessHandle(val id: String, val name: String, val pid: Long, val startedAt: Long = 0L)
+
+    /**
+     * Resolve a managed process by query. Order: exact id, then exact name
+     * (most recently started when multiple share a name), then pid string,
+     * then unique id-prefix. Returns null when empty/not found/ambiguous prefix.
+     */
+    fun resolveProcess(entries: Collection<ProcessHandle>, query: String): ProcessHandle? {
+        if (query.isEmpty()) return null
+        entries.firstOrNull { it.id == query }?.let { return it }
+        entries.filter { it.name == query }.maxByOrNull { it.startedAt }?.let { return it }
+        entries.firstOrNull { it.pid.toString() == query }?.let { return it }
+        val prefixMatches = entries.filter { it.id.startsWith(query) }
+        return if (prefixMatches.size == 1) prefixMatches[0] else null
+    }
 }
