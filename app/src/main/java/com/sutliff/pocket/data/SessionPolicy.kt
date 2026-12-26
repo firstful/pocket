@@ -1,5 +1,6 @@
 package com.sutliff.pocket.data
 
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**

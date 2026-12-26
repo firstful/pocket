@@ -313,11 +313,13 @@ class ProotManager(private val context: Context) {
                     continue
                 }
 
-                val safeName = normalizeTarName(rawName) ?: run {
+                val safeNameOrNull = normalizeTarName(rawName)
+                if (safeNameOrNull == null) {
                     skipBytesFully(raw, size)
                     skipPadding(raw, size)
                     continue
                 }
+                val safeName = safeNameOrNull
 
                 val target = File(destDir, safeName)
                 val targetCanonical = target.canonicalFile
