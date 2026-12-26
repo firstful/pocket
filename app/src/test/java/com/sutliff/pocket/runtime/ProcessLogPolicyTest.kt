@@ -122,8 +122,10 @@ class ProcessLogPolicyTest {
         assertTrue(out.length < prefix.length)
         assertTrue(out.contains("THE-TAIL"))
         assertTrue(out.startsWith(ProcessLogPolicy.TRUNCATED_MARKER))
-        // The bounded read never slurps the whole file into the result.
-        assertFalse(out.contains("AAAAA" + "AAAAA" + "AAAAA"))
+        // The bounded read never slurps the whole file into the result: the
+        // tail window itself legitimately holds 24 A's before THE-TAIL, so the
+        // invariant is the bounded length (marker + <=32 chars), not A's absence.
+        assertTrue(out.length <= ProcessLogPolicy.TRUNCATED_MARKER.length + 32)
     }
 
     @Test

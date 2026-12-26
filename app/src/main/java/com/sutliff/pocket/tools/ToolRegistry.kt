@@ -256,7 +256,7 @@ private fun sanitizeRemoteName(name: String): String {
 class RemoteAgentTool(private val remote: RemoteAgent) : Tool {
     override val name: String = "remote_${sanitizeRemoteName(remote.name)}"
     override val description: String =
-        "Delegate a task to the remote agent '${remote.name}' (${remote.endpoint}, model ${remote.model}). " +
+        "Delegate a task to the remote agent '${remote.name}' (${remote.baseUrl.trimEnd('/')}, endpoint ${remote.endpoint}, model ${remote.model}). " +
             "Provide a self-contained prompt/task description."
     override val parameters = buildJsonObject {
         put("type", "object")
