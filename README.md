@@ -52,6 +52,7 @@ pocket/
 │   ├── tools/
 │   │   ├── AndroidTools.kt      # Live tool set: core (exec/fs_*/pkg/disk/serve/…) + device tools
 │   │   ├── BoundedFileRead.kt   # Length-capped whole-file text read for on-disk JSON stores (oversized treated as corrupt)
+│   │   ├── FsListPolicy.kt      # Bounded fs_list formatting (entry/char caps + truncation marker; pure JVM)
 │   │   ├── BoundedProcessOutput.kt # Capped stdout read + timeout/kill for sync proot/host commands
 │   │   ├── PathContainment.kt   # Pure-JVM canonical containment check (File.isAtOrUnder) for sandbox + disk confinement
 │   │   ├── SandboxPath.kt       # Canonical confinement of host fs_* paths to app roots
@@ -88,7 +89,7 @@ pocket/
 - OpenAI-compatible inference server (configurable URL, API key, model)
 - SSE streaming for real-time responses
 - Tool calling: core/proot tools `exec`, `fs_read`, `fs_list`, `fs_write`, `fs_exists`, `pkg`, `disk`, `serve`, `invocations`, `health`; device tools `location`, `battery`, `wifi`, `clipboard`, `vibrate`, `notify`, `sms_reply`, `sms_read`, `sms_inbox`, `contacts`, `device_info`, `network`, `launch_app`, `torch`; web tools `web_search`, `web_fetch`, `web_render` (`WebTools.kt`); plus one `remote_<agent>` tool per configured remote agent (`RemoteAgentTool` in `ToolRegistry.kt`, name sanitised via `sanitizeRemoteName`)
-- Host `fs_*` tools are confined to the app sandbox: paths must canonicalise under `filesDir`/`cacheDir`/app-specific external files, or use the `/tmp`, `/workspace`, `/disks` mappings (backed by `cacheDir/tmp`, `filesDir/workspace`, `filesDir/disks`); `..`/symlink escapes and arbitrary absolute paths are rejected (`SandboxPath.kt`). The `disk` tool likewise confines import/delete names to the canonical `filesDir/disks` root (`resolveDiskFile` in `AndroidTools.kt`): `../`/symlink escapes and the disks dir itself are rejected, while flat names and `.tar.gz` suffix resolution keep working
+- Host `fs_*` tools are confined to the app sandbox: paths must canonicalise under `filesDir`/`cacheDir`/app-specific external files, or use the `/tmp`, `/workspace`, `/disks` mappings (backed by `cacheDir/tmp`, `filesDir/workspace`, `filesDir/disks`); `..`/symlink escapes and arbitrary absolute paths are rejected (`SandboxPath.kt`). The `disk` tool likewise confines import/delete names to the canonical `filesDir/disks` root (`resolveDiskFile` in `AndroidTools.kt`): `../`/symlink escapes and the disks dir itself are rejected, while flat names and `.tar.gz` suffix resolution keep working. `fs_list` output is bounded by `FsListPolicy.kt` (first 500 entries / 12,000 chars, then a truncation marker naming the total) so a huge directory cannot flood the agent context; the `disk list` and `serve list` joins are deliberately not capped that way — they enumerate user-created disks and supervised processes, which are inherently small sets
 - Headless operation — no UI required for agent execution
 
 ### Event Triggers

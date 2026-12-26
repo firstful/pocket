@@ -2381,6 +2381,98 @@ def check_session_write_cap(rpt, root):
               ".gitea/workflows/static-checks.yaml: push trigger watches session policy tests (session write cap guard)",
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the session write-cap guard would not run on test changes")
 
+def check_bounded_fs_list(rpt, root):
+    """fs_list output in both implementations must be capped (no unbounded join).
+
+    AndroidTools fs_list and ToolRegistry FsListTool used to join every
+    entry from listFiles() into one string, so a directory with thousands
+    of files flooded the agent context/memory -- same unbounded-materialisation
+    class as the subprocess/web/file reads capped elsewhere. Fix: pure-JVM
+    FsListPolicy.formatEntries caps entries (MAX_FS_LIST_ENTRIES) and chars
+    (MAX_FS_LIST_CHARS), keeps the first entries in the original DIR/FILE +
+    size format, and appends a truncation marker with the total count; null/
+    empty listings keep the historical (empty) result. Structural needles only.
+    (Task 41.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    registry_rel = f"{pkg}/tools/ToolRegistry.kt"
+    policy_rel = f"{pkg}/tools/FsListPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/FsListPolicyTest.kt"
+    android_text = read_text(root, android_rel)
+    registry = read_text(root, registry_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    for rel, text in ((android_rel, android_text), (registry_rel, registry)):
+        if text is None:
+            rpt.fail(f"{rel} MISSING (bounded fs_list guard)")
+        else:
+            rpt.check("FsListPolicy.formatEntries(dir.listFiles())" in text,
+                      f"{rel}: fs_list routes through FsListPolicy.formatEntries (bounded)",
+                      f"{rel}: missing FsListPolicy.formatEntries(dir.listFiles()) wiring -- fs_list is unbounded again")
+            rpt.check("dir.listFiles()?.joinToString" not in text,
+                      f"{rel}: no uncapped listFiles join (raw joinToString forbidden)",
+                      f"{rel}: still contains dir.listFiles()?.joinToString -- unbounded fs_list materialisation regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded fs_list policy)")
+    else:
+        rpt.check("object FsListPolicy" in policy and "fun formatEntries(" in policy,
+                  f"{policy_rel}: exposes pure FsListPolicy.formatEntries(...) helper",
+                  f"{policy_rel}: missing FsListPolicy.formatEntries helper")
+        rpt.check("const val MAX_FS_LIST_ENTRIES: Int = 500\n" in policy,
+                  f"{policy_rel}: pins MAX_FS_LIST_ENTRIES = 500",
+                  f"{policy_rel}: missing MAX_FS_LIST_ENTRIES = 500 constant -- fs_list entry cap is not pinned")
+        rpt.check("const val MAX_FS_LIST_CHARS: Int = 12_000\n" in policy,
+                  f"{policy_rel}: pins MAX_FS_LIST_CHARS = 12_000",
+                  f"{policy_rel}: missing MAX_FS_LIST_CHARS = 12_000 constant -- fs_list char cap is not pinned")
+        rpt.check("shown >= entryCap" in policy,
+                  f"{policy_rel}: stops collecting at the entry cap (shown >= entryCap)",
+                  f"{policy_rel}: missing shown >= entryCap stop -- fs_list entries are not capped")
+        rpt.check("nextLength > charCap" in policy,
+                  f"{policy_rel}: stops collecting at the char cap (nextLength > charCap)",
+                  f"{policy_rel}: missing nextLength > charCap stop -- fs_list chars are not capped")
+        rpt.check("files.isNullOrEmpty()" in policy and '"(empty)"' in policy,
+                  f"{policy_rel}: null/empty listings keep the historical (empty) result",
+                  f"{policy_rel}: missing (empty) semantics for null/empty listings")
+        rpt.check("fs_list truncated: showing first " in policy,
+                  f"{policy_rel}: truncation marker names shown/total counts",
+                  f"{policy_rel}: missing fs_list truncated marker -- truncation would be silent")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- FsListPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded fs_list unit tests)")
+    else:
+        for needle, label in (
+                ("class FsListPolicyTest", "FsListPolicyTest class"),
+                ("nullListingIsEmpty", "null listing (empty) case"),
+                ("overEntryCapKeepsFirstWithTruncationMarkerAndTotal", "over-cap marker+total case"),
+                ("charCapTruncatesWithMarker", "char-cap case"),
+                ("MAX_FS_LIST_ENTRIES", "entry-cap pin case"),
+                ("MAX_FS_LIST_CHARS", "char-cap pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded fs_list unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- FsListPolicy tests must stay Android-free pure logic")
+
+    for watched in (policy_rel, android_rel, registry_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded fs_list guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded fs_list guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches fs_list policy tests (bounded fs_list guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded fs_list guard would not run on test changes")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3077,6 +3169,7 @@ def main(argv=None):
     check_bounded_file_reads(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
+    check_bounded_fs_list(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)

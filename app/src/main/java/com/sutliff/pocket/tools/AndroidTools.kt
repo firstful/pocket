@@ -761,11 +761,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
             return try {
                 val dir = resolveSandboxPath(path, ctx)
                 if (!dir.exists() || !dir.isDirectory) return "Not a directory: $path"
-                dir.listFiles()?.joinToString("\n") { f ->
-                    val type = if (f.isDirectory) "DIR" else "FILE"
-                    val size = if (f.isFile) " (${f.length()} bytes)" else ""
-                    "$type  ${f.name}$size"
-                } ?: "(empty)"
+                FsListPolicy.formatEntries(dir.listFiles())
             } catch (e: Exception) {
                 "Error: ${e.message}"
             }
