@@ -2718,6 +2718,96 @@ def check_bounded_clipboard_sms(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded clipboard/sms guard would not run on test changes")
 
 
+def check_bounded_wifi_invocations(rpt, root):
+    """Wifi scan and invocations list output must be char-capped (no unbounded join).
+
+    WifiTool.scan joined every scan result into one string with no size cap,
+    and the invocations list tool joined all selected records (each with
+    event/result previews) into one string with only a count limit — dense
+    Wi-Fi environments or long invocation histories can flood agent
+    context/memory. Fix: ToolTextPolicy.cap() (MAX_TOOL_TEXT_CHARS = 12_000,
+    truncation marker) caps both joined outputs. Segment-scoped. Structural
+    needles only. (Task 44.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    android_text = read_text(root, android_rel)
+    policy = read_text(root, policy_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if android_text is None:
+        rpt.fail(f"{android_rel} MISSING (bounded wifi/invocations guard)")
+    else:
+        # WifiTool.scan segment
+        a = android_text.find("class WifiTool")
+        b = android_text.find("class ClipboardTool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: WifiTool segment found (bounded wifi/invocations guard)",
+                  f"{android_rel}: WifiTool segment missing -- bounded wifi/invocations guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(results.joinToString("\\n")' in seg,
+                  f"{android_rel}: WifiTool.scan caps joined scan results via ToolTextPolicy.cap",
+                  f"{android_rel}: WifiTool.scan missing ToolTextPolicy.cap on joined scan results -- wifi scan output can flood agent context")
+        # The uncapped form would be `return`/expression of joinToString without cap wrapping;
+        # pin that no raw joinToString result is returned uncapped in scan branch.
+        rpt.check('                    results.joinToString("\\n") { r ->' not in seg,
+                  f"{android_rel}: WifiTool.scan has no uncapped joinToString return",
+                  f"{android_rel}: WifiTool.scan still returns uncapped joinToString -- wifi scan output flood regressed")
+        rpt.check('if (results.isEmpty()) return "No networks found"' in seg,
+                  f"{android_rel}: WifiTool.scan keeps empty-results case",
+                  f"{android_rel}: WifiTool.scan lost empty-results case -- scan behavior regressed")
+        rpt.check('"scan" -> {' in seg and '"info" -> {' in seg,
+                  f"{android_rel}: WifiTool keeps scan/info actions",
+                  f"{android_rel}: WifiTool missing scan/info actions -- wifi tool structure regressed")
+
+        # Invocations list segment (anonymous Tool registered inline)
+        a = android_text.find('override val name = "invocations"')
+        b = android_text.find("// Virtual disk / persistent storage tools", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: invocations tool segment found (bounded wifi/invocations guard)",
+                  f"{android_rel}: invocations tool segment missing -- bounded wifi/invocations guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(records.joinToString("\\n\\n")' in seg,
+                  f"{android_rel}: invocations list caps joined output via ToolTextPolicy.cap",
+                  f"{android_rel}: invocations list missing ToolTextPolicy.cap on joined records -- invocations output can flood agent context")
+        rpt.check('                        records.joinToString("\\n\\n") { rec ->' not in seg,
+                  f"{android_rel}: invocations list has no uncapped joinToString return",
+                  f"{android_rel}: invocations list still returns uncapped joinToString -- invocations output flood regressed")
+        rpt.check('coerceIn(1, 50)' in seg,
+                  f"{android_rel}: invocations list keeps limit coercion (1..50)",
+                  f"{android_rel}: invocations list lost limit coercion -- record-count bound regressed")
+        rpt.check('if (records.isEmpty()) return "No invocations recorded."' in seg,
+                  f"{android_rel}: invocations list keeps empty case",
+                  f"{android_rel}: invocations list lost empty case -- invocations list behavior regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded wifi/invocations policy)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap helper (wifi/invocations guard)",
+                  f"{policy_rel}: missing ToolTextPolicy.cap helper")
+        rpt.check("const val MAX_TOOL_TEXT_CHARS: Int = 12_000\n" in policy,
+                  f"{policy_rel}: MAX_TOOL_TEXT_CHARS = 12_000 (wifi/invocations guard)",
+                  f"{policy_rel}: MAX_TOOL_TEXT_CHARS = 12_000 missing -- cap limit regressed")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded wifi/invocations guard)")
+    else:
+        rpt.check("Bounded wifi and invocations tool output" in readme,
+                  "README.md: documents bounded wifi/invocations output (ToolTextPolicy)",
+                  "README.md: missing bounded wifi/invocations ToolTextPolicy documentation -- docs drift from the cap")
+        rpt.check("wifi scan" in readme and "invocations list" in readme and "ToolTextPolicy" in readme,
+                  "README.md: names wifi scan and invocations list bounded by ToolTextPolicy",
+                  "README.md: missing wifi scan/invocations list ToolTextPolicy mention -- docs drift")
+
+    for watched in (android_rel,):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded wifi/invocations guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded wifi/invocations guard would not run on changes there")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3417,6 +3507,7 @@ def main(argv=None):
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)
+    check_bounded_wifi_invocations(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)

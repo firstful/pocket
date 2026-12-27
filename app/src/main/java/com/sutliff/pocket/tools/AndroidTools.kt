@@ -162,9 +162,9 @@ class WifiTool : Tool {
                 "scan" -> {
                     val results = wm.scanResults
                     if (results.isEmpty()) return "No networks found"
-                    results.joinToString("\n") { r ->
+                    ToolTextPolicy.cap(results.joinToString("\n") { r ->
                         "${r.SSID} (${r.level} dBm, ${r.frequency} MHz)"
-                    }
+                    })
                 }
                 else -> "Unknown action: $action"
             }
@@ -923,9 +923,9 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                         val limit = (args["limit"]?.toIntOrNull() ?: 10).coerceIn(1, 50)
                         val records = com.sutliff.pocket.triggers.InvocationStore.read(ctx.context).asReversed().take(limit)
                         if (records.isEmpty()) return "No invocations recorded."
-                        records.joinToString("\n\n") { rec ->
+                        ToolTextPolicy.cap(records.joinToString("\n\n") { rec ->
                             "id=${rec.id} status=${rec.status} source=${rec.source} rule=${rec.ruleName} sender=${rec.sender} ts=${rec.ts}\nevent=${rec.eventPreview.take(160)}\nresult=${rec.result.take(240).ifBlank { if (rec.status == "RUNNING") "(running)" else "(none)" }}"
-                        }
+                        })
                     }
                     else -> "Error: unknown action $action (use list|get|clear)"
                 }
