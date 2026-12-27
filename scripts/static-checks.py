@@ -2898,6 +2898,68 @@ def check_web_render_mode_caps(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the web_render mode caps guard would not run on test changes")
 
 
+def check_bounded_web_search(rpt, root):
+    """WebSearchTool final output must be char-capped (no uncapped result-list join).
+
+    WebSearchTool built the final result as "TIER:ddg\n" + results.joinToString("\n\n")
+    with no size cap (only a max_results count, default 8) -- a verbose result
+    set can flood agent context/memory. web_fetch is already arg-capped
+    (max_chars) and its body reads are bounded; the static-render fallback is
+    bounded too. Fix: wrap the final output in ToolTextPolicy.cap(...).
+    Segment-scoped to WebSearchTool. Structural needles only. (Task 46 / goal 27.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    web = read_text(root, web_rel)
+    policy = read_text(root, policy_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (bounded web_search guard)")
+    else:
+        a = web.find("class WebSearchTool")
+        b = web.find("class WebFetchTool", a + 1) if a >= 0 else -1
+        seg = web[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{web_rel}: WebSearchTool segment found (bounded web_search guard)",
+                  f"{web_rel}: WebSearchTool segment missing -- bounded web_search guard cannot scope")
+        # positive: final output capped via ToolTextPolicy.cap
+        rpt.check('ToolTextPolicy.cap("TIER:ddg' in seg and 'results.joinToString("\\n\\n"))' in seg,
+                  f'{web_rel}: web_search final output capped via ToolTextPolicy.cap("TIER:ddg" + results.joinToString)',
+                  f'{web_rel}: web_search final output missing ToolTextPolicy.cap wrapping -- uncapped result-list can flood agent context')
+        # negative: forbid the uncapped bare join return (bare "TIER:ddg expression at line start)
+        rpt.check(re.search(r'^\s*"TIER:ddg', seg, re.MULTILINE) is None,
+                  f"{web_rel}: web_search has no uncapped TIER:ddg join expression",
+                  f"{web_rel}: web_search still has an uncapped TIER:ddg join expression -- context-flood regressed")
+        # keep count limit
+        rpt.check("coerceIn(1, 20)" in seg,
+                  f"{web_rel}: web_search keeps the max_results count limit (coerceIn(1, 20))",
+                  f"{web_rel}: web_search lost the max_results count limit -- result-count bound regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded web_search policy)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap helper (bounded web_search guard)",
+                  f"{policy_rel}: missing ToolTextPolicy.cap helper")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded web_search guard)")
+    else:
+        rpt.check("Bounded web search output" in readme,
+                  "README.md: documents bounded web_search output",
+                  "README.md: missing 'Bounded web search output' bullet -- docs drift from the web_search cap")
+        rpt.check("web_search" in readme and "ToolTextPolicy.cap" in readme,
+                  "README.md: names web_search ToolTextPolicy.cap",
+                  "README.md: missing web_search/ToolTextPolicy.cap mention -- docs drift")
+
+    rpt.check(web_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {web_rel} (bounded web_search guard)",
+              f".gitea/workflows/static-checks.yaml: push paths do not watch {web_rel} -- the bounded web_search guard would not run on changes there")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3599,6 +3661,7 @@ def main(argv=None):
     check_bounded_clipboard_sms(rpt, root)
     check_bounded_wifi_invocations(rpt, root)
     check_web_render_mode_caps(rpt, root)
+    check_bounded_web_search(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)

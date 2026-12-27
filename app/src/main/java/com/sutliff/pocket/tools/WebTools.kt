@@ -129,7 +129,7 @@ class WebSearchTool : Tool {
                     Telemetry.log(app, "web_search_error", mapOf("error" to "no_results", "duration_ms" to durationMs.toString()))
                     return "No results found for: $query"
                 }
-                "TIER:ddg\n" + results.joinToString("\n\n")
+                ToolTextPolicy.cap("TIER:ddg\n" + results.joinToString("\n\n"))
             }
         } catch (e: Exception) {
             val durationMs = System.currentTimeMillis() - startMs
