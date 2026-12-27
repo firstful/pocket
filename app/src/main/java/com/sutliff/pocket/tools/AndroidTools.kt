@@ -204,12 +204,13 @@ class ClipboardTool : Tool {
                 "get" -> {
                     val clip = cm.primaryClip
                     if (clip == null || clip.itemCount == 0) return "Clipboard empty"
-                    clip.getItemAt(0).text?.toString() ?: "Clipboard empty"
+                    val raw = clip.getItemAt(0).text?.toString() ?: return "Clipboard empty"
+                    ToolTextPolicy.cap(raw)
                 }
                 "set" -> {
                     val text = args["text"] ?: return "No text provided"
                     cm.setPrimaryClip(ClipData.newPlainText("agent", text))
-                    "Clipboard set: $text"
+                    "Clipboard set: ${ToolTextPolicy.cap(text)}"
                 }
                 else -> "Unknown action"
             }
@@ -409,7 +410,7 @@ class SmsReadTool : Tool {
             if (results.isEmpty()) {
                 return "No SMS messages found" + (address?.let { " for $it" } ?: "")
             }
-            results.joinToString("\n")
+            ToolTextPolicy.cap(results.joinToString("\n"))
         } catch (e: SecurityException) {
             SmsPermissions.DISABLED_MESSAGE
         } catch (e: Exception) {

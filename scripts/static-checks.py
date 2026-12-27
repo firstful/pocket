@@ -2585,6 +2585,139 @@ def check_bounded_contacts(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded contacts guard would not run on test changes")
 
 
+def check_bounded_clipboard_sms(rpt, root):
+    """ClipboardTool and SmsReadTool output must be char-capped (no unbounded echo/join).
+
+    ClipboardTool.get returned the clip text verbatim and set echoed the
+    full text, while SmsReadTool joined all message bodies into one string
+    with only a count limit (sms_inbox delegates to it) -- a large
+    clipboard or SMS thread can flood agent context/memory. Fix: pure-JVM
+    ToolTextPolicy.cap (MAX_TOOL_TEXT_CHARS = 12_000, truncation marker)
+    caps the returned clip text, the set echo (the full text is still
+    written to the system clipboard), and the joined SMS output.
+    Segment-scoped to each tool. Structural needles only. (Task 43.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/ToolTextPolicyTest.kt"
+    android_text = read_text(root, android_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if android_text is None:
+        rpt.fail(f"{android_rel} MISSING (bounded clipboard/sms guard)")
+    else:
+        # ClipboardTool segment
+        a = android_text.find("class ClipboardTool")
+        b = android_text.find("class VibrateTool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: ClipboardTool segment found (bounded clipboard/sms guard)",
+                  f"{android_rel}: ClipboardTool segment missing -- bounded clipboard/sms guard cannot scope")
+        rpt.check("val raw = clip.getItemAt(0).text?.toString()" in seg,
+                  f"{android_rel}: ClipboardTool.get captures clip text before capping",
+                  f"{android_rel}: ClipboardTool.get no longer captures clip text as raw -- cap wiring regressed")
+        rpt.check("ToolTextPolicy.cap(raw)" in seg,
+                  f"{android_rel}: ClipboardTool.get caps clip text via ToolTextPolicy.cap(raw)",
+                  f"{android_rel}: ClipboardTool.get missing ToolTextPolicy.cap(raw) -- verbatim clipboard text can flood agent context")
+        rpt.check("ToolTextPolicy.cap(text)" in seg,
+                  f"{android_rel}: ClipboardTool.set echoes capped text via ToolTextPolicy.cap(text)",
+                  f"{android_rel}: ClipboardTool.set missing ToolTextPolicy.cap(text) -- full-text echo can flood agent context")
+        rpt.check('"Clipboard set: $text"' not in seg,
+                  f"{android_rel}: ClipboardTool.set has no uncapped full-text echo",
+                  f"{android_rel}: ClipboardTool.set still echoes uncapped full text -- context-flood regressed")
+        rpt.check('ClipData.newPlainText("agent", text)' in seg,
+                  f"{android_rel}: ClipboardTool.set still writes the full text to the system clipboard",
+                  f"{android_rel}: ClipboardTool.set no longer writes the full text to the system clipboard -- cap must only apply to the echo")
+
+        # SmsReadTool segment
+        a = android_text.find("class SmsReadTool")
+        b = android_text.find("class SmsInboxTool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: SmsReadTool segment found (bounded clipboard/sms guard)",
+                  f"{android_rel}: SmsReadTool segment missing -- bounded clipboard/sms guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(results.joinToString("\\n"))' in seg,
+                  f"{android_rel}: SmsReadTool caps joined output via ToolTextPolicy.cap(results.joinToString)",
+                  f"{android_rel}: SmsReadTool missing ToolTextPolicy.cap(results.joinToString) -- uncapped SMS body join regressed")
+        rpt.check('results.joinToString("\\n")\n        } catch' not in seg,
+                  f"{android_rel}: SmsReadTool does not return an uncapped join",
+                  f"{android_rel}: SmsReadTool still returns an uncapped results.joinToString -- SMS body flood regressed")
+        rpt.check("coerceIn(1, 100)" in seg,
+                  f"{android_rel}: SmsReadTool keeps the count limit (coerceIn(1, 100))",
+                  f"{android_rel}: SmsReadTool lost the count limit -- message-count bound regressed")
+
+        # SmsInboxTool delegates (inherits cap)
+        a = android_text.find("class SmsInboxTool")
+        b = android_text.find("class ContactsTool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check("SmsReadTool().execute(" in seg,
+                  f"{android_rel}: SmsInboxTool delegates to SmsReadTool (inherits bounded output)",
+                  f"{android_rel}: SmsInboxTool no longer delegates to SmsReadTool -- bounded-output inheritance lost")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded clipboard/sms policy)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap helper",
+                  f"{policy_rel}: missing ToolTextPolicy.cap helper")
+        for needle, label in (
+                ("const val MAX_TOOL_TEXT_CHARS: Int = 12_000\n", "MAX_TOOL_TEXT_CHARS = 12_000"),
+                ("const val TRUNCATED_MARKER: String = \"\\n...[text truncated]\"\n", "TRUNCATED_MARKER constant"),
+                ("text.take(limit)", "cap takes the bounded prefix"),
+                ("coerceAtLeast(0)", "negative maxChars clamped to 0"),
+        ):
+            rpt.check(needle in policy,
+                      f"{policy_rel}: {label}",
+                      f"{policy_rel}: missing {needle!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- ToolTextPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded clipboard/sms unit tests)")
+    else:
+        for needle, label in (
+                ("class ToolTextPolicyTest", "ToolTextPolicyTest class"),
+                ("capUnderLimitReturnsUnchanged", "under-limit case"),
+                ("capExactlyAtLimitReturnsUnchanged", "exact-limit case"),
+                ("capOverLimitTruncatesAndAppendsMarker", "over-limit truncation case"),
+                ("capNegativeLimitTreatedAsZero", "negative-limit case"),
+                ("capEmptyString", "empty-string case"),
+                ("capDefaultLimitPinsTwelveThousand", "default 12_000 limit pin case"),
+                ("12_000", "12_000 literal pinned in test"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- clipboard/SMS cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- ToolTextPolicy tests must stay Android-free pure logic")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded clipboard/sms guard)")
+    else:
+        rpt.check("ToolTextPolicy.kt" in readme and "Bounded clipboard and SMS tool output" in readme,
+                  "README.md: documents bounded clipboard/SMS output (ToolTextPolicy)",
+                  "README.md: missing bounded clipboard/SMS ToolTextPolicy documentation -- docs drift from the cap")
+        rpt.check("clipboard get" in readme and "sms_inbox" in readme and "ToolTextPolicyTest.kt" in readme,
+                  "README.md: names clipboard/sms_inbox and ToolTextPolicyTest.kt",
+                  "README.md: missing clipboard/sms_inbox/ToolTextPolicyTest.kt mention -- docs drift")
+
+    for watched in (policy_rel, android_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded clipboard/sms guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded clipboard/sms guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches clipboard/SMS policy tests (bounded clipboard/sms guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded clipboard/sms guard would not run on test changes")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3283,6 +3416,7 @@ def main(argv=None):
     check_session_write_cap(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
+    check_bounded_clipboard_sms(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
