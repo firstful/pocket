@@ -2808,6 +2808,96 @@ def check_bounded_wifi_invocations(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded wifi/invocations guard would not run on changes there")
 
 
+def check_web_render_mode_caps(rpt, root):
+    """web_render outline/find modes must honour max_chars (no uncapped mode output).
+
+    WebRenderTool.execute parsed a caller-supplied max_chars but only the
+    section and full modes used it: outline joined every heading into one
+    string with no cap, and find returned up to max_matches snippets (each
+    ~2*context_chars plus section header) also uncapped -- a large rendered
+    page can return hundreds of thousands of chars and flood agent context.
+    Fix: outline and find results are capped via ToolTextPolicy.cap(..., maxChars)
+    and the section/full truncations share a webRenderTruncatedMarker naming
+    max_chars. Structural needles only. (Task 45 / goal 26.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/ToolTextPolicyTest.kt"
+    web = read_text(root, web_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (web_render mode caps guard)")
+    else:
+        a = web.find("class WebRenderTool")
+        seg = web[a:] if a >= 0 else ""
+        rpt.check(bool(seg),
+                  f"{web_rel}: WebRenderTool segment found (web_render mode caps guard)",
+                  f"{web_rel}: WebRenderTool segment missing -- web_render mode caps guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(outline, maxChars)' in seg,
+                  f"{web_rel}: outline mode caps output via ToolTextPolicy.cap(outline, maxChars)",
+                  f"{web_rel}: outline mode missing ToolTextPolicy.cap(outline, maxChars) -- outline output ignores max_chars")
+        rpt.check('ToolTextPolicy.cap(findOut, maxChars)' in seg,
+                  f"{web_rel}: find mode caps output via ToolTextPolicy.cap(findOut, maxChars)",
+                  f"{web_rel}: find mode missing ToolTextPolicy.cap(findOut, maxChars) -- find output ignores max_chars")
+        rpt.check('val outline = if (hs.isEmpty())' in seg and 'val findOut = buildString {' in seg,
+                  f"{web_rel}: outline/find results are materialised (outline/findOut) before capping",
+                  f"{web_rel}: outline/find results not materialised before the caps -- mode-cap wiring regressed")
+        # positive structural: the outline branch materialises `val outline = ...` (capped shape);
+        # the uncapped bare-branch shape has no such assignment before the cap call.
+        rpt.check('val outline = if (hs.isEmpty())' in seg,
+                  f"{web_rel}: outline branch materialises val outline before capping",
+                  f"{web_rel}: outline branch does not materialise val outline -- outline output is the uncapped bare branch")
+        rpt.check('webRenderTruncatedMarker' in seg and 'body.take(maxChars) + webRenderTruncatedMarker' in seg,
+                  f"{web_rel}: section truncation uses the shared webRenderTruncatedMarker",
+                  f"{web_rel}: section mode missing webRenderTruncatedMarker truncation")
+        rpt.check('body.take(maxChars) + "\\n[... section truncated ...]"' not in seg,
+                  f"{web_rel}: section mode has no stale literal truncation marker",
+                  f"{web_rel}: section mode still uses stale literal truncation marker instead of webRenderTruncatedMarker")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (web_render mode caps policy)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap helper (web_render mode caps guard)",
+                  f"{policy_rel}: missing ToolTextPolicy.cap helper")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (web_render mode caps tests)")
+    else:
+        rpt.check("webRenderModeCapHonoursCallerMaxChars" in test,
+                  f"{test_rel}: covers web_render-mode cap at caller max_chars (webRenderModeCapHonoursCallerMaxChars)",
+                  f"{test_rel}: missing webRenderModeCapHonoursCallerMaxChars case -- web_render mode-cap coverage was gutted")
+        rpt.check("ToolTextPolicy.cap" in test,
+                  f"{test_rel}: exercises ToolTextPolicy.cap (web_render mode caps guard)",
+                  f"{test_rel}: missing ToolTextPolicy.cap usage -- web_render mode-cap tests gutted")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM web_render-mode-cap tests (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- web_render mode-cap tests must stay Android-free")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (web_render mode caps guard)")
+    else:
+        rpt.check("outline" in readme and "find" in readme and "max_chars" in readme,
+                  "README.md: documents web_render outline/find max_chars capping",
+                  "README.md: missing web_render outline/find max_chars documentation -- docs drift from the cap")
+        rpt.check("Web render output capped" in readme,
+                  "README.md: names the bounded web_render output bullet",
+                  "README.md: missing 'Web render output capped' bullet -- docs drift from the web_render mode caps")
+
+    rpt.check(web_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {web_rel} (web_render mode caps guard)",
+              f".gitea/workflows/static-checks.yaml: push paths do not watch {web_rel} -- the web_render mode caps guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches the web_render mode-cap tests (app/src/test/**)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the web_render mode caps guard would not run on test changes")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3508,6 +3598,7 @@ def main(argv=None):
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)
     check_bounded_wifi_invocations(rpt, root)
+    check_web_render_mode_caps(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)

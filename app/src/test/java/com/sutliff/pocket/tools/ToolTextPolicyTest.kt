@@ -53,6 +53,21 @@ class ToolTextPolicyTest {
     }
 
     @Test
+    fun webRenderModeCapHonoursCallerMaxChars() {
+        // web_render outline/find: a rendered page can yield a huge outline
+        // or find output; the caller max_chars (e.g. 4000 default, 50000 max)
+        // must bound it, not the 12k ToolTextPolicy default.
+        val bigOutline = "# Heading\n" + "x".repeat(50_000)
+        val capped = ToolTextPolicy.cap(bigOutline, maxChars = 500)
+        assertTrue(capped.length <= 500 + ToolTextPolicy.TRUNCATED_MARKER.length)
+        assertTrue(capped.endsWith(ToolTextPolicy.TRUNCATED_MARKER))
+        assertFalse(capped.contains("x".repeat(50_000)))
+        // Small output under the caller limit is returned unchanged.
+        val small = "# A\n- [H1] A (line 1, #a)\n"
+        assertEquals(small, ToolTextPolicy.cap(small, maxChars = 4000))
+    }
+
+    @Test
     fun capZeroLimitReturnsMarkerOnly() {
         val out = ToolTextPolicy.cap("hello", maxChars = 0)
         assertEquals(ToolTextPolicy.TRUNCATED_MARKER, out)

@@ -641,6 +641,8 @@ class WebRenderTool : Tool {
     private fun stripTags(s: String): String =
         android.text.Html.fromHtml(s, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
 
+    private val webRenderTruncatedMarker = "\n[... web_render truncated at max_chars ...]"
+
     private fun cleanHtml(html: String): String =
         html
             .replace(Regex("<script[^>]*>.*?</script>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
@@ -727,8 +729,7 @@ class WebRenderTool : Tool {
         return when (mode) {
             "outline" -> {
                 val hs = headingsOf(text)
-                if (hs.isEmpty()) "No headings found in: $url"
-                else buildString {
+                val outline = if (hs.isEmpty()) "No headings found in: $url" else buildString {
                     appendLine("# Outline: $url")
                     appendLine("Headings: ${hs.size}")
                     appendLine()
@@ -736,6 +737,7 @@ class WebRenderTool : Tool {
                         appendLine("${"  ".repeat((h.level - 1).coerceAtLeast(0))}- [H${h.level}] ${h.text} (line ${h.line}, #${h.anchor})")
                     }
                 }
+                ToolTextPolicy.cap(outline, maxChars)
             }
             "find" -> {
                 if (query.isBlank()) return "Error: find mode requires 'query'"
@@ -758,7 +760,7 @@ class WebRenderTool : Tool {
                     val sec = if (nearest != null) " | section: ${nearest.text} (#${nearest.anchor})" else ""
                     matches.add("## Match $count — line $lineNo$sec\n$prefix$snippet$suffix")
                 }
-                buildString {
+                val findOut = buildString {
                     appendLine("# Find: \"$query\"")
                     appendLine("URL: $url")
                     appendLine("Matches: ${matches.size}" + if (truncated) " (more available)" else "")
@@ -766,6 +768,7 @@ class WebRenderTool : Tool {
                     if (matches.isEmpty()) appendLine("No matches found.")
                     else matches.forEach { appendLine(it); appendLine() }
                 }
+                ToolTextPolicy.cap(findOut, maxChars)
             }
             "section" -> {
                 val q = (if (section.isNotBlank()) section else query).trim()
@@ -788,7 +791,7 @@ class WebRenderTool : Tool {
                 val endIdx = hs.drop(idx + 1).firstOrNull { it.level <= h.level }?.line?.minus(1)?.coerceAtLeast(startIdx)
                     ?: lines.size
                 val body = lines.subList(startIdx, endIdx.coerceAtMost(lines.size)).joinToString("\n").trim()
-                val trimmed = if (body.length > maxChars) body.take(maxChars) + "\n[... section truncated ...]" else body
+                val trimmed = if (body.length > maxChars) body.take(maxChars) + webRenderTruncatedMarker else body
                 buildString {
                     appendLine("# Section: ${h.text}")
                     appendLine("URL: $url  |  Anchor: #${h.anchor}  |  Level: H${h.level}")
