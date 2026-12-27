@@ -34,7 +34,7 @@ object TriggerLog {
             synchronized(lock) {
                 val f = file(context)
                 val list = readUnlocked(f).toMutableList()
-                list.add(entry)
+                list.add(TriggerLogPolicy.cap(entry))
                 val trimmed = if (list.size > MAX) list.takeLast(MAX) else list
                 f.writeText(json.encodeToString(trimmed))
             }

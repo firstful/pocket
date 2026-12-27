@@ -67,6 +67,7 @@ pocket/
 │   │   ├── NotificationTriggerService.kt  # Notification listener → agent session
 │   │   ├── SmsTriggerReceiver.kt    # SMS regex → agent session (+ SMS reply)
 │   │   ├── TriggerLog.kt            # Bounded on-device trigger activity log
+│   │   ├── TriggerLogPolicy.kt      # Pure-JVM TriggerLog field caps at the store boundary (event/pkg/preview/detail)
 │   │   └── TriggerStore.kt          # Trigger rules (TriggerRule) for SMS/call/notification
 │   └── ui/
 │       ├── AppNavigation.kt         # NavHost: Chat start destination + Settings routes
@@ -216,6 +217,7 @@ Already shipped (earlier versions of this list had these as TODOs — they are i
 - **Bounded clipboard and SMS tool output** — `clipboard get` returns the clip text capped by `tools/ToolTextPolicy.kt` (12,000 chars, truncation marker) instead of verbatim; `clipboard set` still writes the full text to the system clipboard but echoes only the capped value. `sms_read` caps the joined message list with the same helper (count limit unchanged: 1..100, default 20), and `sms_inbox` delegates to `sms_read` so it inherits the cap. Pure cap decisions are covered by `ToolTextPolicyTest.kt` (JUnit4, plain JVM).
 - **Bounded wifi and invocations tool output** — `wifi scan` caps the joined scan-result list and `invocations list` caps the joined invocation-record list via `tools/ToolTextPolicy.kt` (12,000 chars, truncation marker) so dense scans or long histories cannot flood agent context/memory; count/limit semantics (invocations list coerced 1..50) are unchanged.
 - **Bounded network/telemetry HTTP bodies + SSE lines** — every remaining whole-body read in `network/RookClient.kt`, `network/RemoteAgentClient.kt`, `network/InferenceClient.kt`, `network/ConfigImportClient.kt`, and `telemetry/Telemetry.kt` now goes through `BoundedProcessOutput.readBounded(...)` over `byteStream()`: success bodies at the 512,000-byte default cap, error bodies at `DEFAULT_MAX_ERROR_BODY_BYTES` (8,000), and the Telemetry drain-and-discard at the error cap. The three SSE streaming loops (`RookClient`, `RemoteAgentClient`, `InferenceClient.streamChat`) read lines via `BoundedLineReader` (`MAX_SSE_LINE_BYTES` = 1,000,000 per line, chunk-scanned so a newline-free stream cannot buffer unboundedly); oversized lines are skipped and logged with emit-per-line semantics otherwise unchanged, and a truncated `ConfigImportClient` payload is rejected as invalid. Pure cap/line decisions are covered by `BoundedProcessOutputTest.kt` (JUnit4, plain JVM).
+- **Bounded TriggerLog writes** — `triggers/TriggerLog.kt` now routes every append through `triggers/TriggerLogPolicy.kt` (`cap(entry)`): event 64, pkg 128, preview 200, detail 500 chars (limits >= current `NotificationTriggerService` caller `.take()` usage, covers the 120-160 preview and 300 detail shapes unchanged). This defends the 100-entry log at the store boundary so a noisy/future caller cannot bloat it toward the 1 MiB bounded read cap and trigger quarantine/loss. Pure cap decisions are covered by `TriggerLogPolicyTest.kt` (JUnit4, plain JVM).
 
 Still open:
 

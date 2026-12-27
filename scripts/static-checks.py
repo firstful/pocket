@@ -3001,6 +3001,93 @@ def check_trigger_log_invocation_quarantine(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push paths do not watch {rel} -- the {label} quarantine guard would not run on changes there")
 
 
+def check_trigger_log_field_caps(rpt, root):
+    """TriggerLog writes must be capped at the store boundary (TriggerLogPolicy).
+
+    TriggerLog.append() used to persist Entry fields as-is. Current callers
+    .take() previews/details, but the store was undefended: a noisy or future
+    caller could bloat the 100-entry log toward the 1 MiB bounded read cap
+    (BoundedFileRead.readTextBounded), causing quarantine/loss on next read.
+    Fix: pure-JVM TriggerLogPolicy.cap caps event/pkg/preview/detail with
+    limits >= current caller usage, wired into append() before write.
+    Structural needles only (never comments). (Task 47.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    store_rel = f"{pkg}/triggers/TriggerLog.kt"
+    policy_rel = f"{pkg}/triggers/TriggerLogPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/triggers/TriggerLogPolicyTest.kt"
+    store = read_text(root, store_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if store is None:
+        rpt.fail(f"{store_rel} MISSING (trigger log field caps guard)")
+    else:
+        rpt.check("TriggerLogPolicy.cap(entry)" in store,
+                  f"{store_rel}: write path caps via TriggerLogPolicy.cap(entry)",
+                  f"{store_rel}: missing TriggerLogPolicy.cap(entry) wiring -- TriggerLog writes are unbounded and can grow past the 1MiB read cap")
+        rpt.check("list.add(TriggerLogPolicy.cap(entry))" in store,
+                  f"{store_rel}: capped entry is what gets appended (list.add)",
+                  f"{store_rel}: capped entry not appended -- append() must persist the capped copy")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (trigger log field caps policy)")
+    else:
+        rpt.check("object TriggerLogPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure TriggerLogPolicy.cap(...) helper",
+                  f"{policy_rel}: missing TriggerLogPolicy.cap helper (pure-JVM store-boundary caps)")
+        for const_name, value in (
+            ("MAX_EVENT_CHARS", "64"),
+            ("MAX_PKG_CHARS", "128"),
+            ("MAX_PREVIEW_CHARS", "200"),
+            ("MAX_DETAIL_CHARS", "500"),
+        ):
+            rpt.check(f"const val {const_name}: Int = {value}\n" in policy,
+                      f"{policy_rel}: pins {const_name} = {value}",
+                      f"{policy_rel}: missing {const_name} = {value} constant -- trigger log field cap is not pinned")
+        rpt.check("event = entry.event.take(e)" in policy,
+                  f"{policy_rel}: caps event via take(e)",
+                  f"{policy_rel}: missing event cap (take(e)) -- oversized event token can bloat the log")
+        rpt.check("preview = entry.preview.take(pr)" in policy,
+                  f"{policy_rel}: caps preview via take(pr)",
+                  f"{policy_rel}: missing preview cap (take(pr)) -- oversized preview can bloat the log")
+        rpt.check("detail = entry.detail.take(d)" in policy,
+                  f"{policy_rel}: caps detail via take(d)",
+                  f"{policy_rel}: missing detail cap (take(d)) -- oversized detail can bloat the log")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- TriggerLogPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (trigger log field caps unit tests)")
+    else:
+        for needle, label in (
+                ("class TriggerLogPolicyTest", "TriggerLogPolicyTest class"),
+                ("capsAllStringFields", "caps-all-fields case"),
+                ("knownCallerShapesUnchanged", "caller-shapes-preserved case"),
+                ("MAX_EVENT_CHARS", "MAX_EVENT_CHARS pin case"),
+                ("MAX_PREVIEW_CHARS", "MAX_PREVIEW_CHARS pin case"),
+                ("MAX_DETAIL_CHARS", "MAX_DETAIL_CHARS pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- trigger log field-cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- TriggerLogPolicy tests must stay Android-free pure logic")
+
+    for watched in (store_rel, policy_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (trigger log field caps guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the trigger log field-caps guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches trigger log field caps tests (trigger log field caps guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the trigger log field-caps guard would not run on test changes")
+
+
 def check_bounded_network_bodies(rpt, root):
     """Network/telemetry HTTP bodies must be read through the bounded helper.
 
@@ -3663,6 +3750,7 @@ def main(argv=None):
     check_web_render_mode_caps(rpt, root)
     check_bounded_web_search(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
+    check_trigger_log_field_caps(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
