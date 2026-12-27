@@ -2960,6 +2960,90 @@ def check_bounded_web_search(rpt, root):
               f".gitea/workflows/static-checks.yaml: push paths do not watch {web_rel} -- the bounded web_search guard would not run on changes there")
 
 
+def check_web_fetch_explicit_truncation(rpt, root):
+    """WebFetchTool must mark truncation explicitly (no silent take truncation).
+
+    WebFetchTool returned the extracted text cut bare at max_chars: the size
+    was bounded, but truncation was silent, so the agent could not tell a
+    truncated page from a complete one -- unlike every other capped tool.
+    Fix: return ToolTextPolicy.cap(text, maxChars), which appends the shared
+    TRUNCATED_MARKER. Segment-scoped to WebFetchTool (web_render section/full
+    modes legitimately truncate with their own max_chars marker). The cap
+    behaviour itself is already covered by the pure-JVM ToolTextPolicyTest
+    caller-max_chars/marker cases, reused here -- no new test needed.
+    Structural needles only. (Task 48 / goal 29.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/ToolTextPolicyTest.kt"
+    web = read_text(root, web_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (web_fetch explicit-truncation guard)")
+    else:
+        a = web.find("class WebFetchTool")
+        b = web.find("object WebRenderManager", a + 1) if a >= 0 else -1
+        seg = web[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{web_rel}: WebFetchTool segment found (web_fetch explicit-truncation guard)",
+                  f"{web_rel}: WebFetchTool segment missing -- web_fetch explicit-truncation guard cannot scope")
+        rpt.check("ToolTextPolicy.cap(text, maxChars)" in seg,
+                  f"{web_rel}: web_fetch returns ToolTextPolicy.cap(text, maxChars)",
+                  f"{web_rel}: web_fetch missing ToolTextPolicy.cap(text, maxChars) -- truncation regressed to silent")
+        rpt.check("text.take(maxChars)" not in seg,
+                  f"{web_rel}: web_fetch has no silent bare take truncation",
+                  f"{web_rel}: web_fetch still truncates silently via take(maxChars) -- agent cannot tell partial from complete")
+        rpt.check("coerceIn(500, 20000)" in seg,
+                  f"{web_rel}: web_fetch keeps the max_chars arg bound (coerceIn(500, 20000))",
+                  f"{web_rel}: web_fetch lost the max_chars arg bound -- caller-supplied cap regressed")
+        rpt.check('"No content extracted from: $url"' in seg,
+                  f"{web_rel}: web_fetch keeps the blank-page message",
+                  f"{web_rel}: web_fetch lost the blank-page message -- empty-extraction behaviour regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (web_fetch explicit-truncation policy)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy and "const val TRUNCATED_MARKER" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap + TRUNCATED_MARKER (web_fetch guard)",
+                  f"{policy_rel}: missing ToolTextPolicy.cap/TRUNCATED_MARKER helper")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (web_fetch explicit-truncation tests)")
+    else:
+        rpt.check("capOverLimitTruncatesAndAppendsMarker" in test and "ToolTextPolicy.TRUNCATED_MARKER" in test,
+                  f"{test_rel}: reused cap coverage pins the truncation marker (capOverLimitTruncatesAndAppendsMarker)",
+                  f"{test_rel}: missing capOverLimitTruncatesAndAppendsMarker/TRUNCATED_MARKER coverage -- web_fetch marker behaviour untested")
+        rpt.check("webRenderModeCapHonoursCallerMaxChars" in test,
+                  f"{test_rel}: reused caller-max_chars cap coverage present (webRenderModeCapHonoursCallerMaxChars)",
+                  f"{test_rel}: missing caller-max_chars cap coverage -- web_fetch max_chars behaviour untested")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM web_fetch cap tests (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- web_fetch cap tests must stay Android-free")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (web_fetch explicit-truncation guard)")
+    else:
+        rpt.check("ToolTextPolicy.cap(text, maxChars)" in readme and "explicit marker" in readme,
+                  "README.md: documents web_fetch ToolTextPolicy.cap(text, maxChars) explicit marker",
+                  "README.md: missing web_fetch ToolTextPolicy.cap(text, maxChars)/explicit-marker mention -- docs drift")
+        rpt.check("web_fetch" in readme,
+                  "README.md: names web_fetch",
+                  "README.md: missing web_fetch mention -- docs drift")
+
+    rpt.check(web_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {web_rel} (web_fetch explicit-truncation guard)",
+              f".gitea/workflows/static-checks.yaml: push paths do not watch {web_rel} -- the web_fetch guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches the web_fetch cap tests (app/src/test/**)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the web_fetch guard would not run on test changes")
+
+
 def check_trigger_log_invocation_quarantine(rpt, root):
     """TriggerLog/InvocationStore must quarantine corrupt/oversized reads (no silent evidence loss).
 
@@ -3749,6 +3833,7 @@ def main(argv=None):
     check_bounded_wifi_invocations(rpt, root)
     check_web_render_mode_caps(rpt, root)
     check_bounded_web_search(rpt, root)
+    check_web_fetch_explicit_truncation(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
     check_trigger_log_field_caps(rpt, root)
     check_bounded_network_bodies(rpt, root)

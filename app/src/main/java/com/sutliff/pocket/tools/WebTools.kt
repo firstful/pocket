@@ -224,7 +224,7 @@ class WebFetchTool : Tool {
                     .replace(Regex("\\s+"), " ").trim()
                 Log.d(tag, "done cleaned_len=${text.length} duration_ms=$durationMs")
                 Telemetry.log(app, "web_fetch_done", mapOf("result_length" to text.length.toString(), "duration_ms" to durationMs.toString()))
-                if (text.isBlank()) "No content extracted from: $url" else text.take(maxChars)
+                if (text.isBlank()) "No content extracted from: $url" else ToolTextPolicy.cap(text, maxChars)
             }
         } catch (e: Exception) {
             val durationMs = System.currentTimeMillis() - startMs
