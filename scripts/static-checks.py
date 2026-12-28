@@ -3953,6 +3953,68 @@ def check_headless_stream_collect_guard(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- stream-collect guard would not run on relevant pushes")
 
 
+def check_agent_session_stream_collect_guard(rpt, root):
+    """AgentSessionManager must not swallow CancellationException or execute partial tool calls after a broken stream.
+
+    Main chat loop + @rook path both collect SSE streams. Task 51 fixed the
+    HeadlessAgentRuntime; task 52 applies the same invariant to
+    AgentSessionManager: rethrow CancellationException in stream-collect
+    catches, and on a main-loop stream error skip executing possibly-partial
+    tool calls / do not fake normal completion (persist partial safely,
+    return). (Task 52.)
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    text = read_text(root, rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    if text is None:
+        rpt.fail(f"{rel} MISSING (agent session stream.collect guard)")
+        return
+
+    # --- @rook path: CancellationException must not be swallowed ---
+    rook_anchor = text.find("client.streamResponses(rookInput, onPhase = onStatus).collect")
+    rook_seg = text[rook_anchor:rook_anchor + 1200] if rook_anchor >= 0 else ""
+    i_rook_collect = rook_seg.find("client.streamResponses(rookInput, onPhase = onStatus).collect")
+    i_rook_cancel = rook_seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+    i_rook_rethrow = rook_seg.find("throw e", i_rook_cancel) if i_rook_cancel >= 0 else -1
+    i_rook_err = rook_seg.find("} catch (e: Exception) {")
+    i_rook_finally = rook_seg.find("} finally {")
+    rpt.check(0 <= i_rook_collect < i_rook_cancel < i_rook_rethrow < i_rook_err < i_rook_finally,
+              f"{rel}: @rook stream.collect rethrows CancellationException before generic error handling",
+              f"{rel}: @rook stream.collect swallows CancellationException or lacks structured catches -- cancellation can be misreported as a Rook connection error")
+
+    # --- Main chat loop: broken stream must not execute partial tool calls / fake completion ---
+    main_anchor = text.find("var streamError: String? = null")
+    main_seg = text[main_anchor:main_anchor + 3200] if main_anchor >= 0 else ""
+    i_decl = main_seg.find("var streamError: String? = null")
+    i_collect = main_seg.find("stream.collect { chunk ->")
+    i_inner_cancel = main_seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+    i_inner_rethrow = main_seg.find("throw e", i_inner_cancel) if i_inner_cancel >= 0 else -1
+    i_inner_err = main_seg.find("} catch (e: Exception) {")
+    # outer catches come after the inner try closes; find the next CancellationException catch after inner_err
+    i_outer_cancel = main_seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_inner_err) if i_inner_err >= 0 else -1
+    i_outer_rethrow = main_seg.find("throw e", i_outer_cancel) if i_outer_cancel >= 0 else -1
+    i_outer_err = main_seg.find("} catch (e: Exception) {", i_outer_cancel) if i_outer_cancel >= 0 else -1
+    i_seterr = main_seg.find('streamError = e.message ?: "connection error"', i_outer_err) if i_outer_err >= 0 else -1
+    i_guard = main_seg.find("if (streamError != null) {")
+    i_partial = main_seg.find("val partial = contentBuilder.toString()", i_guard) if i_guard >= 0 else -1
+    i_save = main_seg.find("saveCurrentSession()", i_guard) if i_guard >= 0 else -1
+    # Standalone return (not a comment). Use a distinctive indentation+newline.
+    i_return = main_seg.find("                return\n            }", i_save) if i_save >= 0 else -1
+    i_tool_empty = main_seg.find("if (toolCalls.isEmpty()) {")
+    rpt.check(0 <= i_decl < i_collect < i_inner_cancel < i_inner_rethrow < i_inner_err < i_outer_cancel < i_outer_rethrow < i_outer_err < i_seterr < i_guard < i_partial < i_save < i_return < i_tool_empty,
+              f"{rel}: main loop stream.collect rethrows CancellationException (inner+outer), captures streamError, and returns after persisting partial before tool-call handling",
+              f"{rel}: main loop stream.collect guard missing/misordered -- broken stream may swallow cancellation, execute partial tool calls, or fake normal completion")
+    rpt.check(i_return >= 0 and (main_anchor + i_return) < (main_anchor + i_tool_empty),
+              f"{rel}: broken-stream guard returns before tool-call execution/completion (no partial tool-call execution)",
+              f"{rel}: broken-stream guard does not return before tool-call execution -- possibly-partial tool calls may run after a broken stream")
+    rpt.check(main_seg.count("kotlinx.coroutines.CancellationException") >= 2,
+              f"{rel}: main loop rethrows CancellationException by FQCN in both inner and outer stream-collect catches",
+              f"{rel}: main loop missing CancellationException FQCN rethrow in one or both stream-collect catches")
+    rpt.check("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches AgentSessionManager.kt (stream-collect guard)",
+              ".gitea/workflows/static-checks.yaml: missing AgentSessionManager.kt watch -- stream-collect guard would not run on relevant pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4016,6 +4078,7 @@ def main(argv=None):
     check_session_write_cap(rpt, root)
     check_bounded_stream_content_accumulation(rpt, root)
     check_headless_stream_collect_guard(rpt, root)
+    check_agent_session_stream_collect_guard(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)

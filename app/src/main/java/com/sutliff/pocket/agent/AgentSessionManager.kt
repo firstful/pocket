@@ -244,6 +244,8 @@ class AgentSessionManager(private val context: Context) {
                 currentMessages.add(finalMsg)
                 onEvent(AgentEvent.MessageComplete(finalMsg))
                 saveCurrentSession()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("PocketAgent", "remote 'rook' stream error", e)
                 onEvent(AgentEvent.Error(e.message ?: "Rook connection error"))
@@ -286,6 +288,7 @@ class AgentSessionManager(private val context: Context) {
             var autoIdCounter = 0
 
             contentBuilder = StringBuilder()
+            var streamError: String? = null
             try {
                 stream.collect { chunk ->
                     try {
@@ -308,14 +311,32 @@ class AgentSessionManager(private val context: Context) {
                                 onEvent(AgentEvent.ToolCallStart(merged))
                             }
                         }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.e("PocketAgent", "stream.collect inner error", e)
                         onEvent(AgentEvent.Error(e.message ?: "stream error"))
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("PocketAgent", "stream.collect outer error", e)
-                onEvent(AgentEvent.Error(e.message ?: "connection error"))
+                streamError = e.message ?: "connection error"
+                onEvent(AgentEvent.Error(streamError ?: "connection error"))
+            }
+
+            if (streamError != null) {
+                // Broken stream: persist whatever partial content arrived, but do NOT
+                // fake normal completion and do NOT execute possibly-partial tool calls.
+                val partial = contentBuilder.toString()
+                if (partial.isNotBlank()) {
+                    val partialMsg = ChatMessage(role = "assistant", content = partial)
+                    currentMessages.add(partialMsg)
+                    onEvent(AgentEvent.MessageComplete(partialMsg))
+                }
+                saveCurrentSession()
+                return
             }
 
             if (toolCalls.isEmpty()) {
