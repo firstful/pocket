@@ -3483,7 +3483,11 @@ def check_build_critical_files(rpt, root):
     content needles are structural code, not comments: shebang + wrapper
     CLASSPATH in gradlew, GradleWrapperMain in gradlew.bat, PK magic in
     the jar, android.useAndroidX in gradle.properties, and
-    APPSTORE_PUBLISH_TOKEN in ci-publish-apk.py. (Goal 11, task 28.)
+    APPSTORE_PUBLISH_TOKEN in ci-publish-apk.py. networkTimeout in
+    gradle-wrapper.properties is floored at >= 60000ms (120000 set):
+    the shipped 10000ms timed out fetching gradle-8.11.1-bin.zip on a
+    slow runner (job 12157) before any Kotlin compiled. (Goal 11,
+    task 28; goal 38, task 60.)
     """
     specs = (
         # (rel, min_bytes, [content needles], label)
@@ -3530,6 +3534,18 @@ def check_build_critical_files(rpt, root):
               "gradle/wrapper/gradle-wrapper.jar: starts with PK\\x03\\x04 ZIP magic",
               f"gradle/wrapper/gradle-wrapper.jar: magic {jar_bytes!r} != PK\\x03\\x04 -- not a ZIP/jar (truncated or corrupt)")
 
+    # Wrapper download timeout floor: gradle-wrapper.properties shipped
+    # networkTimeout=10000 (10s), which timed out fetching
+    # gradle-8.11.1-bin.zip on a slow runner (SocketTimeoutException,
+    # job 12157) before any Kotlin compiled. Require >= 60000ms.
+    wrapper_props = read_text(root, "gradle/wrapper/gradle-wrapper.properties") or ""
+    m_timeout = re.search(r"^networkTimeout=(\d+)\s*$", wrapper_props, re.MULTILINE)
+    timeout_ms = int(m_timeout.group(1)) if m_timeout else None
+    rpt.check(timeout_ms is not None and timeout_ms >= 60000,
+              f"gradle/wrapper/gradle-wrapper.properties: networkTimeout >= 60000ms (is {timeout_ms})",
+              f"gradle/wrapper/gradle-wrapper.properties: networkTimeout={timeout_ms!r} missing or < 60000ms -- "
+              f"the wrapper download timed out at 10000ms on job 12157; raise it (120000 set)")
+
     # Workflow watch: static-checks.yaml must trigger on changes to these
     # files (scripts/ci-*.py already covers ci-publish-apk.py, but pin the
     # literal paths so a workflow refactor can't silently drop the trigger).
@@ -3546,9 +3562,9 @@ def check_build_critical_files(rpt, root):
                   f"the build-critical truncation guard would not run on changes there")
 
     readme = read_text(root, "README.md") or ""
-    rpt.check("gradle/wrapper/gradle-wrapper.jar" in readme and "a5375b1" in readme,
-              "README.md: documents the build-critical wrapper-files guard (a5375b1 truncation)",
-              "README.md: no longer documents the a5375b1 build-critical-files guard -- docs drift")
+    rpt.check("gradle/wrapper/gradle-wrapper.jar" in readme and "a5375b1" in readme and "networkTimeout" in readme,
+              "README.md: documents the build-critical wrapper-files guard (a5375b1 truncation + networkTimeout floor)",
+              "README.md: no longer documents the a5375b1 build-critical-files guard or the networkTimeout floor -- docs drift")
 
 
 def check_ci_build_disk_prune(rpt, root):
