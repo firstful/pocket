@@ -80,6 +80,8 @@ fun ConfigImportSettingsScreen(onNavigateBack: () -> Unit) {
                                     val applied = applyImportedConfig(context, seed)
                                     if (applied) "Config imported successfully."
                                     else "Config already up to date (same version)."
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
                                 } catch (e: Exception) {
                                     "Import failed: invalid config payload (${e.message ?: "unknown"})."
                                 }
@@ -91,6 +93,8 @@ fun ConfigImportSettingsScreen(onNavigateBack: () -> Unit) {
                         }
                     } catch (e: InsecureConfigUrlException) {
                         "Import blocked: ${e.message}"
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         "Import failed: ${e.message ?: "unknown error"}"
                     }

@@ -5332,7 +5332,38 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61 layers) ---
+    # --- Task 76: ConfigImportSettingsScreen.runConfigImport ---
+    rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ConfigImportSettingsScreen.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract call-site guard)")
+    else:
+        anchor = text.find("fun runConfigImport() {")
+        seg = text[anchor:anchor + 2500] if anchor >= 0 else ""
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) {", i_rethrow) if i_rethrow >= 0 else -1
+        i_msg = seg.find('"Import failed: invalid config payload', i_generic) if i_generic >= 0 else -1
+        i_insecure = seg.find("} catch (e: InsecureConfigUrlException) {", i_msg) if i_msg >= 0 else -1
+        o_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_insecure) if i_insecure >= 0 else -1
+        o_rethrow = seg.find("throw e", o_cancel) if o_cancel >= 0 else -1
+        o_generic = seg.find("} catch (e: Exception) {", o_rethrow) if o_rethrow >= 0 else -1
+        i_finally = seg.find("} finally {", o_generic) if o_generic >= 0 else -1
+        i_clear = seg.find('importPassphrase = ""', i_finally) if i_finally >= 0 else -1
+        rpt.check(anchor >= 0,
+                  f"{rel}: runConfigImport present (cancellation-contract guard anchor)",
+                  f"{rel}: runConfigImport missing -- cancellation-contract guard anchor not found")
+        rpt.check(0 <= i_cancel < i_rethrow < i_generic < i_msg < i_insecure < o_cancel < o_rethrow < o_generic < i_finally < i_clear,
+                  f"{rel}: runConfigImport rethrows CancellationException before inner decode/apply and outer fetch generic catches (finally still clears passphrase)",
+                  f"{rel}: runConfigImport catches Exception without rethrowing CancellationException first -- navigating away mid-import reports fake invalid-config/import failure")
+        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 2,
+                  f"{rel}: runConfigImport uses FQCN kotlinx.coroutines.CancellationException at both catches (no swallow)",
+                  f"{rel}: runConfigImport missing FQCN CancellationException rethrow at either inner/outer catch")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -5341,12 +5372,15 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("58", "names task 58 layer"),
         ("59", "names task 59 layer"),
         ("61", "names task 61 layer"),
+        ("76", "names task 76 layer"),
+        ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
+        ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
         ("AgentBridgeService", "names AgentBridgeService call site"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):
