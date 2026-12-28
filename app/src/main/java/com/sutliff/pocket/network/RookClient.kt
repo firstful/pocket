@@ -93,6 +93,8 @@ class RookClient(
                             emit(delta)
                         }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w("RookClient", "skip malformed SSE: ${e.message}")
                 }

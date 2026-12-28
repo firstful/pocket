@@ -147,6 +147,8 @@ class InferenceClient(private val config: InferenceConfig) {
                 try {
                     val chunk = json.decodeFromString(StreamChunk.serializer(), data)
                     emit(chunk)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.w("PocketNet", "streamChat: skip malformed chunk: ${e.message} :: ${data.take(500)}")
                 }

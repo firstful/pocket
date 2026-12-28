@@ -4252,6 +4252,60 @@ def check_tool_execute_io_dispatch(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- tool.execute IO-dispatch guard would not run on relevant pushes")
 
 
+def check_streaming_sse_cancellation_rethrow(rpt, root):
+    """Streaming SSE parse loops must not swallow CancellationException.
+
+    InferenceClient.streamChat, RookClient.streamResponses, and
+    RemoteAgentClient.streamResponses parse SSE lines inside a try/catch that
+    logs-and-skips malformed chunks. A bare `catch (e: Exception)` also swallows
+    kotlinx.coroutines.CancellationException, breaking structured coroutine
+    cancellation (same class fixed in runtimes by tasks 51/52). Each loop must
+    rethrow CancellationException (FQCN) before the generic skip catch. (Task 57.)
+    """
+    cases = [
+        (
+            "app/src/main/java/com/sutliff/pocket/network/InferenceClient.kt",
+            'Log.w("PocketNet", "streamChat: skip malformed chunk:',
+            "InferenceClient.streamChat",
+        ),
+        (
+            "app/src/main/java/com/sutliff/pocket/network/RookClient.kt",
+            'Log.w("RookClient", "skip malformed SSE:',
+            "RookClient.streamResponses",
+        ),
+        (
+            "app/src/main/java/com/sutliff/pocket/network/RemoteAgentClient.kt",
+            'Log.w("RemoteAgentClient", "skip malformed SSE:',
+            "RemoteAgentClient.streamResponses",
+        ),
+    ]
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, malformed_anchor, label in cases:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (SSE CancellationException rethrow guard)")
+            continue
+        i_malformed = text.find(malformed_anchor)
+        # Look in the window ending at the malformed-skip log for the cancel guard.
+        window_start = max(0, i_malformed - 600) if i_malformed >= 0 else 0
+        seg = text[window_start:i_malformed] if i_malformed >= 0 else ""
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) {")
+        rpt.check(i_malformed >= 0,
+                  f"{rel}: {label} SSE parse loop present (malformed-chunk skip anchor)",
+                  f"{rel}: {label} malformed-chunk skip anchor missing -- SSE parse loop shape changed; update guard")
+        rpt.check(0 <= i_cancel < i_rethrow < i_generic,
+                  f"{rel}: {label} rethrows CancellationException before generic malformed-SSE skip",
+                  f"{rel}: {label} catches Exception without rethrowing CancellationException first -- structured cancellation is swallowed")
+        rpt.check("kotlinx.coroutines.CancellationException" in seg,
+                  f"{rel}: {label} uses FQCN kotlinx.coroutines.CancellationException (no swallow)",
+                  f"{rel}: {label} missing FQCN CancellationException rethrow in SSE parse loop")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (SSE CancellationException rethrow guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- SSE CancellationException rethrow guard would not run on relevant pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4318,6 +4372,7 @@ def main(argv=None):
     check_agent_session_stream_collect_guard(rpt, root)
     check_max_rounds_limit_fallthrough(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
+    check_streaming_sse_cancellation_rethrow(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)

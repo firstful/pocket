@@ -111,6 +111,8 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
                     if (!emitted) { emitted = true; onPhase?.invoke(AgentStatus.STREAMING) }
                     emit(delta)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("RemoteAgentClient", "skip malformed SSE: ${e.message}")
             }
