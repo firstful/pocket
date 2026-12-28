@@ -4322,6 +4322,63 @@ def check_streaming_sse_cancellation_rethrow(rpt, root):
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- SSE CancellationException rethrow guard would not run on relevant pushes")
 
 
+def check_network_execute_use_and_cancel(rpt, root):
+    """OkHttp execute() responses must be closed (.use{}) and cancel must propagate.
+
+    Task 62: InferenceClient/RookClient/RemoteAgentClient leaked 7 OkHttp
+    Response objects (execute() never closed) risking connection-pool
+    exhaustion on repeated agent turns. Every execute() call in the network
+    clients must be wrapped with .use { } (the response consumed inside the
+    block). ConfigImportClient/Telemetry already used .use{} — the guard
+    covers them too so regressions are caught. Also pins CancellationException
+    rethrows in InferenceClient.listModels() and ConfigImportClient.fetchConfig()
+    (generic catches that would otherwise swallow structured cancellation).
+    Structural needles only.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    # (rel, cancel_anchor_or_None, label) — cancel_anchor pins a CancellationException
+    # rethrow that must appear before the generic catch in that file's guarded site.
+    cases = [
+        (f"{pkg}/network/InferenceClient.kt",
+         'catch (e: kotlinx.coroutines.CancellationException) {\n                throw e\n            } catch (e: Exception) {\n                emptyList()',
+         "InferenceClient.listModels"),
+        (f"{pkg}/network/RookClient.kt", None, "RookClient"),
+        (f"{pkg}/network/RemoteAgentClient.kt", None, "RemoteAgentClient"),
+        (f"{pkg}/network/ConfigImportClient.kt",
+         'catch (e: kotlinx.coroutines.CancellationException) {\n            throw e\n        } catch (e: Exception) {\n            ConfigImportResult.NetworkError(e)',
+         "ConfigImportClient.fetchConfig"),
+        (f"{pkg}/telemetry/Telemetry.kt", None, "Telemetry"),
+    ]
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, cancel_anchor, label in cases:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (network execute().use/cancel guard)")
+            continue
+        # Real OkHttp calls are `.execute()` (method call). The ConfigImportClient
+        # KDoc mentions `execute()` in backticks without a leading dot — excluded.
+        execute_calls = [ln for ln in text.splitlines() if ".execute()" in ln]
+        use_calls = [ln for ln in execute_calls if ".execute().use" in ln]
+        rpt.check(len(execute_calls) > 0,
+                  f"{rel}: has OkHttp execute() call sites ({len(execute_calls)})",
+                  f"{rel}: no .execute() call sites found -- guard anchor missing; network client shape changed")
+        rpt.check(len(execute_calls) == len(use_calls),
+                  f"{rel}: every OkHttp execute() is closed with .use{{}} ({len(use_calls)}/{len(execute_calls)})",
+                  f"{rel}: {len(execute_calls) - len(use_calls)} OkHttp execute() call(s) not wrapped in .use{{}} -- leaked Response risks connection-pool exhaustion")
+        if cancel_anchor is not None:
+            rpt.check(cancel_anchor in text,
+                      f"{rel}: {label} rethrows CancellationException before generic catch (no swallow)",
+                      f"{rel}: {label} missing CancellationException rethrow before generic catch -- structured cancellation swallowed")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (network execute().use/cancel guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- network execute().use/cancel guard would not run on relevant pushes")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("OkHttp execute() responses are closed with .use{}" in readme,
+              "README.md: documents OkHttp execute().use{} response closure (network leak guard)",
+              "README.md: missing OkHttp execute().use{} response-closure note (task 62)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -4519,6 +4576,7 @@ def main(argv=None):
     check_trigger_log_invocation_quarantine(rpt, root)
     check_trigger_log_field_caps(rpt, root)
     check_bounded_network_bodies(rpt, root)
+    check_network_execute_use_and_cancel(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 

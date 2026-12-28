@@ -58,45 +58,46 @@ class RookClient(
 
         onPhase?.invoke(AgentStatus.SENDING)
         Log.d("RookClient", "streamResponses: executing url=$baseUrl/v1/responses")
-        val response = client.newCall(request).execute()
-        Log.d("RookClient", "streamResponses: code=${response.code}")
-        if (!response.isSuccessful) {
-            val err = response.body?.byteStream()?.use {
-                BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
-            }?.text ?: "HTTP ${response.code}"
-            throw IOException("HTTP ${response.code}: $err")
-        }
-        onPhase?.invoke(AgentStatus.WAITING)
-
-        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
-        var emitted = false
-        while (true) {
-            val read = lineReader.nextLine() ?: break
-            if (read.truncated) {
-                Log.w("RookClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
-                continue
+        client.newCall(request).execute().use { response ->
+            Log.d("RookClient", "streamResponses: code=${response.code}")
+            if (!response.isSuccessful) {
+                val err = response.body?.byteStream()?.use {
+                    BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+                }?.text ?: "HTTP ${response.code}"
+                throw IOException("HTTP ${response.code}: $err")
             }
-            val line = read.text
-            if (line.startsWith("data: ")) {
-                val data = line.removePrefix("data: ").trim()
-                if (data == "[DONE]") break
-                try {
-                    val obj = json.parseToJsonElement(data).jsonObject
-                    val type = obj["type"]?.jsonPrimitive?.content
-                    if (type == "response.output_text.delta") {
-                        val delta = obj["delta"]?.jsonPrimitive?.content
-                        if (!delta.isNullOrEmpty()) {
-                            if (!emitted) {
-                                emitted = true
-                                onPhase?.invoke(AgentStatus.STREAMING)
+            onPhase?.invoke(AgentStatus.WAITING)
+
+            val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
+            var emitted = false
+            while (true) {
+                val read = lineReader.nextLine() ?: break
+                if (read.truncated) {
+                    Log.w("RookClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                    continue
+                }
+                val line = read.text
+                if (line.startsWith("data: ")) {
+                    val data = line.removePrefix("data: ").trim()
+                    if (data == "[DONE]") break
+                    try {
+                        val obj = json.parseToJsonElement(data).jsonObject
+                        val type = obj["type"]?.jsonPrimitive?.content
+                        if (type == "response.output_text.delta") {
+                            val delta = obj["delta"]?.jsonPrimitive?.content
+                            if (!delta.isNullOrEmpty()) {
+                                if (!emitted) {
+                                    emitted = true
+                                    onPhase?.invoke(AgentStatus.STREAMING)
+                                }
+                                emit(delta)
                             }
-                            emit(delta)
                         }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("RookClient", "skip malformed SSE: ${e.message}")
                     }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w("RookClient", "skip malformed SSE: ${e.message}")
                 }
             }
         }
@@ -120,27 +121,28 @@ class RookClient(
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
-        }
-        val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
-            ?: throw IOException("Empty response")
-        val parsed = json.parseToJsonElement(responseBody).jsonObject
-        val output = parsed["output"]?.jsonArray ?: return ""
-        for (item in output) {
-            val obj = item.jsonObject
-            if (obj["type"]?.jsonPrimitive?.content == "message") {
-                val content = obj["content"]?.jsonArray ?: continue
-                for (c in content) {
-                    val co = c.jsonObject
-                    if (co["type"]?.jsonPrimitive?.content == "output_text") {
-                        return co["text"]?.jsonPrimitive?.content ?: ""
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
+            }
+            val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+                ?: throw IOException("Empty response")
+            val parsed = json.parseToJsonElement(responseBody).jsonObject
+            val output = parsed["output"]?.jsonArray ?: return ""
+            for (item in output) {
+                val obj = item.jsonObject
+                if (obj["type"]?.jsonPrimitive?.content == "message") {
+                    val content = obj["content"]?.jsonArray ?: continue
+                    for (c in content) {
+                        val co = c.jsonObject
+                        if (co["type"]?.jsonPrimitive?.content == "output_text") {
+                            return co["text"]?.jsonPrimitive?.content ?: ""
+                        }
                     }
                 }
             }
+            return ""
         }
-        return ""
     }
 }
 

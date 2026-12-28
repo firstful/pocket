@@ -88,33 +88,34 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
 
         onPhase?.invoke(AgentStatus.SENDING)
         Log.d("RemoteAgentClient", "streamResponses: executing url=$url model=${agent.model}")
-        val response = client.newCall(request).execute()
-        Log.d("RemoteAgentClient", "streamResponses: code=${response.code}")
-        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
-        onPhase?.invoke(AgentStatus.WAITING)
+        client.newCall(request).execute().use { response ->
+            Log.d("RemoteAgentClient", "streamResponses: code=${response.code}")
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
+            onPhase?.invoke(AgentStatus.WAITING)
 
-        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
-        var emitted = false
-        while (true) {
-            val read = lineReader.nextLine() ?: break
-            if (read.truncated) {
-                Log.w("RemoteAgentClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
-                continue
-            }
-            val line = read.text
-            if (!line.startsWith("data: ")) continue
-            val data = line.removePrefix("data: ").trim()
-            if (data == "[DONE]") break
-            try {
-                val delta = parseDelta(data)
-                if (!delta.isNullOrEmpty()) {
-                    if (!emitted) { emitted = true; onPhase?.invoke(AgentStatus.STREAMING) }
-                    emit(delta)
+            val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
+            var emitted = false
+            while (true) {
+                val read = lineReader.nextLine() ?: break
+                if (read.truncated) {
+                    Log.w("RemoteAgentClient", "skip oversized SSE line (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                    continue
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("RemoteAgentClient", "skip malformed SSE: ${e.message}")
+                val line = read.text
+                if (!line.startsWith("data: ")) continue
+                val data = line.removePrefix("data: ").trim()
+                if (data == "[DONE]") break
+                try {
+                    val delta = parseDelta(data)
+                    if (!delta.isNullOrEmpty()) {
+                        if (!emitted) { emitted = true; onPhase?.invoke(AgentStatus.STREAMING) }
+                        emit(delta)
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("RemoteAgentClient", "skip malformed SSE: ${e.message}")
+                }
             }
         }
     }.flowOn(Dispatchers.IO)
@@ -143,32 +144,33 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
-        val raw = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
-            ?: throw IOException("Empty response")
-        val parsed = json.parseToJsonElement(raw).jsonObject
-        return if (isChatCompletions()) {
-            parsed["choices"]?.let { choices ->
-                val first = choices.jsonArray.firstOrNull()?.jsonObject
-                val msg = first?.get("message")?.jsonObject
-                msg?.get("content")?.jsonPrimitive?.content ?: ""
-            } ?: ""
-        } else {
-            val output = parsed["output"]?.jsonArray ?: return ""
-            for (item in output) {
-                val obj = item.jsonObject
-                if (obj["type"]?.jsonPrimitive?.content == "message") {
-                    val content = obj["content"]?.jsonArray ?: continue
-                    for (c in content) {
-                        val co = c.jsonObject
-                        if (co["type"]?.jsonPrimitive?.content == "output_text") {
-                            return co["text"]?.jsonPrimitive?.content ?: ""
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
+            val raw = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+                ?: throw IOException("Empty response")
+            val parsed = json.parseToJsonElement(raw).jsonObject
+            return if (isChatCompletions()) {
+                parsed["choices"]?.let { choices ->
+                    val first = choices.jsonArray.firstOrNull()?.jsonObject
+                    val msg = first?.get("message")?.jsonObject
+                    msg?.get("content")?.jsonPrimitive?.content ?: ""
+                } ?: ""
+            } else {
+                val output = parsed["output"]?.jsonArray ?: return ""
+                for (item in output) {
+                    val obj = item.jsonObject
+                    if (obj["type"]?.jsonPrimitive?.content == "message") {
+                        val content = obj["content"]?.jsonArray ?: continue
+                        for (c in content) {
+                            val co = c.jsonObject
+                            if (co["type"]?.jsonPrimitive?.content == "output_text") {
+                                return co["text"]?.jsonPrimitive?.content ?: ""
+                            }
                         }
                     }
                 }
+                ""
             }
-            ""
         }
     }
 

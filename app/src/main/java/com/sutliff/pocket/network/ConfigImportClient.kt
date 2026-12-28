@@ -88,6 +88,8 @@ object ConfigImportClient {
             }
         } catch (e: IOException) {
             ConfigImportResult.NetworkError(e)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ConfigImportResult.NetworkError(e)
         }

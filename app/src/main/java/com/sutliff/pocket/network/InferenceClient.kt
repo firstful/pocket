@@ -110,54 +110,55 @@ class InferenceClient(private val config: InferenceConfig) {
 
         onPhase?.invoke(AgentStatus.SENDING)
         Log.d("PocketNet", "streamChat: executing request url=${config.baseUrl}/chat/completions")
-        val response = client.newCall(request).execute()
-        val contentType = response.header("Content-Type") ?: "(none)"
-        Log.d("PocketNet", "streamChat: response code=${response.code} content-type=$contentType")
-        if (!response.isSuccessful) {
-            val errBody = response.body?.byteStream()?.use {
-                BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
-            }?.text
-            val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
-            Log.e("PocketNet", "streamChat: $errMsg")
-            Telemetry.logError(com.sutliff.pocket.AgentApp.instance!!, "streamChat_http", IOException(errMsg))
-            throw IOException(errMsg)
-        }
-        onPhase?.invoke(AgentStatus.WAITING)
+        client.newCall(request).execute().use { response ->
+            val contentType = response.header("Content-Type") ?: "(none)"
+            Log.d("PocketNet", "streamChat: response code=${response.code} content-type=$contentType")
+            if (!response.isSuccessful) {
+                val errBody = response.body?.byteStream()?.use {
+                    BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+                }?.text
+                val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
+                Log.e("PocketNet", "streamChat: $errMsg")
+                Telemetry.logError(com.sutliff.pocket.AgentApp.instance!!, "streamChat_http", IOException(errMsg))
+                throw IOException(errMsg)
+            }
+            onPhase?.invoke(AgentStatus.WAITING)
 
-        val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
-        var lineCount = 0
-        var dataCount = 0
-        var firstDataLogged = false
-        while (true) {
-            val read = lineReader.nextLine() ?: break
-            lineCount++
-            if (read.truncated) {
-                Log.w("PocketNet", "streamChat: skip oversized SSE line #$lineCount (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
-                continue
-            }
-            val line = read.text
-            if (line.startsWith("data: ")) {
-                val data = line.removePrefix("data: ").trim()
-                if (data == "[DONE]") { Log.d("PocketNet", "streamChat: [DONE] after $lineCount lines ($dataCount data)"); break }
-                dataCount++
-                if (!firstDataLogged) {
-                    Log.d("PocketNet", "streamChat: first data (${data.length} bytes): ${data.take(500)}")
-                    firstDataLogged = true
+            val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
+            var lineCount = 0
+            var dataCount = 0
+            var firstDataLogged = false
+            while (true) {
+                val read = lineReader.nextLine() ?: break
+                lineCount++
+                if (read.truncated) {
+                    Log.w("PocketNet", "streamChat: skip oversized SSE line #$lineCount (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                    continue
                 }
-                try {
-                    val chunk = json.decodeFromString(StreamChunk.serializer(), data)
-                    emit(chunk)
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w("PocketNet", "streamChat: skip malformed chunk: ${e.message} :: ${data.take(500)}")
+                val line = read.text
+                if (line.startsWith("data: ")) {
+                    val data = line.removePrefix("data: ").trim()
+                    if (data == "[DONE]") { Log.d("PocketNet", "streamChat: [DONE] after $lineCount lines ($dataCount data)"); break }
+                    dataCount++
+                    if (!firstDataLogged) {
+                        Log.d("PocketNet", "streamChat: first data (${data.length} bytes): ${data.take(500)}")
+                        firstDataLogged = true
+                    }
+                    try {
+                        val chunk = json.decodeFromString(StreamChunk.serializer(), data)
+                        emit(chunk)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("PocketNet", "streamChat: skip malformed chunk: ${e.message} :: ${data.take(500)}")
+                    }
+                } else if (line.isNotBlank()) {
+                    // Non-SSE line (e.g. a 200-with-error JSON body) — log it loud.
+                    Log.w("PocketNet", "streamChat: non-data line #$lineCount (${line.length}b): ${line.take(500)}")
                 }
-            } else if (line.isNotBlank()) {
-                // Non-SSE line (e.g. a 200-with-error JSON body) — log it loud.
-                Log.w("PocketNet", "streamChat: non-data line #$lineCount (${line.length}b): ${line.take(500)}")
             }
+            Log.d("PocketNet", "streamChat: loop done, lines=$lineCount data=$dataCount")
         }
-        Log.d("PocketNet", "streamChat: loop done, lines=$lineCount data=$dataCount")
     }.flowOn(Dispatchers.IO)
 
     fun nonStreamChat(
@@ -175,33 +176,34 @@ class InferenceClient(private val config: InferenceConfig) {
             .post(requestBody.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
-        }
-
-        val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
-            ?: throw IOException("Empty response")
-        val parsed = json.parseToJsonElement(responseBody).jsonObject
-        val choice = parsed["choices"]?.jsonArray?.firstOrNull()?.jsonObject
-            ?: throw IOException("No choices in response")
-        val message = choice["message"]?.jsonObject
-            ?: throw IOException("No message in response")
-
-        return ChatMessage(
-            role = message["role"]?.jsonPrimitive?.content ?: "assistant",
-            content = message["content"]?.jsonPrimitive?.content ?: "",
-            toolCalls = message["tool_calls"]?.jsonArray?.map { tc ->
-                ToolCall(
-                    id = tc.jsonObject["id"]?.jsonPrimitive?.content ?: "",
-                    type = tc.jsonObject["type"]?.jsonPrimitive?.content ?: "function",
-                    function = FunctionCall(
-                        name = tc.jsonObject["function"]?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "",
-                        arguments = tc.jsonObject["function"]?.jsonObject?.get("arguments")?.jsonPrimitive?.content ?: ""
-                    )
-                )
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("HTTP ${response.code}: ${response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES) }?.text}")
             }
-        )
+
+            val responseBody = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text
+                ?: throw IOException("Empty response")
+            val parsed = json.parseToJsonElement(responseBody).jsonObject
+            val choice = parsed["choices"]?.jsonArray?.firstOrNull()?.jsonObject
+                ?: throw IOException("No choices in response")
+            val message = choice["message"]?.jsonObject
+                ?: throw IOException("No message in response")
+
+            return ChatMessage(
+                role = message["role"]?.jsonPrimitive?.content ?: "assistant",
+                content = message["content"]?.jsonPrimitive?.content ?: "",
+                toolCalls = message["tool_calls"]?.jsonArray?.map { tc ->
+                    ToolCall(
+                        id = tc.jsonObject["id"]?.jsonPrimitive?.content ?: "",
+                        type = tc.jsonObject["type"]?.jsonPrimitive?.content ?: "function",
+                        function = FunctionCall(
+                            name = tc.jsonObject["function"]?.jsonObject?.get("name")?.jsonPrimitive?.content ?: "",
+                            arguments = tc.jsonObject["function"]?.jsonObject?.get("arguments")?.jsonPrimitive?.content ?: ""
+                        )
+                    )
+                }
+            )
+        }
     }
 
     fun listModels(): List<String> {
@@ -215,15 +217,18 @@ class InferenceClient(private val config: InferenceConfig) {
             .get()
             .build()
 
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) return emptyList()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
 
-        val body = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text ?: return emptyList()
-        return try {
-            val parsed = json.parseToJsonElement(body).jsonObject
-            parsed["data"]?.jsonArray?.map { it.jsonObject["id"]?.jsonPrimitive?.content ?: "" } ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
+            val body = response.body?.byteStream()?.use { BoundedProcessOutput.readBounded(it) }?.text ?: return emptyList()
+            return try {
+                val parsed = json.parseToJsonElement(body).jsonObject
+                parsed["data"]?.jsonArray?.map { it.jsonObject["id"]?.jsonPrimitive?.content ?: "" } ?: emptyList()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
         }
     }
 
