@@ -1,6 +1,7 @@
 package com.sutliff.pocket.data
 
 import android.content.Context
+import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -64,13 +65,7 @@ class OutboxStore(context: Context) {
     private fun write(messages: List<QueuedMessage>) {
         try {
             val capped = OutboxPolicy.trim(messages)
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(json.encodeToString(capped))
-            if (!tmp.renameTo(file)) {
-                // POSIX rename replaces atomically; fall back to replace-on-delete.
-                file.delete()
-                tmp.renameTo(file)
-            }
+            AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
         } catch (e: Exception) {
             // Best effort: keep the previous file rather than throwing into UI paths.
         }

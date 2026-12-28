@@ -1,6 +1,7 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -122,7 +123,7 @@ object InvocationStore {
     }
 
     private fun writeUnlocked(f: File, list: List<InvocationRecord>) {
-        f.writeText(json.encodeToString(list))
+        AtomicFileWrite.writeTextAtomic(f, json.encodeToString(list))
     }
 
     private fun file(context: Context): File = File(context.filesDir, FILE)

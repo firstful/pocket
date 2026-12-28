@@ -2312,6 +2312,110 @@ def check_outbox_write_cap(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the outbox write-cap guard would not run on test changes")
 
 
+def check_atomic_store_writes(rpt, root):
+    """On-disk JSON store writes must be atomic (tmp+rename via helper).
+
+    OutboxStore already wrote tmp+rename, but AgentSessionManager
+    saveSession(), TriggerLog.append() and InvocationStore.writeUnlocked()
+    wrote the target file directly (file.writeText(json...)): a crash or
+    process death mid-write tears the file, and the next bounded read
+    quarantines it -- lost chat history / outbox / trigger evidence. All
+    four stores now write via pure-JVM AtomicFileWrite.writeTextAtomic
+    (unique System.nanoTime() temp sibling + renameTo with
+    delete+rename fallback + temp cleanup in finally; unique temp names
+    keep orphaned temps out of the session listing's .json filter, and
+    make cross-instance AgentSessionManager saves safe). Negative
+    needles are the direct-write forms at those sites. (Task 72.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/AtomicFileWrite.kt"
+    mgr_rel = f"{pkg}/agent/AgentSessionManager.kt"
+    outbox_rel = f"{pkg}/data/OutboxStore.kt"
+    tlog_rel = f"{pkg}/triggers/TriggerLog.kt"
+    inv_rel = f"{pkg}/triggers/InvocationStore.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/AtomicFileWriteTest.kt"
+    helper = read_text(root, helper_rel)
+    mgr = read_text(root, mgr_rel)
+    outbox = read_text(root, outbox_rel)
+    tlog = read_text(root, tlog_rel)
+    inv = read_text(root, inv_rel)
+    test = read_text(root, test_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (atomic store-write guard)")
+    else:
+        rpt.check("object AtomicFileWrite" in helper and "fun writeTextAtomic(target: File, text: String)" in helper,
+                  f"{helper_rel}: exposes pure AtomicFileWrite.writeTextAtomic(target, text) helper",
+                  f"{helper_rel}: missing AtomicFileWrite.writeTextAtomic helper -- stores would hand-roll torn direct writes")
+        rpt.check('target.name + ".tmp." + System.nanoTime()' in helper,
+                  f"{helper_rel}: temp sibling name is unique per write (.tmp. + System.nanoTime())",
+                  f"{helper_rel}: missing unique .tmp.<nanoTime> temp name -- concurrent/cross-instance writers would share one temp file")
+        rpt.check("tmp.writeText(text)" in helper,
+                  f"{helper_rel}: payload is written to the temp file first (tmp.writeText(text))",
+                  f"{helper_rel}: missing tmp.writeText(text) -- payload must never be written straight to the target")
+        rpt.check(helper.count("tmp.renameTo(target)") >= 2,
+                  f"{helper_rel}: rename-over-target with delete+rename fallback (2 renameTo sites)",
+                  f"{helper_rel}: fewer than 2 tmp.renameTo(target) sites -- atomic rename + replace-on-delete fallback not both present")
+        rpt.check("target.delete()" in helper,
+                  f"{helper_rel}: rename fallback deletes the old target before re-renaming",
+                  f"{helper_rel}: missing target.delete() rename fallback -- replace-on-delete path gone")
+        rpt.check("if (tmp.exists())" in helper and "tmp.delete()" in helper,
+                  f"{helper_rel}: orphaned temp is cleaned up on failure (finally: tmp.exists() -> delete)",
+                  f"{helper_rel}: missing temp cleanup -- a failed write would orphan .tmp files in the store dir")
+        rpt.check("import android." not in helper and "import androidx." not in helper,
+                  f"{helper_rel}: pure JVM (no android/androidx imports)",
+                  f"{helper_rel}: references android/androidx -- AtomicFileWrite must stay Android-free pure logic")
+
+    direct_write = ".writeText(json.encodeToString"
+    sites = [
+        (mgr_rel, mgr, "AtomicFileWrite.writeTextAtomic(file,"),
+        (outbox_rel, outbox, "AtomicFileWrite.writeTextAtomic(file,"),
+        (tlog_rel, tlog, "AtomicFileWrite.writeTextAtomic(f,"),
+        (inv_rel, inv, "AtomicFileWrite.writeTextAtomic(f,"),
+    ]
+    for rel, text, needle in sites:
+        if text is None:
+            rpt.fail(f"{rel} MISSING (atomic store-write guard)")
+        else:
+            rpt.check(direct_write not in text,
+                      f"{rel}: no direct torn write left ({direct_write!r} absent)",
+                      f"{rel}: still contains {direct_write!r} -- a crash mid-write tears this store file into quarantine/data loss")
+            rpt.check(needle in text,
+                      f"{rel}: writes atomically via {needle}...)",
+                      f"{rel}: missing {needle}...) -- store write is not routed through AtomicFileWrite")
+    if outbox is not None:
+        rpt.check('file.name + ".tmp"' not in outbox and "tmp.writeText(" not in outbox,
+                  f"{outbox_rel}: hands the write to AtomicFileWrite (no hand-rolled fixed tmp.left)",
+                  f"{outbox_rel}: still hand-rolls a fixed-name tmp file -- should use AtomicFileWrite.writeTextAtomic")
+
+    for rel in (helper_rel, mgr_rel, outbox_rel, tlog_rel, inv_rel):
+        rpt.check(f"'{rel}'" in wf,
+                  f"static-checks.yaml: watches {rel}",
+                  f"static-checks.yaml: missing watch for {rel} -- atomic-write regressions would not run this guard")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (atomic store-write tests)")
+    else:
+        rpt.check("class AtomicFileWriteTest" in test and "TemporaryFolder" in test,
+                  f"{test_rel}: JUnit4 TemporaryFolder tests for AtomicFileWrite exist",
+                  f"{test_rel}: missing AtomicFileWriteTest/TemporaryFolder -- atomic write behaviour is untested")
+        rpt.check(test.count("AtomicFileWrite.writeTextAtomic(target,") >= 3,
+                  f"{test_rel}: exercises writeTextAtomic on real files (>=3 cases)",
+                  f"{test_rel}: fewer than 3 writeTextAtomic(target, cases -- create/overwrite/no-residue behaviour not covered")
+        rpt.check("import android." not in test and "import androidx." not in test,
+                  f"{test_rel}: pure JVM (no android/androidx imports)",
+                  f"{test_rel}: references android/androidx -- atomic-write tests must stay Android-free")
+
+    rpt.check("Store writes are likewise atomic (72)" in readme,
+              "README.md: documents atomic store writes (AtomicFileWrite, task 72)",
+              "README.md: missing the atomic store-writes (72) shipped bullet -- AtomicFileWrite wiring is undocumented")
+    rpt.check("Atomic tmp+rename whole-file text write" in readme,
+              "README.md: architecture tree names tools/AtomicFileWrite.kt",
+              "README.md: architecture tree missing the AtomicFileWrite.kt line -- tree inventory drift")
+
+
 def check_session_write_cap(rpt, root):
     """Session writes must be capped and corrupt/oversized reads quarantined.
 
@@ -5233,6 +5337,7 @@ def main(argv=None):
     check_process_supervisor_name_resolution(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
+    check_atomic_store_writes(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
     check_session_list_bound(rpt, root)

@@ -12,6 +12,7 @@ import com.sutliff.pocket.network.RemoteAgentClient
 import com.sutliff.pocket.permissions.NotificationOptIns
 import com.sutliff.pocket.permissions.SmsPermissions
 import com.sutliff.pocket.tools.AndroidToolRegistry
+import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import com.sutliff.pocket.tools.RemoteAgentTool
 import com.sutliff.pocket.tools.ToolContext
@@ -73,7 +74,8 @@ class AgentSessionManager(private val context: Context) {
         val file = File(sessionsDir, "${session.id}.json")
         try {
             val capped = SessionPolicy.trimToFit(session, json, MAX_SESSION_BYTES)
-            file.writeText(json.encodeToString(capped))
+            // Atomic tmp+rename: a crash mid-write keeps the previous complete file.
+            AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
         } catch (e: Exception) {
             // Best effort: keep the previous file rather than throwing into UI paths.
             Log.w("AgentSessionManager", "saveSession failed for ${session.id}", e)

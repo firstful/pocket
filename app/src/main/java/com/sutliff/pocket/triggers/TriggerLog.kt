@@ -1,6 +1,7 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -36,7 +37,7 @@ object TriggerLog {
                 val list = readUnlocked(f).toMutableList()
                 list.add(TriggerLogPolicy.cap(entry))
                 val trimmed = if (list.size > MAX) list.takeLast(MAX) else list
-                f.writeText(json.encodeToString(trimmed))
+                AtomicFileWrite.writeTextAtomic(f, json.encodeToString(trimmed))
             }
         } catch (_: Exception) {
             // never crash the trigger path because of logging
