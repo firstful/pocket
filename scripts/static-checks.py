@@ -5533,6 +5533,70 @@ def check_notification_decision_gate(rpt, root):
                   f"README.md: missing notification-decision gate bullet {label} (task 79)")
 
 
+def check_trigger_store_fail_closed(rpt, root):
+    """TriggerStore.load() must fail closed on corrupt JSON (task 82).
+
+    load() previously caught any decode failure and returned
+    defaultRules(), so a corrupt stored value resurrected the default
+    SMS keyword rule and the any-call rule even if the user had deleted
+    every rule of that source (fail open). Fix: a missing key still
+    returns defaults (first run, unchanged), but a decode failure logs
+    Log.w and returns emptyList() so firstMatch matches nothing for
+    SMS/call/notification; CancellationException (FQCN) is rethrown
+    before the generic catch. Segment-scoped structural needles only:
+    the load() segment must contain defaultRules() exactly once (the
+    missing-key return -- a second occurrence is the fail-open catch),
+    with missing < decode < cancel-rethrow < generic < Log.w <
+    emptyList ordering, plus the Log import/TAG, the workflow watch,
+    and README needles. The guard reads only TriggerStore.kt / README
+    / the workflow, never itself, so naming the literals is safe.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    rel = f"{pkg}/triggers/TriggerStore.kt"
+    text = read_text(root, rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    if text is None:
+        rpt.fail(f"{rel} MISSING (trigger-store fail-closed guard)")
+        return
+    rpt.check("import android.util.Log" in text,
+              f"{rel}: imports android.util.Log (corrupt-load warning)",
+              f"{rel}: missing android.util.Log import -- corrupt trigger rules must be logged, not silently swallowed")
+    rpt.check('private const val TAG = "TriggerStore"' in text,
+              f"{rel}: defines private const TAG TriggerStore for the corrupt-load Log.w",
+              f"{rel}: missing TriggerStore TAG const -- the fail-closed Log.w needs its tag")
+    anchor = text.find("suspend fun load(context: Context): List<TriggerRule> {")
+    seg = text[anchor:anchor + 1200] if anchor >= 0 else ""
+    i_missing = seg.find("?: return defaultRules()")
+    i_decode = seg.find("json.decodeFromString<List<TriggerRule>>(raw)", i_missing) if i_missing >= 0 else -1
+    i_cancel = seg.find("catch (e: kotlinx.coroutines.CancellationException) {", i_decode) if i_decode >= 0 else -1
+    i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+    i_generic = seg.find("catch (e: Exception) {", i_cancel) if i_cancel >= 0 else -1
+    i_log = seg.find('Log.w(TAG, "corrupt trigger rules; failing closed with no rules", e)', i_generic) if i_generic >= 0 else -1
+    i_empty = seg.find("emptyList()", i_log) if i_log >= 0 else -1
+    rpt.check(anchor >= 0,
+              f"{rel}: load(context) present (fail-closed guard anchor)",
+              f"{rel}: load(context) missing -- fail-closed guard anchor not found")
+    rpt.check(0 <= i_missing < i_decode < i_cancel < i_rethrow < i_generic < i_log < i_empty,
+              f"{rel}: missing-key defaults < decode < CancellationException rethrow < generic < Log.w < emptyList ordering",
+              f"{rel}: missing/!ordered missing-key/decode/cancel/generic/Log.w/emptyList -- corrupt rules must fail closed (emptyList + Log.w), never fall back to defaults")
+    rpt.check(seg.count("defaultRules()") == 1,
+              f"{rel}: load() segment calls defaultRules() exactly once (missing-key path only; corrupt catch fails closed)",
+              f"{rel}: load() segment defaultRules() count != 1 -- a second call is the fail-open corrupt catch resurrecting deleted rules")
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (trigger-store fail-closed guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-closed guard would not run on changes there")
+    for needle, label in [
+        ("Fail closed on corrupt trigger rules (82)", "names the fail-closed bullet"),
+        ("corrupt trigger rules; failing closed with no rules", "names the Log.w message"),
+        ("emptyList()", "names the emptyList fail-closed result"),
+        ("check_trigger_store_fail_closed", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: trigger-store fail-closed bullet {label}",
+                  f"README.md: missing trigger-store fail-closed bullet {label} (task 82)")
+
+
 def check_bridge_session_admission(rpt, root):
     """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
 
@@ -6135,6 +6199,7 @@ def main(argv=None):
     check_headless_run_gate(rpt, root)
     check_notification_decision_gate(rpt, root)
     check_bridge_session_admission(rpt, root)
+    check_trigger_store_fail_closed(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)

@@ -1,6 +1,7 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sutliff.pocket.datastore.dataStore
@@ -77,8 +78,11 @@ enum class TriggerSource(val key: String, val label: String, val senderHint: Str
  * or calls beyond the legacy keyword rule. Defaults only apply when no rules
  * of any kind have been saved, so a user who deletes every SMS rule really
  * disables SMS automation instead of silently getting the default back.
+ * A corrupt/undecodable stored value instead fails closed (empty list +
+ * Log.w): defaults must never resurrect rules the user deleted.
  */
 object TriggerStore {
+    private const val TAG = "TriggerStore"
     private val KEY = stringPreferencesKey("trigger_rules")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -110,8 +114,11 @@ object TriggerStore {
         val raw = context.dataStore.data.first()[KEY] ?: return defaultRules()
         return try {
             json.decodeFromString<List<TriggerRule>>(raw)
-        } catch (_: Exception) {
-            defaultRules()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "corrupt trigger rules; failing closed with no rules", e)
+            emptyList()
         }
     }
 
