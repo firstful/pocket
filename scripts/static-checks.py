@@ -1196,7 +1196,7 @@ def check_tool_dispatch_crashproof(rpt, root):
          ('role = "tool"', "content = result",
           "AgentEvent.ToolCallResult(toolCall.id, result)")),
         (f"{pkg}/runtime/HeadlessAgentRuntime.kt",
-         "for (toolCall in toolCalls) {", 2400,
+         "for (toolCall in mergedToolCalls)", 2400,
          ('role = "tool"', "content = result")),
     )
     for rel, marker, seglen, emit_needles in runtimes:
@@ -3787,6 +3787,126 @@ def check_secrets_and_readme(rpt, root):
                   f"README.md: no longer mentions {label} ({needle}) -- docs drift")
 
 
+def check_bounded_tool_call_fragments(rpt, root):
+    """Streamed tool-call fragments must be merged (not raw-added) and capped.
+
+    HeadlessAgentRuntime previously did raw toolCalls.add(fragment) — breaking
+    fragmented/cumulative tool-call argument assembly and allowing unbounded
+    arg/count growth. Both runtimes must merge fragments via the pure-JVM
+    ToolCallPolicy (mergeToolCall + MAX_TOOL_CALLS count gate) and cap arg
+    size so a runaway stream cannot OOM or persist malformed tool calls.
+    (Task 53.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    asm_rel = f"{pkg}/agent/AgentSessionManager.kt"
+    headless_rel = f"{pkg}/runtime/HeadlessAgentRuntime.kt"
+    policy_rel = f"{pkg}/data/ToolCallPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/ToolCallPolicyTest.kt"
+    asm = read_text(root, asm_rel)
+    headless = read_text(root, headless_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    # HeadlessAgentRuntime: no raw add(), merges fragments + caps count/args.
+    if headless is None:
+        rpt.fail(f"{headless_rel} MISSING (bounded tool-call fragments guard)")
+    else:
+        rpt.check("toolCalls.add(" not in headless,
+                  f"{headless_rel}: no raw toolCalls.add() (must merge fragments)",
+                  f"{headless_rel}: raw toolCalls.add() remains -- fragmented tool-call merge regressed")
+        rpt.check("val toolCalls = LinkedHashMap<String, ToolCall>()" in headless,
+                  f"{headless_rel}: accumulates tool calls in LinkedHashMap for fragment merge",
+                  f"{headless_rel}: missing LinkedHashMap tool-call accumulator -- fragment merge regressed")
+        rpt.check("ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))" in headless,
+                  f"{headless_rel}: merges fragments via ToolCallPolicy.mergeToolCall",
+                  f"{headless_rel}: missing ToolCallPolicy.mergeToolCall wiring -- tool-call merge/arg cap regressed")
+        rpt.check("toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS" in headless,
+                  f"{headless_rel}: caps distinct tool-call count (MAX_TOOL_CALLS gate)",
+                  f"{headless_rel}: missing MAX_TOOL_CALLS count cap -- unbounded tool-call count regressed")
+        rpt.check("val mergedToolCalls = toolCalls.values.toList()" in headless,
+                  f"{headless_rel}: uses merged tool-call list (not raw fragments)",
+                  f"{headless_rel}: missing merged toolCalls.values.toList() -- raw fragment list regressed")
+
+    # AgentSessionManager: uses ToolCallPolicy merge + count cap, no private mergeToolCall.
+    if asm is None:
+        rpt.fail(f"{asm_rel} MISSING (bounded tool-call fragments guard)")
+    else:
+        rpt.check("private fun mergeToolCall(" not in asm,
+                  f"{asm_rel}: no private mergeToolCall (moved to ToolCallPolicy)",
+                  f"{asm_rel}: private mergeToolCall still present -- should use pure-JVM ToolCallPolicy")
+        rpt.check("ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))" in asm,
+                  f"{asm_rel}: merges fragments via ToolCallPolicy.mergeToolCall",
+                  f"{asm_rel}: missing ToolCallPolicy.mergeToolCall wiring -- tool-call merge/arg cap regressed")
+        rpt.check("toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS" in asm,
+                  f"{asm_rel}: caps distinct tool-call count (MAX_TOOL_CALLS gate)",
+                  f"{asm_rel}: missing MAX_TOOL_CALLS count cap -- unbounded tool-call count regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (ToolCallPolicy)")
+    else:
+        rpt.check("object ToolCallPolicy" in policy and "fun mergeToolCall(" in policy,
+                  f"{policy_rel}: exposes pure ToolCallPolicy.mergeToolCall helper",
+                  f"{policy_rel}: missing ToolCallPolicy.mergeToolCall helper")
+        for needle, label in (
+                ("const val MAX_TOOL_CALLS: Int = 64", "MAX_TOOL_CALLS = 64"),
+                ("const val MAX_TOOL_CALL_ARGS_CHARS: Int = 256 * 1024", "MAX_TOOL_CALL_ARGS_CHARS = 256k chars"),
+                ("ARGS_TRUNCATED_MARKER", "ARGS_TRUNCATED_MARKER constant"),
+                ("fun capArguments(arguments: String, maxChars: Int = MAX_TOOL_CALL_ARGS_CHARS): String" in policy and "if (arguments.length <= cap) return arguments" in policy, "capArguments bounds argument length"),
+                ("val arguments = when {" in policy and "existingArgs + incomingArgs" in policy, "merge handles delta/cumulative fragments"),
+                ("incomingArgs.startsWith(existingArgs) -> incomingArgs" in policy, "merge keeps cumulative server payload"),
+                ("capArguments(arguments, maxArgChars)" in policy, "merged arguments capped"),
+        ):
+            if isinstance(needle, bool):
+                ok = needle
+                needle_desc = label
+            else:
+                ok = needle in policy
+                needle_desc = needle
+            rpt.check(ok,
+                      f"{policy_rel}: {label}",
+                      f"{policy_rel}: missing {needle_desc!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- ToolCallPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (ToolCallPolicy unit tests)")
+    else:
+        for needle, label in (
+                ("class ToolCallPolicyTest", "ToolCallPolicyTest class"),
+                ("fun mergeDeltaFragmentsConcatenates()", "delta merge case"),
+                ("fun mergeCumulativeServerUsesIncoming()", "cumulative merge case"),
+                ("fun mergeCapsDeltaGrowth()", "arg-cap growth case"),
+                ("fun capArgumentsOverLimitWithRoomForMarker()", "arg-cap marker case"),
+                ("fun constantsPinned()", "constants pinned"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: {label}",
+                      f"{test_rel}: missing {needle!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: no {forbidden!r} (pure JVM test)",
+                      f"{test_rel}: forbidden {forbidden!r} in ToolCallPolicy tests")
+
+    # Workflow watch
+    rpt.check("data/ToolCallPolicy.kt" in wf,
+              "static-checks.yaml: watches ToolCallPolicy.kt",
+              "static-checks.yaml: missing ToolCallPolicy.kt watch")
+    rpt.check("data/ToolCallPolicyTest.kt" in wf or "app/src/test/**" in wf,
+              "static-checks.yaml: watches ToolCallPolicy tests (or test tree)",
+              "static-checks.yaml: missing ToolCallPolicy test watch")
+
+    # README inventory/tree mention (check_readme_inventory enforces tree; this is a soft hint not needed,
+    # but keep the policy named for humans)
+    if readme:
+        rpt.check("ToolCallPolicy" in readme,
+                  "README: mentions ToolCallPolicy (bounded tool-call fragment merge/cap)",
+                  "README: missing ToolCallPolicy mention")
+
+
 def check_bounded_stream_content_accumulation(rpt, root):
     """Streamed assistant content must be char-capped (no unbounded StringBuilder growth).
 
@@ -3926,7 +4046,7 @@ def check_headless_stream_collect_guard(rpt, root):
         return
     # Structural ordering inside the collect region.
     start = text.find("var streamError: String? = null")
-    seg = text[start:start + 900] if start >= 0 else ""
+    seg = text[start:start + 2000] if start >= 0 else ""
     i_try = seg.find("try {")
     i_collect = seg.find("stream.collect { chunk ->")
     i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
@@ -4079,6 +4199,7 @@ def main(argv=None):
     check_bounded_stream_content_accumulation(rpt, root)
     check_headless_stream_collect_guard(rpt, root)
     check_agent_session_stream_collect_guard(rpt, root)
+    check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)

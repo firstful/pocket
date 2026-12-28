@@ -46,7 +46,13 @@ class HeadlessAgentRuntime(
 
         while (rounds < maxRounds) {
             val stream = client.streamChat(currentMessages, tools)
-            val toolCalls = mutableListOf<ToolCall>()
+            // Merge streamed tool-call fragments (id+name first, arg tails later;
+            // sometimes cumulative, sometimes blank ids) keyed in arrival order,
+            // and cap count/arg size so a runaway stream cannot OOM the runtime
+            // or persist malformed/unbounded tool calls.
+            val toolCalls = LinkedHashMap<String, ToolCall>()
+            var lastToolId: String? = null
+            var autoIdCounter = 0
 
             contentBuilder = StringBuilder()
             var streamError: String? = null
@@ -54,7 +60,21 @@ class HeadlessAgentRuntime(
                 stream.collect { chunk ->
                     chunk.choices.firstOrNull()?.delta?.let { delta ->
                         delta.content?.let { StreamContentPolicy.appendBounded(contentBuilder, it) }
-                        delta.toolCalls?.forEach { toolCalls.add(it) }
+                        delta.toolCalls?.forEach { fragment ->
+                            val explicitId = fragment.id
+                            val key = if (explicitId.isNotBlank()) {
+                                lastToolId = explicitId
+                                explicitId
+                            } else {
+                                lastToolId
+                                    ?: "call_auto_${autoIdCounter++}".also { generated -> lastToolId = generated }
+                            }
+                            if (key !in toolCalls && toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS) {
+                                return@forEach
+                            }
+                            val merged = ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))
+                            toolCalls[key] = merged
+                        }
                     }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -74,15 +94,16 @@ class HeadlessAgentRuntime(
                 return
             }
 
+            val mergedToolCalls = toolCalls.values.toList()
             currentMessages = currentMessages.toMutableList().apply {
                 add(ChatMessage(
                     role = "assistant",
                     content = contentBuilder.toString(),
-                    toolCalls = toolCalls
+                    toolCalls = mergedToolCalls
                 ))
             }
 
-            for (toolCall in toolCalls) {
+            for (toolCall in mergedToolCalls) {
                 val tool = toolRegistry.get(toolCall.function.name)
                 // Malformed tool-call args (invalid JSON, a non-object
                 // payload, ...) or a throwing tool must not crash the

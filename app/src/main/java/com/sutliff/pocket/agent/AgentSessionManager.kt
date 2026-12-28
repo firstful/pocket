@@ -306,7 +306,10 @@ class AgentSessionManager(private val context: Context) {
                                     lastToolId
                                         ?: "call_auto_${autoIdCounter++}".also { generated -> lastToolId = generated }
                                 }
-                                val merged = mergeToolCall(toolCalls[key], fragment.copy(id = key))
+                                if (key !in toolCalls && toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS) {
+                                    return@forEach
+                                }
+                                val merged = ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))
                                 toolCalls[key] = merged
                                 onEvent(AgentEvent.ToolCallStart(merged))
                             }
@@ -405,29 +408,6 @@ class AgentSessionManager(private val context: Context) {
         saveCurrentSession()
     }
 
-    /**
-     * Merges a streamed tool-call fragment into the accumulated call.
-     * Handles both delta-style servers (argument tails) and cumulative servers (full args each time).
-     */
-    private fun mergeToolCall(existing: ToolCall?, incoming: ToolCall): ToolCall {
-        if (existing == null) return incoming
-        val existingArgs = existing.function.arguments
-        val incomingArgs = incoming.function.arguments
-        val arguments = when {
-            incomingArgs.isEmpty() -> existingArgs
-            existingArgs.isEmpty() -> incomingArgs
-            incomingArgs == existingArgs -> existingArgs
-            incomingArgs.startsWith(existingArgs) -> incomingArgs // cumulative server
-            else -> existingArgs + incomingArgs                   // delta fragments
-        }
-        return existing.copy(
-            id = incoming.id.ifBlank { existing.id },
-            function = existing.function.copy(
-                name = incoming.function.name.ifBlank { existing.function.name },
-                arguments = arguments
-            )
-        )
-    }
 
     private fun deriveTitle(userMessage: String): String {
         val singleLine = userMessage.trim().replace(Regex("\\s+"), " ")
