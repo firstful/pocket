@@ -48,6 +48,7 @@ object Telemetry {
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(BoundedProcessOutput.TELEMETRY_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     private val queue = ConcurrentLinkedQueue<String>()

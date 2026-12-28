@@ -14,6 +14,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 class ProotManager(private val context: Context) {
@@ -24,7 +25,9 @@ class ProotManager(private val context: Context) {
     private val alpineRoot = File(rootDir, "alpine")
     private val workspace = File(context.filesDir, "workspace") // persistent user workspace
     private val disksDir = File(context.filesDir, "disks")       // virtual disk images/exports
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .callTimeout(BoundedProcessOutput.DOWNLOAD_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
 
     // Bump BUNDLE_VERSION when the bundled rootfs/proot assets change.
     // A versioned marker lets existing installs re-extract the new image.

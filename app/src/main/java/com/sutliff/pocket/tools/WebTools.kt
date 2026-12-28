@@ -70,6 +70,7 @@ class WebSearchTool : Tool {
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     override fun execute(args: Map<String, String>): String {
@@ -184,6 +185,7 @@ class WebFetchTool : Tool {
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     override fun execute(args: Map<String, String>): String {
@@ -636,6 +638,7 @@ class WebRenderTool : Tool {
     private val client = okhttp3.OkHttpClient.Builder()
         .connectTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     private fun stripTags(s: String): String =

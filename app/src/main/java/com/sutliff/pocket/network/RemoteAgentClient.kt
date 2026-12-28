@@ -36,6 +36,7 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(300, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(BoundedProcessOutput.STREAM_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

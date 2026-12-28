@@ -47,6 +47,21 @@ object BoundedProcessOutput {
      * skipped and logged rather than parsed/emitted. */
     const val MAX_SSE_LINE_BYTES: Int = 1_000_000
 
+    /** Overall OkHttp call timeouts (seconds): the connect/read/write
+     * timeouts are idle-only, so a trickling endpoint that keeps sending
+     * a byte every so often resets them forever and one agent turn could
+     * hang indefinitely. The overall timeout bounds the whole call; on
+     * expiry OkHttp raises an IOException through the existing
+     * stream-collect guards to an Error event (no partial tool
+     * execution). Values are generous so legit long streams/downloads
+     * are unaffected: streaming LLM calls 600s (readTimeout is 120-300s
+     * idle), artifact downloads 900s, single web fetches 60s
+     * (connect 10s/read 20s), telemetry posts 30s. */
+    const val STREAM_CALL_TIMEOUT_SECONDS: Long = 600L
+    const val DOWNLOAD_CALL_TIMEOUT_SECONDS: Long = 900L
+    const val WEB_CALL_TIMEOUT_SECONDS: Long = 60L
+    const val TELEMETRY_CALL_TIMEOUT_SECONDS: Long = 30L
+
     /** Cap for the proot static binary download/bundled copy: the real
      * artifact is single-digit MiB, so 32 MiB is well above it while still
      * bounding a hostile/endless download stream. Used by

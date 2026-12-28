@@ -118,6 +118,23 @@ class BoundedProcessOutputTest {
         assertEquals(1_000_000, BoundedProcessOutput.MAX_SSE_LINE_BYTES)
     }
 
+    @Test
+    fun callTimeoutConstantsAreGenerousAndOrdered() {
+        assertEquals(600L, BoundedProcessOutput.STREAM_CALL_TIMEOUT_SECONDS)
+        assertEquals(900L, BoundedProcessOutput.DOWNLOAD_CALL_TIMEOUT_SECONDS)
+        assertEquals(60L, BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS)
+        assertEquals(30L, BoundedProcessOutput.TELEMETRY_CALL_TIMEOUT_SECONDS)
+        // Downloads may legitimately run longest; telemetry posts shortest.
+        assertTrue(BoundedProcessOutput.DOWNLOAD_CALL_TIMEOUT_SECONDS > BoundedProcessOutput.STREAM_CALL_TIMEOUT_SECONDS)
+        assertTrue(BoundedProcessOutput.STREAM_CALL_TIMEOUT_SECONDS > BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS)
+        assertTrue(BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS > BoundedProcessOutput.TELEMETRY_CALL_TIMEOUT_SECONDS)
+        // Each overall timeout must exceed the sum of its client's idle
+        // connect/read/write timeouts so legit calls are never cut merely
+        // for being slow-but-progressing within their idle bounds.
+        assertTrue(BoundedProcessOutput.TELEMETRY_CALL_TIMEOUT_SECONDS >= 5L + 10L + 10L)
+        assertTrue(BoundedProcessOutput.WEB_CALL_TIMEOUT_SECONDS >= 10L + 20L)
+    }
+
     // --- readBounded (HTTP body / InputStream cap, pure JVM) ---
 
     @Test

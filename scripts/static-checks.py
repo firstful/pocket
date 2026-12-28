@@ -4985,6 +4985,109 @@ def check_network_execute_use_and_cancel(rpt, root):
               "README.md: missing ProotManager.downloadFile execute().use{} note (task 63)")
 
 
+def check_okhttp_call_timeouts(rpt, root):
+    """Every OkHttpClient must set an overall call timeout (task 80).
+
+    The connect/read/write timeouts are idle-only: a trickling endpoint
+    that sends a byte every so often resets them forever, so one agent
+    turn could hang indefinitely (per-line/content caps bound memory,
+    not duration). ConfigImportClient already set callTimeout(20s) as
+    precedent. Fix: generous named consts in the pure-JVM
+    BoundedProcessOutput (streaming 600s, artifact download 900s, web
+    60s, telemetry 30s -- all above the sum of each client's idle
+    connect/read/write timeouts so legit slow-but-progressing calls are
+    not cut); on expiry OkHttp raises IOException through the existing
+    stream-collect guards to an Error event (no partial tool execution).
+    Structural needles only (const VALUES newline-pinned); per-file and
+    builder-vs-callTimeout sweep so a NEW builder without a callTimeout
+    fails too.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    helper = read_text(root, helper_rel) or ""
+    for const_name, value in [
+        ("STREAM_CALL_TIMEOUT_SECONDS", "600L"),
+        ("DOWNLOAD_CALL_TIMEOUT_SECONDS", "900L"),
+        ("WEB_CALL_TIMEOUT_SECONDS", "60L"),
+        ("TELEMETRY_CALL_TIMEOUT_SECONDS", "30L"),
+    ]:
+        needle = f"const val {const_name}: Long = {value}\n"
+        rpt.check(needle in helper,
+                  f"{helper_rel}: {const_name} pinned at {value}s (overall call timeout const)",
+                  f"{helper_rel}: missing '{const_name} = {value}' const declaration -- overall call timeout value changed/removed (task 80)")
+    # (rel, const name, expected callTimeout applications)
+    cases = [
+        (f"{pkg}/network/InferenceClient.kt", "STREAM_CALL_TIMEOUT_SECONDS", 1),
+        (f"{pkg}/network/RookClient.kt", "STREAM_CALL_TIMEOUT_SECONDS", 1),
+        (f"{pkg}/network/RemoteAgentClient.kt", "STREAM_CALL_TIMEOUT_SECONDS", 1),
+        (f"{pkg}/runtime/ProotManager.kt", "DOWNLOAD_CALL_TIMEOUT_SECONDS", 1),
+        (f"{pkg}/tools/WebTools.kt", "WEB_CALL_TIMEOUT_SECONDS", 3),
+        (f"{pkg}/telemetry/Telemetry.kt", "TELEMETRY_CALL_TIMEOUT_SECONDS", 1),
+    ]
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    builder_rels = [rel for rel, _, _ in cases]
+    for rel, const_name, expected in cases:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (OkHttp callTimeout guard)")
+            continue
+        needle = f".callTimeout(BoundedProcessOutput.{const_name}, TimeUnit.SECONDS)"
+        applied = text.count(needle)
+        rpt.check(applied == expected,
+                  f"{rel}: callTimeout({const_name}) applied x{expected} (overall timeout bounds trickle-hangs)",
+                  f"{rel}: expected {expected} '.callTimeout(BoundedProcessOutput.{const_name}, TimeUnit.SECONDS)' application(s), found {applied} -- overall call timeout missing/wrong (task 80)")
+        total = text.count(".callTimeout(")
+        rpt.check(total == expected,
+                  f"{rel}: exactly {expected} .callTimeout( application(s) -- no builder lacks (or double-sets) the overall timeout",
+                  f"{rel}: {total} raw .callTimeout( application(s), expected {expected} -- a builder may lack the overall timeout or use a non-const value (task 80)")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (OkHttp callTimeout guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- OkHttp callTimeout guard would not run on relevant pushes")
+    # ProotManager previously used the bare default client (no builder at
+    # all, hence no timeouts of any kind).
+    proot = read_text(root, f"{pkg}/runtime/ProotManager.kt") or ""
+    rpt.check("OkHttpClient()" not in proot,
+              "ProotManager.kt: no bare OkHttpClient() default client (builder with DOWNLOAD_CALL_TIMEOUT_SECONDS instead)",
+              "ProotManager.kt: bare OkHttpClient() restored -- download client has no overall call timeout (task 80)")
+    # ConfigImportClient is the precedent: its literal 20s stays pinned.
+    config_rel = f"{pkg}/network/ConfigImportClient.kt"
+    config = read_text(root, config_rel) or ""
+    rpt.check(".callTimeout(20, TimeUnit.SECONDS)" in config,
+              "ConfigImportClient.kt: keeps precedent .callTimeout(20, TimeUnit.SECONDS)",
+              "ConfigImportClient.kt: precedent callTimeout(20, TimeUnit.SECONDS) removed/changed (task 80)")
+    rpt.check(config_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {config_rel} (OkHttp callTimeout guard)",
+              f".gitea/workflows/static-checks.yaml: missing {config_rel} watch -- OkHttp callTimeout guard would not run on relevant pushes")
+    # Builder sweep: every OkHttpClient.Builder() in a guarded file must be
+    # matched by a .callTimeout( application, so a new builder cannot be
+    # added without an overall timeout.
+    for rel in builder_rels + [config_rel]:
+        text = read_text(root, rel) or ""
+        builders = text.count("OkHttpClient.Builder()")
+        timeouts = text.count(".callTimeout(")
+        rpt.check(builders == timeouts and builders > 0,
+                  f"{rel}: every OkHttpClient.Builder() ({builders}) has a matching .callTimeout( ({timeouts})",
+                  f"{rel}: {builders} OkHttpClient.Builder() vs {timeouts} .callTimeout( -- a builder lacks an overall timeout (task 80)")
+    rpt.check(helper_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {helper_rel} (OkHttp callTimeout guard)",
+              f".gitea/workflows/static-checks.yaml: missing {helper_rel} watch -- OkHttp callTimeout guard would not run on relevant pushes")
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    test = read_text(root, test_rel) or ""
+    rpt.check("callTimeoutConstantsAreGenerousAndOrdered" in test
+              and all(n in test for n in ("STREAM_CALL_TIMEOUT_SECONDS", "DOWNLOAD_CALL_TIMEOUT_SECONDS",
+                                          "WEB_CALL_TIMEOUT_SECONDS", "TELEMETRY_CALL_TIMEOUT_SECONDS")),
+              "BoundedProcessOutputTest.kt: pins all four callTimeout consts + ordering/sum invariants",
+              "BoundedProcessOutputTest.kt: callTimeout const pin test missing/gutted (task 80)")
+    readme = read_text(root, "README.md") or ""
+    rpt.check("overall callTimeout from named" in readme
+              and "STREAM_CALL_TIMEOUT_SECONDS" in readme
+              and "DOWNLOAD_CALL_TIMEOUT_SECONDS" in readme
+              and "WEB_CALL_TIMEOUT_SECONDS" in readme
+              and "TELEMETRY_CALL_TIMEOUT_SECONDS" in readme,
+              "README.md: documents per-client overall callTimeout consts/values (task 80)",
+              "README.md: missing overall callTimeout documentation/const names (task 80)")
+
+
 def check_bounded_download_copy(rpt, root):
     """Proot/Alpine download + bundled-asset copies must be byte-capped (task 67).
 
@@ -5910,6 +6013,7 @@ def main(argv=None):
     check_bounded_network_bodies(rpt, root)
     check_network_execute_use_and_cancel(rpt, root)
     check_bounded_download_copy(rpt, root)
+    check_okhttp_call_timeouts(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 
