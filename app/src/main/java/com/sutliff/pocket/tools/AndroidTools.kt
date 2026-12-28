@@ -969,7 +969,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                     "info" -> {
                         val sb = StringBuilder()
                         sb.appendLine("workspace (host): ${workspaceHost.absolutePath}")
-                        sb.appendLine("workspace exists: ${workspaceHost.exists()} size_bytes=${workspaceHost.walkTopDown().filter{it.isFile}.sumOf{it.length()}}")
+                        sb.appendLine("workspace exists: ${workspaceHost.exists()} size_bytes=${DirectorySizePolicy.sizeText(workspaceHost)}")
                         sb.appendLine("disks (host): ${disksHost.absolutePath}")
                         sb.appendLine("disks exists: ${disksHost.exists()}")
                         sb.appendLine("alpine_root: ${java.io.File(ctx.context.filesDir, "proot_env/alpine").absolutePath}")
@@ -1213,7 +1213,7 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                 appendLine("proot_bin: ${prootBin.absolutePath} exists=${prootBin.exists()}")
                 appendLine("alpine_root: ${alpine.absolutePath} exists=${alpine.exists()}")
                 appendLine("apk_package_manager: ${apkBin.absolutePath} exists=${apkBin.exists()}")
-                appendLine("workspace_persistent: ${workspace.absolutePath} exists=${workspace.exists()} bytes=${if(workspace.exists()) workspace.walkTopDown().filter{it.isFile}.sumOf{it.length()} else 0L}")
+                appendLine("workspace_persistent: ${workspace.absolutePath} exists=${workspace.exists()} bytes=${DirectorySizePolicy.sizeText(workspace)}")
                 appendLine("disks_dir: ${disks.absolutePath} exists=${disks.exists()} entries=${disks.listFiles()?.size ?: 0}")
                 appendLine("cache_dir: ${ctx.context.cacheDir.absolutePath}")
                 appendLine("files_dir: ${ctx.context.filesDir.absolutePath}")

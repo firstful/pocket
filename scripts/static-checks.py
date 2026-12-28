@@ -2606,6 +2606,111 @@ def check_bounded_contacts(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded contacts guard would not run on test changes")
 
 
+def check_bounded_directory_size_walk(rpt, root):
+    """Workspace-size walks in disk info + health must be entry-capped.
+
+    Both `disk info` and the `health` tool used to sum file lengths by
+    walking the entire workspace tree, so an agent-created huge tree
+    (clones, node_modules, caches under /workspace) hung the tool thread
+    traversing every entry before returning one number -- the traversal
+    twin of the unbounded joins/reads capped elsewhere. Fix: pure-JVM
+    DirectorySizePolicy.sizeOf caps visited entries at MAX_WALK_ENTRIES
+    (directories included), sums exactly when the walk completes, and
+    sets truncated at the cap so sizeText renders an explicit lower
+    bound instead of a silently partial total; missing roots report 0.
+    Structural needles only. (Task 70.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    policy_rel = f"{pkg}/tools/DirectorySizePolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/DirectorySizePolicyTest.kt"
+    android_text = read_text(root, android_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if android_text is None:
+        rpt.fail(f"{android_rel} MISSING (bounded directory-size guard)")
+    else:
+        rpt.check("walkTopDown" not in android_text,
+                  f"{android_rel}: no raw recursive size walk (walkTopDown forbidden; DirectorySizePolicy owns traversal)",
+                  f"{android_rel}: still contains walkTopDown -- unbounded workspace-size traversal regressed (route through DirectorySizePolicy)")
+        rpt.check(android_text.count("DirectorySizePolicy.sizeText(") >= 2,
+                  f"{android_rel}: both size sites route through DirectorySizePolicy.sizeText (bounded)",
+                  f"{android_rel}: fewer than 2 DirectorySizePolicy.sizeText( sites -- a workspace-size walk is unbounded again")
+        for needle, label in (
+                ("DirectorySizePolicy.sizeText(workspaceHost)", "disk info size wired via DirectorySizePolicy"),
+                ("DirectorySizePolicy.sizeText(workspace)", "health size wired via DirectorySizePolicy"),
+        ):
+            rpt.check(needle in android_text,
+                      f"{android_rel}: {label}",
+                      f"{android_rel}: missing {needle!r} -- {label} regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded directory-size policy)")
+    else:
+        rpt.check("object DirectorySizePolicy" in policy and "fun sizeOf(" in policy and "fun sizeText(" in policy and "data class SizeResult" in policy,
+                  f"{policy_rel}: exposes pure DirectorySizePolicy.sizeOf/sizeText/SizeResult helpers",
+                  f"{policy_rel}: missing DirectorySizePolicy sizeOf/sizeText/SizeResult helpers")
+        for needle, label in (
+                ("const val MAX_WALK_ENTRIES: Int = 10_000\n", "MAX_WALK_ENTRIES = 10_000"),
+                ("seen >= entryCap", "walker stops at the entry cap (seen >= entryCap)"),
+                ("truncated = true", "cap-crossing sets the truncated flag"),
+                ("bytes += entry.length()", "walker sums file lengths (bytes += entry.length())"),
+                ("(truncated after ", "truncated sizes render an explicit lower-bound marker"),
+                ("root == null || !root.exists()", "missing/null roots report zero"),
+        ):
+            rpt.check(needle in policy,
+                      f"{policy_rel}: {label}",
+                      f"{policy_rel}: missing {needle!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- DirectorySizePolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded directory-size unit tests)")
+    else:
+        for needle, label in (
+                ("class DirectorySizePolicyTest", "DirectorySizePolicyTest class"),
+                ("missingRootIsZeroNotTruncated", "missing-root case"),
+                ("emptyDirIsZeroNotTruncated", "empty-dir case"),
+                ("underCapSumsAllFilesExactly", "under-cap exact-sum case"),
+                ("exactlyAtCapIsCompleteNotTruncated", "exactly-at-cap case"),
+                ("overCapTruncatesWithPartialBytesAndMarker", "over-cap marker+partial case"),
+                ("overCapNestedChainDoesNotReachDeepFile", "nested over-cap case"),
+                ("zeroAndNegativeCapsTruncateNonemptyTree", "zero/negative cap case"),
+                ("capConstantPinned", "cap pin case"),
+                ("MAX_WALK_ENTRIES", "entry-cap pin reference"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded directory-size unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- DirectorySizePolicy tests must stay Android-free pure logic")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded directory-size guard)")
+    else:
+        rpt.check("DirectorySizePolicy" in readme and "MAX_WALK_ENTRIES" in readme,
+                  "README.md: documents bounded workspace-size walks (DirectorySizePolicy, MAX_WALK_ENTRIES)",
+                  "README.md: does not document bounded workspace-size walks -- docs drift from the walk cap")
+        rpt.check("DirectorySizePolicy.kt" in readme and "# Bounded workspace-size" in readme,
+                  "README.md: architecture tree names DirectorySizePolicy.kt",
+                  "README.md: architecture tree does not name DirectorySizePolicy.kt -- new main source file is undocumented")
+
+    for watched in (policy_rel, android_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded directory-size guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded directory-size guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches directory-size policy tests (bounded directory-size guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded directory-size guard would not run on test changes")
+
+
 def check_bounded_clipboard_sms(rpt, root):
     """ClipboardTool and SmsReadTool output must be char-capped (no unbounded echo/join).
 
@@ -5050,6 +5155,7 @@ def main(argv=None):
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
+    check_bounded_directory_size_walk(rpt, root)
     check_bounded_clipboard_sms(rpt, root)
     check_bounded_wifi_invocations(rpt, root)
     check_web_render_mode_caps(rpt, root)
