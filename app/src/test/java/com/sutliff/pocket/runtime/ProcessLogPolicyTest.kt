@@ -437,6 +437,33 @@ class ProcessLogPolicyTest {
         assertEquals(0, ProcessLogPolicy.pruneFinishedLogs(File(tmp.root, "nope"), runningIds = emptySet()))
     }
 
+    // --- managed-process count cap (shouldRejectNewStart) ---
+
+    @Test
+    fun maxManagedProcessesPinned() {
+        assertEquals(16, ProcessLogPolicy.MAX_MANAGED_PROCESSES)
+    }
+
+    @Test
+    fun shouldRejectNewStartUnderCapAllows() {
+        assertFalse(ProcessLogPolicy.shouldRejectNewStart(currentCount = 0))
+        assertFalse(ProcessLogPolicy.shouldRejectNewStart(currentCount = ProcessLogPolicy.MAX_MANAGED_PROCESSES - 1))
+        assertFalse(ProcessLogPolicy.shouldRejectNewStart(currentCount = 2, max = 3))
+    }
+
+    @Test
+    fun shouldRejectNewStartAtCapRejects() {
+        assertTrue(ProcessLogPolicy.shouldRejectNewStart(currentCount = ProcessLogPolicy.MAX_MANAGED_PROCESSES))
+        assertTrue(ProcessLogPolicy.shouldRejectNewStart(currentCount = ProcessLogPolicy.MAX_MANAGED_PROCESSES + 5))
+        assertTrue(ProcessLogPolicy.shouldRejectNewStart(currentCount = 3, max = 3))
+    }
+
+    @Test
+    fun shouldRejectNewStartZeroAndNegativeCapsRejectEverything() {
+        assertTrue(ProcessLogPolicy.shouldRejectNewStart(currentCount = 0, max = 0))
+        assertTrue(ProcessLogPolicy.shouldRejectNewStart(currentCount = 0, max = -1))
+    }
+
     @Test
     fun boundedLineReaderOverCapWithoutNewlineStillReturnsCappedPrefix() {
         // A newline-free flood that never terminates: reader returns the capped

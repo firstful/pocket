@@ -1684,6 +1684,16 @@ def check_process_supervisor_log_cap(rpt, root):
     mtime, canonical direct-child confinement under logsDir). Segment-
     scoped structural needles pin the three call sites (a finish-prune
     only in a comment or in a single path does not satisfy the guard).
+
+    Count cap (task 74): start() rejects new processes once
+    MAX_MANAGED_PROCESSES are registered, via the pure
+    shouldRejectNewStart() decision checked AFTER same-name
+    replacement (a same-name restart at cap frees its slot first)
+    and BEFORE the process is launched -- otherwise an agent looping
+    distinct-name serve starts spawns unbounded proot processes,
+    pump/reaper threads, and running logs (which the finished-log
+    prune always keeps). The serve tool try/catch surfaces the
+    require() as an Error: result.
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
@@ -1747,6 +1757,18 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("pruneFinishedLogFiles(dir)" in _segment("val rc = process.waitFor()", '"pocket-reaper-$id"'),
                   f"{sup_rel}: reaper-exit path prunes finished logs",
                   f"{sup_rel}: reaper-exit path no longer prunes finished logs")
+        # Managed-process count cap (task 74): checked in start() after
+        # same-name replacement and before ProcessBuilder launch.
+        rpt.check("ProcessLogPolicy.shouldRejectNewStart(meta.size)" in sup,
+                  f"{sup_rel}: start() enforces managed-process cap via ProcessLogPolicy.shouldRejectNewStart(meta.size)",
+                  f"{sup_rel}: missing ProcessLogPolicy.shouldRejectNewStart(meta.size) -- serve start loop can spawn unbounded managed processes")
+        _start_i = sup.find("fun start(")
+        _replace_i = sup.find("meta.values.filter { it.name == safeName }", _start_i)
+        _cap_i = sup.find("ProcessLogPolicy.shouldRejectNewStart(meta.size)", _start_i)
+        _launch_i = sup.find("pm.newProcessBuilder", _start_i)
+        rpt.check(-1 < _start_i < _replace_i < _cap_i < _launch_i,
+                  f"{sup_rel}: count cap checked after same-name replacement and before launch (replacement < cap < newProcessBuilder)",
+                  f"{sup_rel}: count-cap ordering broken (start={_start_i} replace={_replace_i} cap={_cap_i} launch={_launch_i}) -- check must run after replacement frees its slot and before launch")
 
     if pol is None:
         rpt.fail(f"{pol_rel} MISSING (ProcessLogPolicy helper)")
@@ -1781,6 +1803,13 @@ def check_process_supervisor_log_cap(rpt, root):
         rpt.check("const val MAX_FINISHED_LOGS: Int = 20\n" in pol,
                   f"{pol_rel}: pins MAX_FINISHED_LOGS = 20 finished-group retention cap",
                   f"{pol_rel}: missing MAX_FINISHED_LOGS = 20 -- finished-log retention cap not pinned")
+        # Newline-pinned value: a bare "= 16" needle prefix-matches "= 160" (tasks 40/41 trap).
+        rpt.check("const val MAX_MANAGED_PROCESSES: Int = 16\n" in pol,
+                  f"{pol_rel}: pins MAX_MANAGED_PROCESSES = 16 managed-process count cap",
+                  f"{pol_rel}: missing MAX_MANAGED_PROCESSES = 16 -- managed-process count cap not pinned")
+        rpt.check("fun shouldRejectNewStart(" in pol and "currentCount >= limit" in pol,
+                  f"{pol_rel}: exposes pure shouldRejectNewStart() decision (currentCount >= limit)",
+                  f"{pol_rel}: missing shouldRejectNewStart/currentCount >= limit -- count-cap decision not pure/testable")
         rpt.check("fun logBaseId(" in pol and '".log.1"' in pol,
                   f"{pol_rel}: exposes logBaseId() grouping active log + .1 backup",
                   f"{pol_rel}: missing logBaseId()/.log.1 grouping -- prune cannot pair a log with its backup")
@@ -1801,6 +1830,9 @@ def check_process_supervisor_log_cap(rpt, root):
     rpt.check("MAX_FINISHED_LOGS" in readme and "pruneFinishedLogs(" in readme,
               "README.md: documents finished-log retention prune (MAX_FINISHED_LOGS/pruneFinishedLogs)",
               "README.md: missing MAX_FINISHED_LOGS/pruneFinishedLogs retention documentation -- finished-log accumulation could return undocumented")
+    rpt.check("MAX_MANAGED_PROCESSES" in readme and "shouldRejectNewStart(" in readme,
+              "README.md: documents managed-process count cap (MAX_MANAGED_PROCESSES/shouldRejectNewStart)",
+              "README.md: missing MAX_MANAGED_PROCESSES/shouldRejectNewStart documentation -- managed-process count cap could regress undocumented")
 
     # workflow watch: ProcessSupervisor + ProcessLogPolicy must trigger static-checks
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
@@ -1837,6 +1869,12 @@ def check_process_supervisor_log_cap(rpt, root):
                 ("pruneFinishedLogs", "pruneFinishedLogs() filesystem prune coverage"),
                 ("planPruneKeepsRunningAndNewestFinished", "retention keeps running + newest finished case"),
                 ("pruneFinishedLogsDeletesOnlyPlanned", "prune deletes only planned files case"),
+                ("MAX_MANAGED_PROCESSES", "MAX_MANAGED_PROCESSES count cap pinned"),
+                ("shouldRejectNewStart", "shouldRejectNewStart() count-cap coverage"),
+                ("maxManagedProcessesPinned", "count-cap value pinned case"),
+                ("shouldRejectNewStartUnderCapAllows", "under-cap allows case"),
+                ("shouldRejectNewStartAtCapRejects", "at-cap rejects case"),
+                ("shouldRejectNewStartZeroAndNegativeCapsRejectEverything", "zero/negative cap rejects case"),
         ):
             rpt.check(needle in test,
                       f"{test_rel}: contains {label} ({needle!r})",

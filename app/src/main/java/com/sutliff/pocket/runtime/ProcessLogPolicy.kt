@@ -29,6 +29,13 @@ import kotlin.math.min
  * directory (canonical containment) and non-log / nested files are
  * never touched, so restarted services cannot accumulate dead logs
  * without limit.
+ *
+ * Count policy: at most [MAX_MANAGED_PROCESSES] processes may be
+ * managed at once. The supervisor checks [shouldRejectNewStart]
+ * after same-name replacement and before launching, so an agent
+ * looping distinct-name starts cannot spawn unbounded proot
+ * processes, pump/reaper threads, or running log files (the
+ * finished-log prune always keeps running groups).
  */
 object ProcessLogPolicy {
 
@@ -54,6 +61,24 @@ object ProcessLogPolicy {
      * [MAX_LOG_BYTES]); running processes are always kept regardless.
      */
     const val MAX_FINISHED_LOGS: Int = 20
+
+    /**
+     * Max simultaneously managed processes. Generous for real use
+     * (a handful of servers/daemons) while bounding process/thread/
+     * log accumulation from a runaway serve-start loop.
+     */
+    const val MAX_MANAGED_PROCESSES: Int = 16
+
+    /**
+     * True when a new start must be rejected because [currentCount]
+     * already reached [max] (negative [max] treated as 0, so a
+     * non-positive cap rejects every start). Checked by the
+     * supervisor after same-name replacement frees its slot.
+     */
+    fun shouldRejectNewStart(currentCount: Int, max: Int = MAX_MANAGED_PROCESSES): Boolean {
+        val limit = if (max < 0) 0 else max
+        return currentCount >= limit
+    }
 
     const val TRUNCATED_MARKER: String = "\n...[log truncated]"
 

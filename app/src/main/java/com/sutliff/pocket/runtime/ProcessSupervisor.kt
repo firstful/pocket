@@ -25,6 +25,13 @@ import java.util.concurrent.atomic.AtomicInteger
  * Finished processes' logs are pruned best-effort (see
  * [pruneFinishedLogFiles]) on start/stop/reaper-exit so restarts cannot
  * accumulate dead log files without limit.
+ *
+ * The number of simultaneously managed processes is capped at
+ * [ProcessLogPolicy.MAX_MANAGED_PROCESSES]: [start] rejects a new
+ * process once the cap is reached (checked after same-name
+ * replacement, before launch), so a runaway serve-start loop cannot
+ * spawn unbounded proot processes, pump/reaper threads, or logs
+ * (running logs are always kept by the finished-log prune).
  */
 object ProcessSupervisor {
 
@@ -56,6 +63,13 @@ object ProcessSupervisor {
         meta.values.filter { it.name == safeName }.map { it.id }.forEach { existingId ->
             Log.i(TAG, "replacing existing same-name process name=$safeName oldId=$existingId")
             stop(existingId)
+        }
+        // Cap simultaneously managed processes (after same-name replacement
+        // freed its slot, before launch): a runaway distinct-name start loop
+        // must not spawn unbounded proot processes/threads/logs. The serve
+        // tool try/catch surfaces this require() as an "Error: ..." result.
+        require(!ProcessLogPolicy.shouldRejectNewStart(meta.size)) {
+            "too many managed processes: ${meta.size} running (max ${ProcessLogPolicy.MAX_MANAGED_PROCESSES}); stop one first"
         }
         val id = "%s_%d".format(safeName, System.currentTimeMillis())
         val dir = logsDir(context)
