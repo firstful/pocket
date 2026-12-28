@@ -978,6 +978,65 @@ def check_proot_tar_fallback(rpt, root):
               f"{rel}: tar fallback preserves executable bit/mode",
               f"{rel}: tar fallback does not preserve executable bit -- extracted proot/busybox would not run")
 
+    # Bounded expansion (task 78): the compressed download cap (256 MiB)
+    # does not bound gzip expansion (~1000:1 for zero-filled tars), entry
+    # count, or the GNU longname ByteArray(size) allocation from the
+    # 12-octal-digit header. The pure-Java fallback must check a pure-JVM
+    # policy per entry BEFORE any write/alloc; the system-tar fast path
+    # is a documented residual with no equivalent cap.
+    pol_rel = "app/src/main/java/com/sutliff/pocket/runtime/TarExtractionPolicy.kt"
+    pol = read_text(root, pol_rel)
+    if pol is None:
+        rpt.fail(f"{pol_rel} MISSING (tar expansion cap guard)")
+    else:
+        rpt.check("import android" not in pol and "package com.sutliff.pocket.runtime" in pol,
+                  f"{pol_rel}: pure-JVM tar expansion policy (no Android deps)",
+                  f"{pol_rel}: must stay pure JVM -- Android import breaks plain-JVM unit tests")
+        rpt.check("const val MAX_TAR_ENTRIES: Int = 100_000\n" in pol
+                  and "const val MAX_TAR_TOTAL_BYTES: Long = 2L * 1024L * 1024L * 1024L\n" in pol
+                  and "const val MAX_TAR_LONGNAME_BYTES: Long = 1024L * 1024L\n" in pol,
+                  f"{pol_rel}: tar caps pinned (100k entries / 2 GiB total / 1 MiB longname)",
+                  f"{pol_rel}: tar cap VALUES changed -- expansion bounds must not silently drift")
+        rpt.check("fun exceedsEntryLimit" in pol and "entryCount > limit" in pol
+                  and "fun exceedsTotalBytes" in pol and "entrySize > limit - base" in pol
+                  and "fun exceedsLongNamePayload" in pol and "size < 0L || size > limit" in pol,
+                  f"{pol_rel}: entry/total/longname exceedance decisions present (overflow-safe total check)",
+                  f"{pol_rel}: missing structural exceedance predicates -- tar caps would not actually reject")
+    # Segment-scoped to extractTarGzJava: ordering proves caps are checked
+    # before writes and before the longname payload allocation.
+    seg_start = text.find("private fun extractTarGzJava")
+    seg_end = text.find("private fun normalizeTarName", seg_start)
+    seg = text[seg_start:seg_end] if seg_start >= 0 and seg_end > seg_start else ""
+    i_entry = seg.find("TarExtractionPolicy.exceedsEntryLimit(entryCount)")
+    i_total = seg.find("TarExtractionPolicy.exceedsTotalBytes(totalDecompressedBytes, size)")
+    i_accum = seg.find("totalDecompressedBytes += size")
+    i_long = seg.find("TarExtractionPolicy.exceedsLongNamePayload(size)")
+    i_alloc = seg.find("ByteArray(size.toInt())")
+    rpt.check(seg and "entryCount++" in seg
+              and 0 <= i_entry < i_total < i_accum < i_long < i_alloc,
+              f"{rel}: extractTarGzJava checks entry/total caps per entry and longname payload before alloc",
+              f"{rel}: tar expansion checks missing/reordered -- caps must run before writes and before ByteArray(size.toInt())")
+    rpt.check("tar entry count exceeds limit" in seg and "tar decompressed size exceeds limit" in seg
+              and "GNU longname/longlink payload too large" in seg,
+              f"{rel}: tar cap violations throw IOException (ensureReady catch fails setup cleanly)",
+              f"{rel}: missing tar cap IOException messages -- over-cap archives must abort extraction")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("'app/src/main/java/com/sutliff/pocket/runtime/TarExtractionPolicy.kt'" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches TarExtractionPolicy.kt (tar expansion cap guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch TarExtractionPolicy.kt -- tar cap guard would not run on changes there")
+    test_rel = "app/src/test/java/com/sutliff/pocket/runtime/TarExtractionPolicyTest.kt"
+    test_text = read_text(root, test_rel)
+    if test_text is None:
+        rpt.fail(f"{test_rel} MISSING (tar expansion cap tests)")
+    else:
+        rpt.check("import android" not in test_text and "class TarExtractionPolicyTest" in test_text
+                  and "capPins" in test_text and "entryLimitTrueOverDefaultCap" in test_text
+                  and "totalBytesDoesNotOverflow" in test_text
+                  and "longNamePayloadTrueOverDefaultCap" in test_text
+                  and "MAX_TAR_TOTAL_BYTES" in test_text and "MAX_TAR_LONGNAME_BYTES" in test_text,
+                  f"{test_rel}: JUnit4 tar cap tests present (pins/over-cap/overflow/longname, Android-free)",
+                  f"{test_rel}: tar cap test needles missing -- expansion cap decisions must stay JVM-tested")
+
     readme = read_text(root, "README.md") or ""
     readme_lower = readme.lower()
     rpt.check("pure-java" in readme_lower and "fallback" in readme_lower and "extracttargz" in readme_lower,
@@ -986,6 +1045,11 @@ def check_proot_tar_fallback(rpt, root):
     rpt.check("requires `/system/bin/tar` and throws when tar is absent" not in readme_lower,
               "README.md: stale 'requires /system/bin/tar and throws when tar is absent' claim gone",
               "README.md: STALE claim that extractTarGz requires system tar and throws when absent -- fallback now exists")
+    rpt.check("TarExtractionPolicy.kt" in readme and "MAX_TAR_ENTRIES" in readme
+              and "MAX_TAR_TOTAL_BYTES" in readme and "MAX_TAR_LONGNAME_BYTES" in readme
+              and "system-tar fast path has no such cap" in readme_lower,
+              "README.md: documents bounded tar expansion + system-tar fast-path residual (task 78)",
+              "README.md: missing TarExtractionPolicy caps / fast-path residual note -- tar expansion bound must stay documented")
 
 
 def check_sandbox_path_confinement(rpt, root):

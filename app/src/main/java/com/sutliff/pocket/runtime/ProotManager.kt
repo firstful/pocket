@@ -291,7 +291,10 @@ class ProotManager(private val context: Context) {
     }
 
     private fun extractTarGz(tarFile: File, destDir: File) {
-        // Fast path: system tar when present.
+        // Fast path: system tar when present. Residual: this path has no
+        // entry-count/decompressed-size cap (the expansion caps below only
+        // govern the pure-Java fallback); the compressed download cap
+        // (256 MiB) and free device storage are its only bounds.
         val tar = File("/system/bin/tar")
         if (tar.exists() && tar.canExecute()) {
             val proc = ProcessBuilder(
@@ -311,6 +314,10 @@ class ProotManager(private val context: Context) {
      * Supports ustar entries: directories ('5'), regular files ('0'/'\0'),
      * symlinks ('2'), and hardlinks ('1'). Preserves the executable bit.
      * Rejects entries whose resolved path escapes [destDir] (zip-slip guard).
+     * Expansion is bounded via [TarExtractionPolicy]: entry count,
+     * cumulative decompressed payload bytes, and GNU longname/longlink
+     * payload size are all checked per entry (before any write/alloc),
+     * so a small archive cannot expand without limit on first launch.
      */
     private fun extractTarGzJava(tarFile: File, destDir: File) {
         val destCanonical = destDir.canonicalFile
@@ -319,6 +326,8 @@ class ProotManager(private val context: Context) {
             val header = ByteArray(512)
             var pendingLongName: String? = null
             var pendingLongLink: String? = null
+            var entryCount = 0
+            var totalDecompressedBytes = 0L
             while (true) {
                 readFully(raw, header)
                 if (header.all { it == 0.toByte() }) break // end-of-archive marker
@@ -330,6 +339,18 @@ class ProotManager(private val context: Context) {
                 val linkField = tarString(header, 157, 100)
                 val prefix = tarString(header, 345, 155)
 
+                // Expansion caps, checked per entry before any write/alloc:
+                // gzip can expand ~1000:1, so the compressed-size cap alone
+                // does not bound decompressed entries/bytes on disk.
+                entryCount++
+                if (TarExtractionPolicy.exceedsEntryLimit(entryCount)) {
+                    throw IOException("tar entry count exceeds limit: $entryCount")
+                }
+                if (TarExtractionPolicy.exceedsTotalBytes(totalDecompressedBytes, size)) {
+                    throw IOException("tar decompressed size exceeds limit: $totalDecompressedBytes + $size")
+                }
+                totalDecompressedBytes += size
+
                 val rawName = pendingLongName ?: if (prefix.isNotEmpty()) "$prefix/$nameField" else nameField
                 val linkName = pendingLongLink ?: linkField
                 pendingLongName = null
@@ -337,6 +358,10 @@ class ProotManager(private val context: Context) {
 
                 // GNU longname/longlink payloads are stored as a following file body.
                 if (typeFlag == 'L' || typeFlag == 'K') {
+                    // Reject before allocating from the header size field.
+                    if (TarExtractionPolicy.exceedsLongNamePayload(size)) {
+                        throw IOException("GNU longname/longlink payload too large: $size bytes")
+                    }
                     val bytes = ByteArray(size.toInt())
                     readFully(raw, bytes)
                     skipPadding(raw, size)
