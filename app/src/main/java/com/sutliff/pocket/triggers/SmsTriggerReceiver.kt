@@ -41,12 +41,23 @@ class SmsTriggerReceiver : BroadcastReceiver() {
         // Rules come from Settings > Triggers (TriggerStore). An invalid or
         // empty list simply matches nothing.
         AgentApp.appScope.launch {
+            var acquired = false
             try {
                 val rule = TriggerStore.firstMatch(context, TriggerSource.SMS, sender, fullBody)
                 if (rule != null) {
-                    Log.d(TAG, "Trigger matched: ${rule.name}, starting agent session")
-                    Telemetry.log(context, "sms_trigger_matched", mapOf("rule" to rule.name))
-                    startAgentSession(context, rule, sender, fullBody)
+                    if (!AgentApp.headlessRunGate.tryAcquire()) {
+                        Log.d(TAG, "Ignored SMS trigger from $sender (headless agent session already running)")
+                        Telemetry.log(context, "sms_trigger_ignored_busy", mapOf("rule" to rule.name))
+                        TriggerLog.append(context, TriggerLog.Entry(
+                            ts = System.currentTimeMillis(), event = "ignored_busy", pkg = sender,
+                            preview = fullBody.take(160)
+                        ))
+                    } else {
+                        acquired = true
+                        Log.d(TAG, "Trigger matched: ${rule.name}, starting agent session")
+                        Telemetry.log(context, "sms_trigger_matched", mapOf("rule" to rule.name))
+                        startAgentSession(context, rule, sender, fullBody)
+                    }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -54,6 +65,7 @@ class SmsTriggerReceiver : BroadcastReceiver() {
                 Log.e(TAG, "Trigger handling failed", e)
                 Telemetry.logError(context, "SmsTriggerReceiver", e)
             } finally {
+                if (acquired) AgentApp.headlessRunGate.release()
                 pending.finish()
             }
         }

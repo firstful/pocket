@@ -5053,6 +5053,122 @@ def check_trigger_receiver_go_async(rpt, root):
                   f"README.md: missing goAsync bullet {label} (task 64)")
 
 
+def check_headless_run_gate(rpt, root):
+    """SMS/call receivers must not stack overlapping headless runs (task 75).
+
+    SmsTriggerReceiver/CallReceiver previously launched a multi-minute
+    HeadlessAgentRuntime run per matching broadcast with no concurrency
+    bound -- anyone who can SMS/call the phone could stack unbounded
+    overlapping proot/LLM sessions. Both receivers now share one
+    app-lifetime HeadlessRunGate (CAS tryAcquire/release, held in the
+    AgentApp companion because receivers are recreated per broadcast):
+    acquire AFTER the rule match, busy triggers log + telemetry
+    ignored_busy + TriggerLog ignored_busy and skip the run, and the
+    gate is released in finally ONLY if this launch acquired it (a
+    rule-miss/busy path must never clear another run's hold).
+    Structural needles only: gate purity + CAS/set, companion wiring,
+    firstMatch < tryAcquire < busy-event < startAgentSession ordering,
+    conditional release < pending.finish() in finally, no per-instance
+    gate state (no AtomicBoolean) in either receiver, test needles,
+    workflow watches, README bullet.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    gate_rel = f"{pkg}/triggers/HeadlessRunGate.kt"
+    gate = read_text(root, gate_rel)
+    if gate is None:
+        rpt.fail(f"{gate_rel} MISSING (headless-run gate guard)")
+    else:
+        rpt.check("class HeadlessRunGate" in gate,
+                  f"{gate_rel}: defines HeadlessRunGate",
+                  f"{gate_rel}: missing HeadlessRunGate class")
+        rpt.check("AtomicBoolean(false)" in gate and "running.compareAndSet(false, true)" in gate,
+                  f"{gate_rel}: single-slot CAS claim (AtomicBoolean(false) + compareAndSet(false, true))",
+                  f"{gate_rel}: missing CAS claim -- tryAcquire must be one atomic compare-and-set")
+        rpt.check("running.set(false)" in gate,
+                  f"{gate_rel}: release() frees the slot (running.set(false))",
+                  f"{gate_rel}: missing release() slot-free -- acquired runs would block all later triggers")
+        rpt.check("import android" not in gate and "androidx" not in gate,
+                  f"{gate_rel}: pure JVM (no Android imports, plain-JVM testable)",
+                  f"{gate_rel}: Android import found -- gate must stay pure JVM for unit tests")
+        rpt.check(gate_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {gate_rel} (headless-run gate guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {gate_rel} watch -- headless-run gate guard would not run on relevant pushes")
+    app_rel = f"{pkg}/AgentApp.kt"
+    app = read_text(root, app_rel)
+    if app is None:
+        rpt.fail(f"{app_rel} MISSING (headless-run gate guard)")
+    else:
+        rpt.check("import com.sutliff.pocket.triggers.HeadlessRunGate" in app and "val headlessRunGate: HeadlessRunGate = HeadlessRunGate()" in app,
+                  f"{app_rel}: companion holds the single app-lifetime headlessRunGate",
+                  f"{app_rel}: missing companion headlessRunGate -- receivers are recreated per broadcast, the gate must outlive them")
+        rpt.check(app_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {app_rel} (headless-run gate guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {app_rel} watch -- headless-run gate guard would not run on relevant pushes")
+    for rel, busy_event in [
+        (f"{pkg}/triggers/SmsTriggerReceiver.kt", "sms_trigger_ignored_busy"),
+        (f"{pkg}/triggers/CallReceiver.kt", "call_trigger_ignored_busy"),
+    ]:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (headless-run gate guard)")
+            continue
+        rpt.check("AtomicBoolean" not in text,
+                  f"{rel}: no per-instance AtomicBoolean (gate state is the shared AgentApp.headlessRunGate)",
+                  f"{rel}: per-instance AtomicBoolean found -- receivers are recreated per broadcast, a local flag gates nothing")
+        rpt.check("var acquired = false" in text,
+                  f"{rel}: tracks local acquired flag for release-only-if-acquired",
+                  f"{rel}: missing local acquired flag -- finally release must be conditional on this launch's acquire")
+        i_match = text.find("TriggerStore.firstMatch")
+        i_acquire = text.find("AgentApp.headlessRunGate.tryAcquire()", i_match) if i_match >= 0 else -1
+        i_busy = text.find(busy_event, i_acquire) if i_acquire >= 0 else -1
+        i_start = text.find("startAgentSession(context, rule", i_acquire) if i_acquire >= 0 else -1
+        rpt.check(0 <= i_match < i_acquire < i_busy < i_start,
+                  f"{rel}: firstMatch < headlessRunGate.tryAcquire() < {busy_event} telemetry < startAgentSession (acquire after rule match, busy skips the run)",
+                  f"{rel}: missing/!ordered firstMatch/tryAcquire/busy/startAgentSession -- gate must be claimed only after a rule match and busy triggers must not start a run")
+        rpt.check('event = "ignored_busy"' in text,
+                  f"{rel}: busy path records TriggerLog ignored_busy entry",
+                  f"{rel}: missing TriggerLog ignored_busy entry on the busy path")
+        i_finally = text.find("} finally {", i_start) if i_start >= 0 else -1
+        i_release = text.find("if (acquired) AgentApp.headlessRunGate.release()", i_finally) if i_finally >= 0 else -1
+        i_finish = text.find("pending.finish()", i_release) if i_release >= 0 else -1
+        rpt.check(0 <= i_finally < i_release < i_finish and text.count("AgentApp.headlessRunGate.release()") == 1,
+                  f"{rel}: finally releases gate only if acquired (single conditional release) before pending.finish()",
+                  f"{rel}: missing/!ordered conditional release in finally -- an unconditional release would clear another run's hold")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (headless-run gate guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- headless-run gate guard would not run on relevant pushes")
+    test_rel = "app/src/test/java/com/sutliff/pocket/triggers/HeadlessRunGateTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (headless-run gate guard)")
+    else:
+        for needle, label in [
+            ("class HeadlessRunGateTest", "test class"),
+            ("fun firstAcquireSucceedsSecondAcquireFails", "exclusivity case"),
+            ("fun releaseThenReacquireSucceeds", "release-then-reacquire case"),
+            ("fun doubleReleaseIsHarmlessAndReacquirable", "double-release case"),
+            ("fun releaseWithoutAcquireIsHarmless", "release-without-acquire case"),
+        ]:
+            rpt.check(needle in test,
+                      f"{test_rel}: {label} present",
+                      f"{test_rel}: missing {label} ({needle}) -- gate semantics need plain-JVM coverage")
+        rpt.check("import android" not in test and "androidx" not in test,
+                  f"{test_rel}: Android-free (fresh pure-JVM gate per test, no mocks)",
+                  f"{test_rel}: Android import found -- gate tests must stay plain JVM")
+    for needle, label in [
+        ("HeadlessRunGate", "names HeadlessRunGate"),
+        ("AgentApp.headlessRunGate", "names AgentApp.headlessRunGate"),
+        ("tryAcquire()", "names tryAcquire()"),
+        ("ignored_busy", "names ignored_busy handling"),
+        ("released in `finally` only when this launch acquired it", "names release-only-if-acquired"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: headless-run gate bullet {label}",
+                  f"README.md: missing headless-run gate bullet {label} (task 75)")
+
+
 def check_debug_receiver_go_async_finally(rpt, root):
     """Debug receivers must finish their goAsync() PendingResult in finally (task 69).
 
@@ -5477,6 +5593,7 @@ def main(argv=None):
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)
+    check_headless_run_gate(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)

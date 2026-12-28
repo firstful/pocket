@@ -32,11 +32,22 @@ class CallReceiver : BroadcastReceiver() {
         val pending = goAsync()
         // Rules come from Settings > Triggers (TriggerStore).
         AgentApp.appScope.launch {
+            var acquired = false
             try {
                 val rule = TriggerStore.firstMatch(context, TriggerSource.CALL, number, state)
                 if (rule != null) {
-                    Telemetry.log(context, "call_trigger_matched", mapOf("from" to number))
-                    startAgentSession(context, rule, number, state)
+                    if (!AgentApp.headlessRunGate.tryAcquire()) {
+                        Log.d(TAG, "Ignored call trigger from $number (headless agent session already running)")
+                        Telemetry.log(context, "call_trigger_ignored_busy", mapOf("rule" to rule.name))
+                        TriggerLog.append(context, TriggerLog.Entry(
+                            ts = System.currentTimeMillis(), event = "ignored_busy", pkg = number,
+                            preview = state.take(160)
+                        ))
+                    } else {
+                        acquired = true
+                        Telemetry.log(context, "call_trigger_matched", mapOf("from" to number))
+                        startAgentSession(context, rule, number, state)
+                    }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -44,6 +55,7 @@ class CallReceiver : BroadcastReceiver() {
                 Log.e(TAG, "Trigger handling failed", e)
                 Telemetry.logError(context, "CallReceiver", e)
             } finally {
+                if (acquired) AgentApp.headlessRunGate.release()
                 pending.finish()
             }
         }

@@ -7,6 +7,7 @@ import java.lang.ref.WeakReference
 import com.sutliff.pocket.bridge.AgentBridgeService
 import com.sutliff.pocket.datastore.seedConfigBlocking
 import com.sutliff.pocket.telemetry.Telemetry
+import com.sutliff.pocket.triggers.HeadlessRunGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,5 +50,11 @@ class AgentApp : Application() {
          *  (paired with goAsync()/finish() so the process is kept alive
          *  until the launched block completes). */
         val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        /** Shared one-at-a-time gate for receiver-started headless runs
+         *  (task 75). Receivers are recreated per broadcast, so the gate
+         *  must live here at app lifetime: SmsTriggerReceiver and
+         *  CallReceiver tryAcquire() after a rule match (busy triggers
+         *  are dropped) and release() in finally only if acquired. */
+        val headlessRunGate: HeadlessRunGate = HeadlessRunGate()
     }
 }
