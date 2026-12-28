@@ -237,8 +237,8 @@ class AgentSessionManager(private val context: Context) {
             try {
                 onStatus(AgentStatus.SENDING)
                 client.streamResponses(rookInput, onPhase = onStatus).collect { delta ->
-                    contentBuilder.append(delta)
-                    onEvent(AgentEvent.ContentDelta(delta))
+                    val appended = StreamContentPolicy.appendBounded(contentBuilder, delta)
+                    if (appended.isNotEmpty()) onEvent(AgentEvent.ContentDelta(appended))
                 }
                 val finalMsg = ChatMessage(role = "assistant", content = contentBuilder.toString())
                 currentMessages.add(finalMsg)
@@ -291,8 +291,8 @@ class AgentSessionManager(private val context: Context) {
                     try {
                         chunk.choices.firstOrNull()?.delta?.let { delta ->
                             delta.content?.let {
-                                contentBuilder.append(it)
-                                onEvent(AgentEvent.ContentDelta(it))
+                                val appended = StreamContentPolicy.appendBounded(contentBuilder, it)
+                                if (appended.isNotEmpty()) onEvent(AgentEvent.ContentDelta(appended))
                             }
                             delta.toolCalls?.forEach { fragment ->
                                 val explicitId = fragment.id

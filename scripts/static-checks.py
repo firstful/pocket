@@ -3766,6 +3766,127 @@ def check_secrets_and_readme(rpt, root):
                   f"README.md: no longer mentions {label} ({needle}) -- docs drift")
 
 
+def check_bounded_stream_content_accumulation(rpt, root):
+    """Streamed assistant content must be char-capped (no unbounded StringBuilder growth).
+
+    AgentSessionManager (rook + main chat loops) and HeadlessAgentRuntime
+    appended every SSE content delta to a StringBuilder with no total cap.
+    BoundedLineReader caps each SSE *line* and SessionPolicy caps at save
+    time, but a trickle/runaway stream can still grow the in-memory builder
+    without bound (OkHttp readTimeout is idle-only). Fix: pure-JVM
+    StreamContentPolicy.appendBounded (MAX_STREAM_CONTENT_CHARS = 4 MiB
+    chars, aligned under session cap) appends only the in-cap slice,
+    appends an explicit truncation marker once on the stored builder, and
+    callers emit only the appended slice to the UI while still draining the
+    stream. Structural needles only. (Task 49.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    asm_rel = f"{pkg}/agent/AgentSessionManager.kt"
+    headless_rel = f"{pkg}/runtime/HeadlessAgentRuntime.kt"
+    policy_rel = f"{pkg}/data/StreamContentPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/StreamContentPolicyTest.kt"
+    asm = read_text(root, asm_rel)
+    headless = read_text(root, headless_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    # AgentSessionManager: no raw contentBuilder.append, uses bounded append + slice-only emit.
+    if asm is None:
+        rpt.fail(f"{asm_rel} MISSING (bounded stream content guard)")
+    else:
+        rpt.check("contentBuilder.append(" not in asm,
+                  f"{asm_rel}: no raw contentBuilder.append() (stream content cap)",
+                  f"{asm_rel}: raw contentBuilder.append() remains -- unbounded streamed content accumulation regressed")
+        rpt.check("val appended = StreamContentPolicy.appendBounded(contentBuilder, delta)" in asm,
+                  f"{asm_rel}: rook loop caps content via StreamContentPolicy.appendBounded(..., delta)",
+                  f"{asm_rel}: rook loop missing StreamContentPolicy.appendBounded(..., delta) -- unbounded rook stream regressed")
+        rpt.check("val appended = StreamContentPolicy.appendBounded(contentBuilder, it)" in asm,
+                  f"{asm_rel}: main chat loop caps content via StreamContentPolicy.appendBounded(..., it)",
+                  f"{asm_rel}: main chat loop missing StreamContentPolicy.appendBounded(..., it) -- unbounded chat stream regressed")
+        rpt.check(asm.count("if (appended.isNotEmpty()) onEvent(AgentEvent.ContentDelta(appended))") >= 2,
+                  f"{asm_rel}: both stream loops emit only the appended slice to UI",
+                  f"{asm_rel}: missing slice-only ContentDelta emission (>=2) -- dropped-tail/UI consistency regressed")
+
+    # HeadlessAgentRuntime: no raw contentBuilder.append, uses bounded append.
+    if headless is None:
+        rpt.fail(f"{headless_rel} MISSING (bounded stream content guard)")
+    else:
+        rpt.check("contentBuilder.append(" not in headless,
+                  f"{headless_rel}: no raw contentBuilder.append() (stream content cap)",
+                  f"{headless_rel}: raw contentBuilder.append() remains -- unbounded headless stream content regressed")
+        rpt.check("StreamContentPolicy.appendBounded(contentBuilder, it)" in headless,
+                  f"{headless_rel}: headless loop caps content via StreamContentPolicy.appendBounded",
+                  f"{headless_rel}: headless loop missing StreamContentPolicy.appendBounded -- unbounded headless stream regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded stream content policy)")
+    else:
+        rpt.check("object StreamContentPolicy" in policy and "fun appendBounded(" in policy,
+                  f"{policy_rel}: exposes pure StreamContentPolicy.appendBounded helper",
+                  f"{policy_rel}: missing StreamContentPolicy.appendBounded helper")
+        for needle, label in (
+                ("const val MAX_STREAM_CONTENT_CHARS: Int = 4 * 1024 * 1024", "MAX_STREAM_CONTENT_CHARS = 4 MiB chars"),
+                ("TRUNCATED_MARKER", "TRUNCATED_MARKER constant"),
+                ("val cap = if (maxChars < 0) 0 else maxChars", "negative maxChars clamped to 0"),
+                ("val remaining = cap - builder.length", "remaining capacity computed from builder length"),
+                ("if (remaining <= 0) return \"\"", "at-cap drops further deltas"),
+                ("builder.append(delta)", "under-cap appends full delta"),
+                ("val slice = delta.substring(0, remaining)", "over-cap keeps bounded prefix"),
+                ("builder.append(TRUNCATED_MARKER)", "over-cap appends explicit truncation marker once"),
+                ("return slice", "returns appended slice (not marker)"),
+        ):
+            rpt.check(needle in policy,
+                      f"{policy_rel}: {label}",
+                      f"{policy_rel}: missing {needle!r} -- {label} regressed")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- StreamContentPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded stream content unit tests)")
+    else:
+        for needle, label in (
+                ("class StreamContentPolicyTest", "StreamContentPolicyTest class"),
+                ("underCapAppendsAndReturnsFullDelta", "under-cap case"),
+                ("exactCapAppendsWithoutMarker", "exact-cap case"),
+                ("overCapAppendsSliceAndMarkerReturnsSliceOnly", "over-cap slice+marker case"),
+                ("subsequentAppendsAfterCapReturnEmptyAndDoNotGrow", "post-cap drop case"),
+                ("emptyDeltaIsNoOp", "empty-delta case"),
+                ("negativeCapTreatedAsZero", "negative-cap case"),
+                ("capConstantAlignedUnderSessionCap", "cap aligned under session cap case"),
+                ("singleHugeDeltaIsCapped", "single-huge-delta case"),
+                ("4 * 1024 * 1024", "4 MiB char cap literal pinned in test"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- streamed-content cap unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- StreamContentPolicy tests must stay Android-free pure logic")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded stream content guard)")
+    else:
+        rpt.check("StreamContentPolicy" in readme,
+                  "README.md: documents bounded streamed content (StreamContentPolicy)",
+                  "README.md: missing StreamContentPolicy documentation -- docs drift from streamed-content cap")
+        rpt.check("StreamContentPolicyTest.kt" in readme,
+                  "README.md: names StreamContentPolicyTest.kt",
+                  "README.md: missing StreamContentPolicyTest.kt mention -- docs drift")
+
+    for watched in (policy_rel, asm_rel, headless_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded stream content guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded stream content guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches stream content policy tests (bounded stream content guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded stream content guard would not run on test changes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -3827,6 +3948,7 @@ def main(argv=None):
     check_bounded_file_reads(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
+    check_bounded_stream_content_accumulation(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)

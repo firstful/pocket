@@ -51,7 +51,7 @@ class HeadlessAgentRuntime(
             contentBuilder = StringBuilder()
             stream.collect { chunk ->
                 chunk.choices.firstOrNull()?.delta?.let { delta ->
-                    delta.content?.let { contentBuilder.append(it) }
+                    delta.content?.let { StreamContentPolicy.appendBounded(contentBuilder, it) }
                     delta.toolCalls?.forEach { toolCalls.add(it) }
                 }
             }
