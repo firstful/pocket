@@ -243,11 +243,12 @@ class ProotManager(private val context: Context) {
 
     private fun downloadFile(url: String, dest: File) {
         val request = Request.Builder().url(url).build()
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw Exception("Download failed: $url (${response.code})")
-        response.body?.byteStream()?.use { input ->
-            FileOutputStream(dest).use { output ->
-                input.copyTo(output)
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw Exception("Download failed: $url (${response.code})")
+            response.body?.byteStream()?.use { input ->
+                FileOutputStream(dest).use { output ->
+                    input.copyTo(output)
+                }
             }
         }
     }

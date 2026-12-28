@@ -4333,6 +4333,10 @@ def check_network_execute_use_and_cancel(rpt, root):
     covers them too so regressions are caught. Also pins CancellationException
     rethrows in InferenceClient.listModels() and ConfigImportClient.fetchConfig()
     (generic catches that would otherwise swallow structured cancellation).
+    Task 63: ProotManager.downloadFile() was the last uncovered execute()
+    site -- it threw on non-2xx (and no-oped on a null body) without ever
+    closing the Response, leaking the connection on every failed proot/
+    Alpine download. It is now wrapped the same way and covered here.
     Structural needles only.
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
@@ -4348,6 +4352,7 @@ def check_network_execute_use_and_cancel(rpt, root):
          'catch (e: kotlinx.coroutines.CancellationException) {\n            throw e\n        } catch (e: Exception) {\n            ConfigImportResult.NetworkError(e)',
          "ConfigImportClient.fetchConfig"),
         (f"{pkg}/telemetry/Telemetry.kt", None, "Telemetry"),
+        (f"{pkg}/runtime/ProotManager.kt", None, "ProotManager.downloadFile"),
     ]
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
     for rel, cancel_anchor, label in cases:
@@ -4373,10 +4378,22 @@ def check_network_execute_use_and_cancel(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (network execute().use/cancel guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- network execute().use/cancel guard would not run on relevant pushes")
 
+    # Task 63 structural anchor: the non-2xx throw (and the whole body copy)
+    # must sit INSIDE the .use{} block, so a failed/null-body download still
+    # closes the Response. The per-line count above alone would pass a
+    # `.execute().use { }` with the old bare code restored after it.
+    proot_text = read_text(root, f"{pkg}/runtime/ProotManager.kt") or ""
+    rpt.check("client.newCall(request).execute().use { response ->\n            if (!response.isSuccessful)" in proot_text,
+              "ProotManager.downloadFile: execute().use{} wraps the non-2xx throw + body copy (Response closed on failure/null body)",
+              "ProotManager.downloadFile: execute().use{} must wrap the isSuccessful throw/body copy -- bare execute() leaks the Response on download failure")
+
     readme = read_text(root, "README.md") or ""
     rpt.check("OkHttp execute() responses are closed with .use{}" in readme,
               "README.md: documents OkHttp execute().use{} response closure (network leak guard)",
               "README.md: missing OkHttp execute().use{} response-closure note (task 62)")
+    rpt.check("runtime/ProotManager.kt downloadFile" in readme,
+              "README.md: documents ProotManager.downloadFile execute().use{} closure (task 63)",
+              "README.md: missing ProotManager.downloadFile execute().use{} note (task 63)")
 
 
 def check_cancellation_contract_call_sites(rpt, root):
