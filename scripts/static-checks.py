@@ -4306,6 +4306,61 @@ def check_streaming_sse_cancellation_rethrow(rpt, root):
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- SSE CancellationException rethrow guard would not run on relevant pushes")
 
 
+def check_cancellation_contract_call_sites(rpt, root):
+    """UI/service call sites must not swallow CancellationException as a fake failure.
+
+    Tasks 51/52/57 fixed runtime + SSE stream layers. Task 58: ChatScreen.performSend
+    must rethrow kotlinx.coroutines.CancellationException before the generic catch so
+    user Stop (streamJob.cancel) does not show a spurious "Job was cancelled" error
+    banner or log fake ChatScreen_send telemetry. Task 59 covers AgentBridgeService
+    (service-scope cancellation on teardown) — guarded here once landed.
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    # --- Task 58: ChatScreen.performSend ---
+    rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract call-site guard)")
+    else:
+        anchor = text.find("val performSend: suspend (String, QueuedMessage?) -> Boolean = handler@{")
+        seg = text[anchor:anchor + 6500] if anchor >= 0 else ""
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) {")
+        i_errmsg = seg.find('errorMessage = e.message ?: "Unknown error"', i_generic) if i_generic >= 0 else -1
+        i_telemetry = seg.find('Telemetry.logError(context, "ChatScreen_send", e)', i_generic) if i_generic >= 0 else -1
+        i_finally = seg.find("} finally {", i_generic) if i_generic >= 0 else -1
+        rpt.check(anchor >= 0,
+                  f"{rel}: performSend present (cancellation-contract guard anchor)",
+                  f"{rel}: performSend missing -- cancellation-contract guard anchor not found")
+        rpt.check(0 <= i_cancel < i_rethrow < i_generic < i_errmsg < i_telemetry < i_finally,
+                  f"{rel}: performSend rethrows CancellationException before generic error banner/telemetry catch",
+                  f"{rel}: performSend catches Exception without rethrowing CancellationException first -- user Stop logs fake ChatScreen_send error / shows spurious cancelled banner")
+        rpt.check("kotlinx.coroutines.CancellationException" in seg,
+                  f"{rel}: performSend uses FQCN kotlinx.coroutines.CancellationException (no swallow)",
+                  f"{rel}: performSend missing FQCN CancellationException rethrow")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59 layers) ---
+    for needle, label in [
+        ("CancellationException", "names CancellationException"),
+        ("51", "names task 51 layer"),
+        ("52", "names task 52 layer"),
+        ("57", "names task 57 layer"),
+        ("58", "names task 58 layer"),
+        ("59", "names task 59 layer"),
+        ("ChatScreen", "names ChatScreen call site"),
+        ("AgentBridgeService", "names AgentBridgeService call site"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: cancellation-contract bullet {label}",
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59)")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4373,6 +4428,7 @@ def main(argv=None):
     check_max_rounds_limit_fallthrough(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
+    check_cancellation_contract_call_sites(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)

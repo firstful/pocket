@@ -319,6 +319,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 context, "message_sent",
                 mapOf("source" to (if (origin == null) "direct" else "queued"))
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             if (sid == currentSessionId) {
                 errorMessage = e.message ?: "Unknown error"
