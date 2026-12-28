@@ -93,10 +93,13 @@ class AgentSessionManager(private val context: Context) {
         }
     }
 
-    fun listSessions(): List<ChatSession> {
-        return sessionsDir.listFiles()
-            ?.filter { it.extension == "json" }
-            ?.mapNotNull { f ->
+    // Bounded listing: only the newest session files by mtime are decoded
+    // per call (SessionPolicy.selectNewestByMtime), so resume/drawer cost
+    // does not grow with the total number of retained sessions. Files
+    // outside the window are never deleted and stay loadable by id.
+    private fun decodeListedSessions(): List<ChatSession> {
+        return SessionPolicy.selectNewestByMtime(sessionsDir.listFiles())
+            .mapNotNull { f ->
                 try {
                     json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 } catch (e: Exception) {
@@ -104,25 +107,18 @@ class AgentSessionManager(private val context: Context) {
                     null
                 }
             }
-            ?.filter { !it.archived }
-            ?.sortedByDescending { it.updatedAt }
-            ?: emptyList()
+    }
+
+    fun listSessions(): List<ChatSession> {
+        return decodeListedSessions()
+            .filter { !it.archived }
+            .sortedByDescending { it.updatedAt }
     }
 
     fun listArchivedSessions(): List<ChatSession> {
-        return sessionsDir.listFiles()
-            ?.filter { it.extension == "json" }
-            ?.mapNotNull { f ->
-                try {
-                    json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                } catch (e: Exception) {
-                    quarantineCorrupt(f)
-                    null
-                }
-            }
-            ?.filter { it.archived }
-            ?.sortedByDescending { it.updatedAt }
-            ?: emptyList()
+        return decodeListedSessions()
+            .filter { it.archived }
+            .sortedByDescending { it.updatedAt }
     }
 
     fun archiveSession(sessionId: String) {

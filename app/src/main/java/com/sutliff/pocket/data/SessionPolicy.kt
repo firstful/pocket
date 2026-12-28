@@ -2,6 +2,7 @@ package com.sutliff.pocket.data
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 
 /**
  * Pure-JVM cap/trim decisions for [com.sutliff.pocket.agent.AgentSessionManager] session writes.
@@ -20,6 +21,34 @@ object SessionPolicy {
 
     /** Default session size cap (bytes). Matches AgentSessionManager.MAX_SESSION_BYTES. */
     const val MAX_SESSION_BYTES: Long = 4L * 1024L * 1024L
+
+    /**
+     * Max session files decoded per list call. List callers (session drawer,
+     * resume-latest pick, auto-archive sweep) used to decode EVERY session
+     * file (each up to [MAX_SESSION_BYTES]) on every call, and nothing prunes
+     * old/archived sessions, so resume cost grew without bound.
+     */
+    const val MAX_SESSION_FILES_PER_LIST: Int = 50
+
+    /**
+     * Select the newest session files by last-modified time (name tie-break
+     * for determinism), capped at [maxFiles]. Non-regular files and
+     * non-`.json` files (including quarantined siblings) are ignored;
+     * null/empty input yields an empty list. Selection only -- the caller
+     * still decodes the returned files and filters archived/active itself,
+     * so a window full of archived files can crowd out older active ones
+     * from list output (they remain loadable by id; nothing is deleted).
+     */
+    fun selectNewestByMtime(
+        files: Array<out File>?,
+        maxFiles: Int = MAX_SESSION_FILES_PER_LIST,
+    ): List<File> {
+        if (files.isNullOrEmpty()) return emptyList()
+        return files
+            .filter { it.isFile && it.extension == "json" }
+            .sortedWith(compareByDescending<File> { it.lastModified() }.thenBy { it.name })
+            .take(maxFiles.coerceAtLeast(0))
+    }
 
     /**
      * Return a copy of [session] whose serialized JSON (via [json]) is <= [maxBytes].

@@ -2117,7 +2117,9 @@ def check_process_supervisor_name_resolution(rpt, root):
 def check_bounded_file_reads(rpt, root):
     """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
 
-    AgentSessionManager (x7), OutboxStore, TriggerLog, and InvocationStore
+    AgentSessionManager (x7 paths via 6 readTextBounded sites after task 71
+    merged both list paths into one shared bounded-window helper),
+    OutboxStore, TriggerLog, and InvocationStore
     used to load their JSON files with unbounded whole-file reads. A long
     session or a corrupted/hostile store can be arbitrarily large and OOM
     the app on load. The fix: pure-JVM BoundedFileRead.readTextBounded
@@ -2136,7 +2138,8 @@ def check_bounded_file_reads(rpt, root):
     helper_rel = f"{pkg}/tools/BoundedFileRead.kt"
     helper = read_text(root, helper_rel)
     stores = {
-        f"{pkg}/agent/AgentSessionManager.kt": 7,
+        # 6 sites serve 7 paths: listSessions/listArchivedSessions share decodeListedSessions (task 71)
+        f"{pkg}/agent/AgentSessionManager.kt": 6,
         f"{pkg}/data/OutboxStore.kt": 1,
         f"{pkg}/triggers/TriggerLog.kt": 1,
         f"{pkg}/triggers/InvocationStore.kt": 1,
@@ -2401,6 +2404,97 @@ def check_session_write_cap(rpt, root):
     rpt.check("app/src/test/**" in wf or test_rel in wf,
               ".gitea/workflows/static-checks.yaml: push trigger watches session policy tests (session write cap guard)",
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the session write-cap guard would not run on test changes")
+
+def check_session_list_bound(rpt, root):
+    """Session listing must decode only the newest N session files per call.
+
+    listSessions/listArchivedSessions used to decode EVERY session .json
+    (each up to MAX_SESSION_BYTES) on every call, and ChatScreen calls them
+    repeatedly per resume (drawer refresh, latest-pick fallback,
+    auto-archive sweep); nothing prunes retained sessions, so resume cost
+    grew without bound. Fix: pure-JVM SessionPolicy.selectNewestByMtime
+    selects at most MAX_SESSION_FILES_PER_LIST newest .json files by mtime
+    (name tie-break), AgentSessionManager.decodeListedSessions decodes only
+    those (quarantining failures as before) and both list functions filter
+    archived/active from that shared window. No file is deleted by listing;
+    older sessions stay loadable by id. Structural needles only. (Task 71.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    mgr_rel = f"{pkg}/agent/AgentSessionManager.kt"
+    policy_rel = f"{pkg}/data/SessionPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/SessionPolicyTest.kt"
+    mgr = read_text(root, mgr_rel)
+    policy = read_text(root, policy_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if mgr is None:
+        rpt.fail(f"{mgr_rel} MISSING (session list bound guard)")
+    else:
+        rpt.check("SessionPolicy.selectNewestByMtime(" in mgr,
+                  f"{mgr_rel}: listing decodes via SessionPolicy.selectNewestByMtime(...) (bounded window)",
+                  f"{mgr_rel}: missing SessionPolicy.selectNewestByMtime(...) wiring -- session listing decodes every session file again")
+        rpt.check(mgr.count("decodeListedSessions()") >= 2,
+                  f"{mgr_rel}: both list functions share the bounded decodeListedSessions() helper",
+                  f"{mgr_rel}: fewer than 2 decodeListedSessions() calls -- a list function bypasses the bounded listing window")
+        rpt.check('.filter { it.extension == "json" }' not in mgr,
+                  f"{mgr_rel}: no unbounded decode-every-.json listing path left (selection owned by SessionPolicy)",
+                  f"{mgr_rel}: still selects session files inline -- listing must route through SessionPolicy.selectNewestByMtime so the newest-N bound applies")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (session list bound policy)")
+    else:
+        rpt.check("const val MAX_SESSION_FILES_PER_LIST" in policy and "= 50\n" in policy,
+                  f"{policy_rel}: pins MAX_SESSION_FILES_PER_LIST = 50 (newline-delimited)",
+                  f"{policy_rel}: missing MAX_SESSION_FILES_PER_LIST = 50 declaration -- per-list decode bound is not pinned")
+        rpt.check("fun selectNewestByMtime(" in policy,
+                  f"{policy_rel}: exposes pure SessionPolicy.selectNewestByMtime(...) selector",
+                  f"{policy_rel}: missing selectNewestByMtime selector -- session listing has no bounded newest-N selection")
+        rpt.check("lastModified()" in policy and "thenBy { it.name }" in policy,
+                  f"{policy_rel}: selects newest-first by mtime with deterministic name tie-break",
+                  f"{policy_rel}: selector does not order by lastModified()/name -- newest-first selection regressed")
+        rpt.check(".take(maxFiles.coerceAtLeast(0))" in policy,
+                  f"{policy_rel}: caps selection via take(maxFiles.coerceAtLeast(0))",
+                  f"{policy_rel}: missing take(maxFiles.coerceAtLeast(0)) cap -- selector can return an unbounded file list")
+        rpt.check('it.isFile && it.extension == "json"' in policy,
+                  f"{policy_rel}: only regular .json session files are selectable",
+                  f"{policy_rel}: missing isFile/.json selector filter -- directories or quarantined siblings could enter the listing window")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in policy,
+                      f"{policy_rel}: pure JVM (no {forbidden!r})",
+                      f"{policy_rel}: references {forbidden!r} -- SessionPolicy must stay Android-free pure logic")
+
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (session list bound unit tests)")
+    else:
+        for needle, label in (
+                ("selectNewestByMtimeReturnsNewestFirstUnderCap", "newest-first under-cap case"),
+                ("selectNewestByMtimeCapsAtNewestFiles", "newest-N cap case"),
+                ("selectNewestByMtimeIgnoresNonSessionFiles", "non-session files ignored case"),
+                ("selectNewestByMtimeNullAndEmptyAreEmpty", "null/empty case"),
+                ("defaultMaxSessionFilesPerListIsPinned", "MAX_SESSION_FILES_PER_LIST pin case"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- session-list-bound unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- SessionPolicy tests must stay Android-free pure logic")
+
+    for watched in (policy_rel, mgr_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (session list bound guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the session list bound guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches session policy tests (session list bound guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the session list bound guard would not run on test changes")
+    if readme is not None:
+        rpt.check("MAX_SESSION_FILES_PER_LIST" in readme and "selectNewestByMtime" in readme and "loadable by id" in readme,
+                  "README.md: documents bounded session-list parsing (newest-window selector, loadable by id)",
+                  "README.md: missing bounded session-list documentation (MAX_SESSION_FILES_PER_LIST / selectNewestByMtime / loadable by id) -- shipped behaviour is undocumented")
+
 
 def check_bounded_fs_list(rpt, root):
     """fs_list output in both implementations must be capped (no unbounded join).
@@ -5141,6 +5235,7 @@ def main(argv=None):
     check_bounded_file_reads(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
+    check_session_list_bound(rpt, root)
     check_bounded_stream_content_accumulation(rpt, root)
     check_headless_stream_collect_guard(rpt, root)
     check_agent_session_stream_collect_guard(rpt, root)

@@ -4,7 +4,10 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /**
  * Plain-JVM unit tests for [SessionPolicy.trimToFit]. No Android classes, no mocks:
@@ -13,6 +16,9 @@ import org.junit.Test
  * make it permanently unreadable and silently skipped by the session store).
  */
 class SessionPolicyTest {
+
+    @get:Rule
+    val tmp = TemporaryFolder()
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -138,5 +144,73 @@ class SessionPolicyTest {
     @Test
     fun defaultMaxSessionBytesIsPinned() {
         assertEquals(4L * 1024L * 1024L, SessionPolicy.MAX_SESSION_BYTES)
+    }
+
+    private fun sessionFile(dir: File, name: String, mtime: Long): File =
+        File(dir, name).apply {
+            writeText("{}")
+            check(setLastModified(mtime))
+        }
+
+    @Test
+    fun selectNewestByMtimeReturnsNewestFirstUnderCap() {
+        val dir = tmp.newFolder("listed")
+        val oldest = sessionFile(dir, "a_old.json", 1_000L)
+        val newest = sessionFile(dir, "c_new.json", 3_000L)
+        val middle = sessionFile(dir, "b_mid.json", 2_000L)
+        val out = SessionPolicy.selectNewestByMtime(arrayOf(oldest, newest, middle))
+        assertEquals(listOf(newest, middle, oldest), out)
+    }
+
+    @Test
+    fun selectNewestByMtimeCapsAtNewestFiles() {
+        val dir = tmp.newFolder("capped")
+        val files = (1..5).map { i -> sessionFile(dir, "s$i.json", i * 1_000L) }
+        val out = SessionPolicy.selectNewestByMtime(files.toTypedArray(), maxFiles = 2)
+        assertEquals(listOf(files[4], files[3]), out)
+    }
+
+    @Test
+    fun selectNewestByMtimeIgnoresNonSessionFiles() {
+        val dir = tmp.newFolder("mixed")
+        val keep = sessionFile(dir, "keep.json", 2_000L)
+        val noteFile = sessionFile(dir, "note.txt", 9_000L)
+        val quarantined = sessionFile(dir, "bad.json.corrupt.123", 8_000L)
+        val dirNamedJson = File(dir, "folder.json").apply {
+            mkdirs()
+            check(setLastModified(7_000L))
+        }
+        val out = SessionPolicy.selectNewestByMtime(
+            arrayOf(noteFile, quarantined, dirNamedJson, keep)
+        )
+        assertEquals(listOf(keep), out)
+    }
+
+    @Test
+    fun selectNewestByMtimeNullAndEmptyAreEmpty() {
+        assertEquals(emptyList<File>(), SessionPolicy.selectNewestByMtime(null))
+        assertEquals(emptyList<File>(), SessionPolicy.selectNewestByMtime(emptyArray()))
+    }
+
+    @Test
+    fun selectNewestByMtimeZeroAndNegativeCapsSelectNothing() {
+        val dir = tmp.newFolder("zero")
+        val f = sessionFile(dir, "only.json", 1_000L)
+        assertEquals(emptyList<File>(), SessionPolicy.selectNewestByMtime(arrayOf(f), maxFiles = 0))
+        assertEquals(emptyList<File>(), SessionPolicy.selectNewestByMtime(arrayOf(f), maxFiles = -3))
+    }
+
+    @Test
+    fun selectNewestByMtimeEqualMtimeTieBreaksByName() {
+        val dir = tmp.newFolder("ties")
+        val b = sessionFile(dir, "b.json", 5_000L)
+        val a = sessionFile(dir, "a.json", 5_000L)
+        val out = SessionPolicy.selectNewestByMtime(arrayOf(b, a))
+        assertEquals(listOf(a, b), out)
+    }
+
+    @Test
+    fun defaultMaxSessionFilesPerListIsPinned() {
+        assertEquals(50, SessionPolicy.MAX_SESSION_FILES_PER_LIST)
     }
 }
