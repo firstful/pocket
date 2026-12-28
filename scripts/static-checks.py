@@ -3908,6 +3908,51 @@ def check_bounded_stream_content_accumulation(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded stream content guard would not run on test changes")
 
 
+def check_headless_stream_collect_guard(rpt, root):
+    """HeadlessAgentRuntime must survive a broken stream.collect (trigger runs must not crash).
+
+    stream.collect threw uncaught (network/SSE/parse) which crashed trigger
+    SMS/call/notification runs and left onComplete never called. Fix:
+    catch Exception around stream.collect (rethrow CancellationException),
+    capture streamError, then complete with partial content or
+    "Error: $streamError" and return BEFORE any tool-call execution so a
+    broken stream cannot execute partial/malformed tool calls. (Task 51.)
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt"
+    text = read_text(root, rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    if text is None:
+        rpt.fail(f"{rel} MISSING (headless stream.collect guard)")
+        return
+    # Structural ordering inside the collect region.
+    start = text.find("var streamError: String? = null")
+    seg = text[start:start + 900] if start >= 0 else ""
+    i_try = seg.find("try {")
+    i_collect = seg.find("stream.collect { chunk ->")
+    i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+    i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+    i_err = seg.find("} catch (e: Exception) {")
+    i_seterr = seg.find('streamError = e.message ?: "stream error"', i_err) if i_err >= 0 else -1
+    i_guard = seg.find("if (streamError != null) {")
+    i_partial = seg.find("val partial = contentBuilder.toString()", i_guard) if i_guard >= 0 else -1
+    i_complete = seg.find('onComplete(if (partial.isNotBlank()) partial else "Error: $streamError")', i_guard) if i_guard >= 0 else -1
+    # Standalone return line (not a comment mentioning "return") followed by the if-block close.
+    i_return = seg.find("                return\n            }", i_complete) if i_complete >= 0 else -1
+    i_tool = text.find("if (toolCalls.isEmpty()) {")
+    rpt.check(0 <= i_try < i_collect < i_cancel < i_rethrow < i_err < i_seterr < i_guard < i_partial < i_complete < i_return,
+              f"{rel}: stream.collect wrapped in try/catch (CancellationException rethrown) capturing streamError and completing with partial/error text",
+              f"{rel}: stream.collect is not safely guarded -- a broken stream would crash the trigger run or execute partial tool calls")
+    rpt.check(i_return >= 0 and i_tool > (start + i_return),
+              f"{rel}: broken-stream guard returns before tool-call handling (no partial tool-call execution)",
+              f"{rel}: broken-stream guard does not return before tool-call handling -- partial/malformed tool calls may execute after a broken stream")
+    rpt.check("kotlinx.coroutines.CancellationException" in seg,
+              f"{rel}: rethrows CancellationException by FQCN (no swallow)",
+              f"{rel}: CancellationException not rethrown by FQCN in stream.collect guard")
+    rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches HeadlessAgentRuntime.kt (stream-collect guard)",
+              ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- stream-collect guard would not run on relevant pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -3970,6 +4015,7 @@ def main(argv=None):
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
     check_bounded_stream_content_accumulation(rpt, root)
+    check_headless_stream_collect_guard(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
     check_bounded_clipboard_sms(rpt, root)

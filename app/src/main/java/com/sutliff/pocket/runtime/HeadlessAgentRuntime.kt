@@ -49,11 +49,24 @@ class HeadlessAgentRuntime(
             val toolCalls = mutableListOf<ToolCall>()
 
             contentBuilder = StringBuilder()
-            stream.collect { chunk ->
-                chunk.choices.firstOrNull()?.delta?.let { delta ->
-                    delta.content?.let { StreamContentPolicy.appendBounded(contentBuilder, it) }
-                    delta.toolCalls?.forEach { toolCalls.add(it) }
+            var streamError: String? = null
+            try {
+                stream.collect { chunk ->
+                    chunk.choices.firstOrNull()?.delta?.let { delta ->
+                        delta.content?.let { StreamContentPolicy.appendBounded(contentBuilder, it) }
+                        delta.toolCalls?.forEach { toolCalls.add(it) }
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                streamError = e.message ?: "stream error"
+            }
+
+            if (streamError != null) {
+                val partial = contentBuilder.toString()
+                onComplete(if (partial.isNotBlank()) partial else "Error: $streamError")
+                return
             }
 
             if (toolCalls.isEmpty()) {
