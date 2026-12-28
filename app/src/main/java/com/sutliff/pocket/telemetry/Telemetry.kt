@@ -10,7 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -32,8 +31,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - Fire-and-forget, one in-flight POST, bounded queue (128, drop-oldest), no retries.
  * - No PII: never device id, model, or build fingerprint. Attribute values are
  *   sanitized to a single token (no whitespace) and truncated.
- * - Config is cached in memory and refreshed from DataStore on every log() call
- *   (read is cheap; DataStore caches the file). The cached value is volatile.
+ * - Config is cached in memory and refreshed from DataStore asynchronously:
+ *   log() kicks a refresh on the IO scope (in-flight guarded, so the caller
+ *   thread never blocks on a DataStore read) and sends with the currently
+ *   cached config. A refresh kicked by a call lands for later calls, so the
+ *   very first event in a fresh process may go out with the default (off)
+ *   config while the first load is in flight. The cached value is volatile.
  */
 object Telemetry {
     private const val TAG = "Telemetry"
@@ -49,6 +52,7 @@ object Telemetry {
 
     private val queue = ConcurrentLinkedQueue<String>()
     private val inFlight = AtomicBoolean(false)
+    private val configRefreshInFlight = AtomicBoolean(false)
 
     @Volatile
     private var cachedConfig: TelemetryConfig = TelemetryConfig()
@@ -56,14 +60,26 @@ object Telemetry {
     @Volatile
     private var cachedContext: Context? = null
 
-    /** Refresh the cached config from DataStore. Safe to call from any thread. */
+    /**
+     * Kick an async refresh of the cached config from DataStore. Safe to call
+     * from any thread: the caller never blocks, and at most one refresh is in
+     * flight at a time (later calls while one runs are no-ops). Callers such
+     * as [log] then use whatever config is currently cached.
+     */
     private fun refreshConfig(context: Context) {
         cachedContext = context.applicationContext
-        try {
-            val cfg = runBlocking { getTelemetryConfig(context) }
-            cachedConfig = cfg
-        } catch (e: Exception) {
-            Log.d(TAG, "telemetry config read failed: ${e.message}")
+        val appContext = context.applicationContext
+        if (!configRefreshInFlight.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                cachedConfig = getTelemetryConfig(appContext)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.d(TAG, "telemetry config read failed: ${e.message}")
+            } finally {
+                configRefreshInFlight.set(false)
+            }
         }
     }
 

@@ -11,7 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -22,6 +23,13 @@ class NotificationTriggerService : NotificationListenerService() {
     private val sessionRunning = AtomicBoolean(false)
     private val recent = ConcurrentHashMap<String, Long>()
 
+    // Serializes the opt-in / rule-match / dedupe / rate-limit / CAS decision
+    // so concurrent notifications cannot race it now that the suspending
+    // DataStore reads run asynchronously on scope (task 66). The lock is
+    // only held for the decision itself: the agent run is launched inside
+    // startAgentSession and does not hold it.
+    private val decisionMutex = Mutex()
+
     companion object {
         /** Deliberate command token default lives in TriggerStore. */
         private const val DEDUPE_WINDOW_MS = 120_000L
@@ -31,20 +39,6 @@ class NotificationTriggerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
-        // Opt-in gate (todo #424): notification triggers are DISABLED BY DEFAULT.
-        // Both the DataStore flag AND the system Notification Listener grant are
-        // required; Settings > Permissions explains the blast radius.
-        val optIn = try {
-            runBlocking { getPermissionOptIns(applicationContext) }
-        } catch (e: Exception) {
-            null
-        }
-        if (optIn?.notificationListenerEnabled != true ||
-            !com.sutliff.pocket.permissions.NotificationOptIns.isListenerEnabled(applicationContext)
-        ) {
-            Log.d(TAG, "Notification received but notification opt-in off — ignoring")
-            return
-        }
 
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return // never react to our own notifications
@@ -55,56 +49,93 @@ class NotificationTriggerService : NotificationListenerService() {
         val fullText = "$title $text".trim()
         if (fullText.isBlank()) return
 
-        // Rules come from Settings > Triggers (TriggerStore). The default rule
-        // keeps the explicit command-token behaviour (@pocket /pocket !pocket
-        // !agent), which avoids firing on casual mentions of "pocket"/"agent".
-        val rule = kotlinx.coroutines.runBlocking {
-            TriggerStore.firstMatch(applicationContext, TriggerSource.NOTIFICATION, pkg, fullText)
+        // Capture the fields the async decision needs before handing off:
+        // the DataStore reads below (opt-in flag, then trigger rules) are
+        // suspending, so they must not block this listener callback thread.
+        val notificationKey = sbn.key
+        scope.launch {
+            try {
+                handleNotification(pkg, notificationKey, fullText)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Notification handling failed", e)
+            }
         }
-        if (rule == null) {
-            Log.d(TAG, "Ignored notification from $pkg (no matching trigger rule)")
-            return
-        }
+    }
 
-        val dedupeKey = "$pkg|${sbn.key}|${fullText.hashCode()}"
-        val now = System.currentTimeMillis()
-        val last = recent[dedupeKey]
-        if (last != null && (now - last) < DEDUPE_WINDOW_MS) {
-            Log.d(TAG, "Ignored duplicate notification from $pkg within dedupe window")
+    private suspend fun handleNotification(pkg: String, notificationKey: String?, fullText: String) {
+        decisionMutex.withLock {
+            // Opt-in gate (todo #424): notification triggers are DISABLED BY DEFAULT.
+            // Both the DataStore flag AND the system Notification Listener grant are
+            // required; Settings > Permissions explains the blast radius.
+            val optIn = try {
+                getPermissionOptIns(applicationContext)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (optIn?.notificationListenerEnabled != true ||
+                !com.sutliff.pocket.permissions.NotificationOptIns.isListenerEnabled(applicationContext)
+            ) {
+                Log.d(TAG, "Notification received but notification opt-in off — ignoring")
+                return@withLock
+            }
+
+            // Rules come from Settings > Triggers (TriggerStore). The default rule
+            // keeps the explicit command-token behaviour (@pocket /pocket !pocket
+            // !agent), which avoids firing on casual mentions of "pocket"/"agent".
+            val rule = TriggerStore.firstMatch(applicationContext, TriggerSource.NOTIFICATION, pkg, fullText)
+            if (rule == null) {
+                Log.d(TAG, "Ignored notification from $pkg (no matching trigger rule)")
+                return@withLock
+            }
+
+            val dedupeKey = "$pkg|$notificationKey|${fullText.hashCode()}"
+            val now = System.currentTimeMillis()
+            val last = recent[dedupeKey]
+            if (last != null && (now - last) < DEDUPE_WINDOW_MS) {
+                Log.d(TAG, "Ignored duplicate notification from $pkg within dedupe window")
+                TriggerLog.append(applicationContext, TriggerLog.Entry(
+                    ts = now, event = "ignored_duplicate", pkg = pkg, preview = fullText.take(160)
+                ))
+                return@withLock
+            }
+            if ((now - lastHandledAtMs) < MIN_INTERVAL_MS) {
+                Log.d(TAG, "Ignored notification from $pkg (rate limited)")
+                TriggerLog.append(applicationContext, TriggerLog.Entry(
+                    ts = now, event = "ignored_rate_limited", pkg = pkg, preview = fullText.take(160)
+                ))
+                return@withLock
+            }
+            if (!sessionRunning.compareAndSet(false, true)) {
+                Log.d(TAG, "Ignored notification from $pkg (agent session already running)")
+                TriggerLog.append(applicationContext, TriggerLog.Entry(
+                    ts = now, event = "ignored_busy", pkg = pkg, preview = fullText.take(160)
+                ))
+                return@withLock
+            }
+
+            recent[dedupeKey] = now
+            lastHandledAtMs = now
+            // best-effort prune
+            if (recent.size > 200) {
+                val cutoff = now - DEDUPE_WINDOW_MS
+                recent.entries.removeIf { it.value < cutoff }
+            }
+
+            Log.d(TAG, "Notification trigger matched from $pkg: ${fullText.take(120)}")
+            Telemetry.log(applicationContext, "notification_trigger_matched", mapOf("rule" to "command_token", "pkg" to pkg))
             TriggerLog.append(applicationContext, TriggerLog.Entry(
-                ts = now, event = "ignored_duplicate", pkg = pkg, preview = fullText.take(160)
+                ts = now, event = "matched", pkg = pkg, preview = fullText.take(160)
             ))
-            return
-        }
-        if ((now - lastHandledAtMs) < MIN_INTERVAL_MS) {
-            Log.d(TAG, "Ignored notification from $pkg (rate limited)")
-            TriggerLog.append(applicationContext, TriggerLog.Entry(
-                ts = now, event = "ignored_rate_limited", pkg = pkg, preview = fullText.take(160)
-            ))
-            return
-        }
-        if (!sessionRunning.compareAndSet(false, true)) {
-            Log.d(TAG, "Ignored notification from $pkg (agent session already running)")
-            TriggerLog.append(applicationContext, TriggerLog.Entry(
-                ts = now, event = "ignored_busy", pkg = pkg, preview = fullText.take(160)
-            ))
-            return
-        }
 
-        recent[dedupeKey] = now
-        lastHandledAtMs = now
-        // best-effort prune
-        if (recent.size > 200) {
-            val cutoff = now - DEDUPE_WINDOW_MS
-            recent.entries.removeIf { it.value < cutoff }
+            startAgentSession(rule, pkg, fullText)
         }
+    }
 
-        Log.d(TAG, "Notification trigger matched from $pkg: ${fullText.take(120)}")
-        Telemetry.log(applicationContext, "notification_trigger_matched", mapOf("rule" to "command_token", "pkg" to pkg))
-        TriggerLog.append(applicationContext, TriggerLog.Entry(
-            ts = now, event = "matched", pkg = pkg, preview = fullText.take(160)
-        ))
-
+    private fun startAgentSession(rule: TriggerRule, pkg: String, fullText: String) {
         scope.launch {
             val prompt = rule.renderPrompt(pkg, fullText)
             val invocationId = InvocationStore.start(
@@ -149,6 +180,9 @@ class NotificationTriggerService : NotificationListenerService() {
                         } catch (ignored: Exception) { }
                     }
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                InvocationStore.finish(applicationContext, invocationId, InvocationRecord.STATUS_FAILED, "cancelled")
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
                 InvocationStore.finish(applicationContext, invocationId, InvocationRecord.STATUS_FAILED, e.message ?: e::class.java.simpleName)

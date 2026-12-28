@@ -4662,6 +4662,111 @@ def check_no_runblocking_in_settings_screens(rpt, root):
                   f"README.md: missing no-runBlocking bullet {label} (task 65)")
 
 
+def check_no_runblocking_notification_telemetry(rpt, root):
+    """Task 66: no blocking DataStore reads on caller threads in the
+    notification listener service or the telemetry logger.
+
+    NotificationTriggerService previously did two runBlocking DataStore
+    reads (opt-ins, then trigger rules) on the listener callback thread
+    for EVERY system notification; it now launches handleNotification on
+    its IO scope and serializes the opt-in/rule/dedupe/rate-limit/CAS
+    decision under a Mutex. Telemetry.refreshConfig previously blocked
+    every log() caller (incl. main-thread lifecycle logging) on a
+    runBlocking config read; it now kicks an in-flight-guarded async
+    refresh and log() uses the cached config. Needle the import + call
+    forms, not the bare word (prose mentions are safe).
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    rel = "app/src/main/java/com/sutliff/pocket/triggers/NotificationTriggerService.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (no-runBlocking notification/telemetry guard)")
+    else:
+        rpt.check("import kotlinx.coroutines.runBlocking" not in text
+                  and "runBlocking {" not in text and "runBlocking{" not in text,
+                  f"{rel}: no runBlocking import/call on the listener callback (no-runBlocking guard)",
+                  f"{rel}: still blocks the notification callback with runBlocking -- async handleNotification required")
+        rpt.check("import kotlinx.coroutines.sync.Mutex" in text,
+                  f"{rel}: imports Mutex for the serialized decision (no-runBlocking guard)",
+                  f"{rel}: missing Mutex import -- async decision would race dedupe/rate-limit/CAS")
+        rpt.check("import kotlinx.coroutines.sync.withLock" in text,
+                  f"{rel}: imports withLock for the serialized decision (no-runBlocking guard)",
+                  f"{rel}: missing withLock import -- async decision would race dedupe/rate-limit/CAS")
+        rpt.check("private val decisionMutex = Mutex()" in text,
+                  f"{rel}: decisionMutex serializes opt-in/rule/dedupe decisions (no-runBlocking guard)",
+                  f"{rel}: missing decisionMutex declaration -- async decision must be Mutex-serialized")
+        rpt.check("decisionMutex.withLock {" in text,
+                  f"{rel}: decision runs under decisionMutex.withLock (no-runBlocking guard)",
+                  f"{rel}: missing decisionMutex.withLock -- async decision serialization unwired")
+        rpt.check(text.count("scope.launch {") >= 2,
+                  f"{rel}: callback + agent run both launched on scope (no-runBlocking guard)",
+                  f"{rel}: expected >=2 scope.launch sites (async decision + agent run)")
+        rpt.check(text.count("kotlinx.coroutines.CancellationException") >= 3,
+                  f"{rel}: CancellationException rethrown before generic catches (no-runBlocking guard)",
+                  f"{rel}: CancellationException rethrow missing -- cancellation would be swallowed as failure")
+        chain = ["scope.launch {", "decisionMutex.withLock {",
+                 "getPermissionOptIns(applicationContext)",
+                 "TriggerStore.firstMatch(applicationContext, TriggerSource.NOTIFICATION, pkg, fullText)",
+                 "sessionRunning.compareAndSet(false, true)",
+                 "recent[dedupeKey] = now"]
+        idxs = [text.find(s) for s in chain]
+        rpt.check(all(i >= 0 for i in idxs) and idxs == sorted(idxs),
+                  f"{rel}: launch < mutex < opt-in < rule < CAS < dedupe-record ordering (no-runBlocking guard)",
+                  f"{rel}: decision ordering broken {list(zip(chain, idxs))} -- opt-in/rule/dedupe/rate-limit/CAS order must be preserved")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (no-runBlocking guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- no-runBlocking guard would not run on relevant pushes")
+
+    rel2 = "app/src/main/java/com/sutliff/pocket/telemetry/Telemetry.kt"
+    text2 = read_text(root, rel2)
+    if text2 is None:
+        rpt.fail(f"{rel2} MISSING (no-runBlocking notification/telemetry guard)")
+    else:
+        rpt.check("import kotlinx.coroutines.runBlocking" not in text2
+                  and "runBlocking {" not in text2 and "runBlocking{" not in text2,
+                  f"{rel2}: no runBlocking import/call in telemetry config refresh (no-runBlocking guard)",
+                  f"{rel2}: still blocks log() callers with runBlocking -- async cached-config refresh required")
+        rpt.check("private val configRefreshInFlight = AtomicBoolean(false)" in text2,
+                  f"{rel2}: configRefreshInFlight guards the async refresh (no-runBlocking guard)",
+                  f"{rel2}: missing configRefreshInFlight -- refresh must be in-flight guarded")
+        rpt.check("configRefreshInFlight.compareAndSet(false, true)" in text2,
+                  f"{rel2}: refresh starts only via compareAndSet(false, true) (no-runBlocking guard)",
+                  f"{rel2}: missing compareAndSet in-flight guard -- concurrent refreshes would pile up")
+        rpt.check("configRefreshInFlight.set(false)" in text2,
+                  f"{rel2}: in-flight flag reset after refresh completes (no-runBlocking guard)",
+                  f"{rel2}: missing configRefreshInFlight.set(false) -- flag would stick and block all later refreshes")
+        rpt.check("cachedConfig = getTelemetryConfig(appContext)" in text2,
+                  f"{rel2}: async refresh loads config into the cache (no-runBlocking guard)",
+                  f"{rel2}: missing cachedConfig = getTelemetryConfig(appContext) -- async refresh unwired")
+        rpt.check("val cfg = cachedConfig" in text2,
+                  f"{rel2}: log() sends with the cached config (no-runBlocking guard)",
+                  f"{rel2}: log() no longer uses cachedConfig -- caller must not block on a fresh read")
+        seg_start = text2.find("private fun refreshConfig(context: Context)")
+        seg = text2[seg_start:seg_start + 1400] if seg_start >= 0 else ""
+        chain2 = ["configRefreshInFlight.compareAndSet(false, true)", "scope.launch {",
+                  "cachedConfig = getTelemetryConfig(appContext)",
+                  "kotlinx.coroutines.CancellationException", "catch (e: Exception)",
+                  "configRefreshInFlight.set(false)"]
+        idxs2 = [seg.find(s) for s in chain2]
+        rpt.check(bool(seg) and all(i >= 0 for i in idxs2) and idxs2 == sorted(idxs2),
+                  f"{rel2}: refreshConfig CAS < launch < load < cancel-rethrow < generic < reset ordering (no-runBlocking guard)",
+                  f"{rel2}: refreshConfig segment ordering broken {list(zip(chain2, idxs2))} -- async refresh structure changed")
+        rpt.check(rel2 in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel2} (no-runBlocking guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel2} watch -- no-runBlocking guard would not run on relevant pushes")
+    for needle, label in [
+        ("Async notification-trigger + telemetry reads", "names the async-reads standard"),
+        ("decisionMutex.withLock {", "names the mutex-serialized decision"),
+        ("configRefreshInFlight.compareAndSet(false, true)", "names the in-flight-guarded telemetry refresh"),
+        ("check_no_runblocking_notification_telemetry", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: async-reads bullet {label}",
+                  f"README.md: missing async-reads bullet {label} (task 66)")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4732,6 +4837,7 @@ def main(argv=None):
     check_trigger_receiver_go_async(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)
+    check_no_runblocking_notification_telemetry(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
