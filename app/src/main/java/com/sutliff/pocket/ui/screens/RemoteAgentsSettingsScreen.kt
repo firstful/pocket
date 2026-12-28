@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +44,6 @@ import com.sutliff.pocket.datastore.BuiltinHermes
 import com.sutliff.pocket.datastore.getRemoteAgents
 import com.sutliff.pocket.datastore.saveRemoteAgents
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /** Remote (OpenAI-shaped) agent backends exposed to the primary agent as tools. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,7 +52,7 @@ fun RemoteAgentsSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val scope = rememberCoroutineScope()
     var remoteAgents by remember { mutableStateOf<List<RemoteAgent>>(emptyList()) }
-    remember(context) { runBlocking { remoteAgents = getRemoteAgents(context) } }
+    LaunchedEffect(context) { remoteAgents = getRemoteAgents(context) }
 
     fun persist(list: List<RemoteAgent>) {
         remoteAgents = list

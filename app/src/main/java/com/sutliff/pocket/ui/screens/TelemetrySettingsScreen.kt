@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,6 @@ import com.sutliff.pocket.data.TelemetryConfig
 import com.sutliff.pocket.datastore.getTelemetryConfig
 import com.sutliff.pocket.datastore.saveTelemetryConfig
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /** OTEL logs endpoint. Empty endpoint = off. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,7 +39,7 @@ fun TelemetrySettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val scope = rememberCoroutineScope()
     var telemetryConfig by remember { mutableStateOf(TelemetryConfig()) }
-    remember(context) { runBlocking { telemetryConfig = getTelemetryConfig(context) } }
+    LaunchedEffect(context) { telemetryConfig = getTelemetryConfig(context) }
 
     Scaffold(
         topBar = {

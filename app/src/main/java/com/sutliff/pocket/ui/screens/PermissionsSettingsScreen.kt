@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +43,6 @@ import com.sutliff.pocket.permissions.SmsPermissions
 import com.sutliff.pocket.telemetry.Telemetry
 import com.sutliff.pocket.triggers.TriggerLog
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /** Opt-in toggles for sensitive device access + the trigger activity log. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,7 +57,7 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
     var notifListenerGranted by remember(context) { mutableStateOf(NotificationOptIns.isListenerEnabled(context)) }
     var triggerLog by remember { mutableStateOf(TriggerLog.read(context)) }
 
-    remember(context) { runBlocking { optIns = getPermissionOptIns(context) } }
+    LaunchedEffect(context) { optIns = getPermissionOptIns(context) }
 
     fun saveOptIns(newOptIns: PermissionOptIns) {
         optIns = newOptIns

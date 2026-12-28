@@ -4593,6 +4593,75 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61)")
 
 
+def check_no_runblocking_in_settings_screens(rpt, root):
+    """Task 65: no runBlocking in composition under ui/screens/.
+
+    The 4 settings screens previously read DataStore inside
+    remember { runBlocking { ... } }, blocking the UI thread during
+    composition and violating the ChatScreen async-init standard.
+    They now load via LaunchedEffect(context) with sane default state
+    while loading. Needle the import + runBlocking{ call form, NOT the
+    bare word: ChatScreen's comment contains "runBlocking" textually.
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    screens = [
+        ("app/src/main/java/com/sutliff/pocket/ui/screens/InferenceSettingsScreen.kt",
+         "LaunchedEffect(context) { config = readConfig(context) }",
+         "mutableStateOf(InferenceConfig())"),
+        ("app/src/main/java/com/sutliff/pocket/ui/screens/RemoteAgentsSettingsScreen.kt",
+         "LaunchedEffect(context) { remoteAgents = getRemoteAgents(context) }",
+         "mutableStateOf<List<RemoteAgent>>(emptyList())"),
+        ("app/src/main/java/com/sutliff/pocket/ui/screens/TelemetrySettingsScreen.kt",
+         "LaunchedEffect(context) { telemetryConfig = getTelemetryConfig(context) }",
+         "mutableStateOf(TelemetryConfig())"),
+        ("app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt",
+         "LaunchedEffect(context) { optIns = getPermissionOptIns(context) }",
+         "mutableStateOf(PermissionOptIns())"),
+    ]
+    for rel, needle, default_needle in screens:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (no-runBlocking settings guard)")
+            continue
+        rpt.check("import androidx.compose.runtime.LaunchedEffect" in text,
+                  f"{rel}: imports LaunchedEffect for async DataStore load (no-runBlocking guard)",
+                  f"{rel}: missing LaunchedEffect import -- async settings load unwired")
+        rpt.check(needle in text,
+                  f"{rel}: loads config via LaunchedEffect(context) (no-runBlocking guard)",
+                  f"{rel}: missing {needle!r} -- settings screen no longer loads DataStore asynchronously")
+        rpt.check(default_needle in text,
+                  f"{rel}: keeps sane default state while loading (no-runBlocking guard)",
+                  f"{rel}: missing default-state needle {default_needle!r} -- loading state would be blank/invalid")
+        rpt.check("import kotlinx.coroutines.runBlocking" not in text and "runBlocking {" not in text,
+                  f"{rel}: no runBlocking import/call in composition (no-runBlocking guard)",
+                  f"{rel}: still blocks composition with runBlocking -- use LaunchedEffect like ChatScreen async init")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (no-runBlocking guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- no-runBlocking guard would not run on relevant pushes")
+    # Directory-wide sweep: no screen under ui/screens/ may reintroduce it.
+    # (ChatScreen's prose comment mentioning runBlocking is safe: neither
+    # the import nor the runBlocking{ call form appears there.)
+    screens_dir = root / "app/src/main/java/com/sutliff/pocket/ui/screens"
+    offenders = []
+    if screens_dir.is_dir():
+        for p in sorted(screens_dir.glob("*.kt")):
+            t = p.read_text(encoding="utf-8", errors="ignore")
+            if "import kotlinx.coroutines.runBlocking" in t or "runBlocking {" in t:
+                offenders.append(p.name)
+    rpt.check(not offenders,
+              "ui/screens/*.kt: no runBlocking import/call anywhere under ui/screens/ (no-runBlocking directory sweep)",
+              f"ui/screens/*.kt: runBlocking import/call found in {offenders} -- blocking composition is forbidden under ui/screens/")
+    for needle, label in [
+        ("no runBlocking in composition", "names the no-runBlocking-in-composition standard"),
+        ("LaunchedEffect(context)", "names LaunchedEffect(context) async load"),
+        ("check_no_runblocking_in_settings_screens", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: no-runBlocking bullet {label}",
+                  f"README.md: missing no-runBlocking bullet {label} (task 65)")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4662,6 +4731,7 @@ def main(argv=None):
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
+    check_no_runblocking_in_settings_screens(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)

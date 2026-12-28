@@ -25,6 +25,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +41,6 @@ import com.sutliff.pocket.data.InferenceConfig
 import com.sutliff.pocket.datastore.readConfig
 import com.sutliff.pocket.datastore.saveInferenceConfig
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /** Inference server, generation knobs, system prompt, appearance. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,7 +51,7 @@ fun InferenceSettingsScreen(onNavigateBack: () -> Unit) {
     var config by remember { mutableStateOf(InferenceConfig()) }
     var showApiKey by remember { mutableStateOf(false) }
 
-    remember(context) { runBlocking { config = readConfig(context) } }
+    LaunchedEffect(context) { config = readConfig(context) }
     fun save() { scope.launch { saveInferenceConfig(context, config) } }
 
     Scaffold(
