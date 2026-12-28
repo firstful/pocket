@@ -62,8 +62,8 @@ class ToolCallPolicyTest {
     @Test
     fun mergeCapsDeltaGrowth() {
         var acc: ToolCall? = null
-        val frag = "abcdefghij" // 10 chars
         repeat(30) { i ->
+            val frag = "frag$i:" + "x".repeat(4) // distinct per iteration so delta-appends (not equality no-op)
             acc = ToolCallPolicy.mergeToolCall(acc, tc(args = frag, name = "exec", id = "c1"), maxArgChars = 50)
         }
         val out = acc!!.function.arguments

@@ -30,7 +30,7 @@ object ToolCallPolicy {
         val cap = if (maxChars < 0) 0 else maxChars
         if (arguments.length <= cap) return arguments
         val marker = ARGS_TRUNCATED_MARKER
-        if (cap <= marker.length) return marker.substring(0, cap)
+        if (cap <= marker.length) return arguments.substring(0, cap)
         return arguments.substring(0, cap - marker.length) + marker
     }
 
