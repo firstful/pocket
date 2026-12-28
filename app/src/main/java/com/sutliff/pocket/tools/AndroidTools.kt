@@ -961,10 +961,10 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                     "list" -> {
                         val files = disksHost.listFiles()?.sortedBy { it.name } ?: emptyList()
                         if (files.isEmpty()) "No virtual disks in /disks. Use action=create or action=export."
-                        else files.joinToString("\n") { f ->
+                        else ToolTextPolicy.cap(files.joinToString("\n") { f ->
                             val kind = if (f.isDirectory) "DIR" else "FILE"
                             "$kind ${f.name} (${f.length()} bytes)"
-                        }
+                        })
                     }
                     "info" -> {
                         val sb = StringBuilder()
@@ -1060,10 +1060,10 @@ fun AndroidToolRegistry(ctx: ToolContext): ToolRegistry {
                     "list" -> {
                         val items = com.sutliff.pocket.runtime.ProcessSupervisor.list()
                         if (items.isEmpty()) "No supervised processes."
-                        else items.joinToString("\n") { m ->
+                        else ToolTextPolicy.cap(items.joinToString("\n") { m ->
                             val alive = com.sutliff.pocket.runtime.ProcessSupervisor.isAlive(m.id)
                             "id=${m.id} name=${m.name} pid=${m.pid} alive=$alive cwd=${m.cwd} cmd=${m.command} log=${m.logPath}"
-                        }
+                        })
                     }
                     "logs" -> com.sutliff.pocket.runtime.ProcessSupervisor.logTail(args["id"] ?: args["name"] ?: "")
                     "status" -> com.sutliff.pocket.runtime.ProcessSupervisor.status(args["id"] ?: args["name"] ?: return "Error: id required")

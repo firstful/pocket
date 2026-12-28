@@ -3042,6 +3042,97 @@ def check_bounded_clipboard_sms(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded clipboard/sms guard would not run on test changes")
 
 
+def check_bounded_disk_serve_list(rpt, root):
+    """disk list and serve list output must be char-capped (no unbounded join).
+
+    Both joined every entry into one string with no size cap (serve lines
+    carry the full command line), so a huge /disks directory or many
+    supervised processes can flood agent context/memory. Fix:
+    ToolTextPolicy.cap() (MAX_TOOL_TEXT_CHARS = 12_000, truncation marker)
+    wraps both joins; empty-list messages and per-line formats unchanged.
+    Segment-scoped to each tool. Structural needles only. (Task 73.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    android_rel = f"{pkg}/tools/AndroidTools.kt"
+    policy_rel = f"{pkg}/tools/ToolTextPolicy.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/ToolTextPolicyTest.kt"
+    android_text = read_text(root, android_rel)
+    policy = read_text(root, policy_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if android_text is None:
+        rpt.fail(f"{android_rel} MISSING (bounded disk/serve list guard)")
+    else:
+        # disk tool segment (list action)
+        a = android_text.find('override val name = "disk"')
+        b = android_text.find("// Background process / serve tool", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: disk tool segment found (bounded disk/serve list guard)",
+                  f"{android_rel}: disk tool segment missing -- bounded disk/serve list guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(files.joinToString("\\n")' in seg,
+                  f"{android_rel}: disk list caps joined output via ToolTextPolicy.cap(files.joinToString)",
+                  f"{android_rel}: disk list missing ToolTextPolicy.cap(files.joinToString) -- uncapped disk join regressed")
+        rpt.check("else files.joinToString" not in seg,
+                  f"{android_rel}: disk list does not return an uncapped join",
+                  f"{android_rel}: disk list still returns an uncapped files.joinToString -- context-flood regressed")
+        rpt.check('"No virtual disks in /disks. Use action=create or action=export."' in seg,
+                  f"{android_rel}: disk list keeps the empty-disks message",
+                  f"{android_rel}: disk list lost the empty-disks message -- list semantics regressed")
+        rpt.check('"$kind ${f.name} (${f.length()} bytes)"' in seg,
+                  f"{android_rel}: disk list keeps the DIR/FILE + size per-line format",
+                  f"{android_rel}: disk list lost the per-line format -- list output shape regressed")
+
+        # serve tool segment (list action)
+        a = android_text.find('override val name = "serve"')
+        b = android_text.find("// Android service tools", a + 1) if a >= 0 else -1
+        seg = android_text[a:b] if 0 <= a < b else ""
+        rpt.check(bool(seg),
+                  f"{android_rel}: serve tool segment found (bounded disk/serve list guard)",
+                  f"{android_rel}: serve tool segment missing -- bounded disk/serve list guard cannot scope")
+        rpt.check('ToolTextPolicy.cap(items.joinToString("\\n")' in seg,
+                  f"{android_rel}: serve list caps joined output via ToolTextPolicy.cap(items.joinToString)",
+                  f"{android_rel}: serve list missing ToolTextPolicy.cap(items.joinToString) -- uncapped serve join regressed")
+        rpt.check("else items.joinToString" not in seg,
+                  f"{android_rel}: serve list does not return an uncapped join",
+                  f"{android_rel}: serve list still returns an uncapped items.joinToString -- context-flood regressed")
+        rpt.check('"No supervised processes."' in seg,
+                  f"{android_rel}: serve list keeps the no-processes message",
+                  f"{android_rel}: serve list lost the no-processes message -- list semantics regressed")
+        rpt.check("cmd=${m.command} log=${m.logPath}" in seg,
+                  f"{android_rel}: serve list keeps the id/name/pid/cmd/log per-line format",
+                  f"{android_rel}: serve list lost the per-line format -- list output shape regressed")
+
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bounded disk/serve list guard)")
+    else:
+        rpt.check("object ToolTextPolicy" in policy and "fun cap(" in policy,
+                  f"{policy_rel}: exposes pure ToolTextPolicy.cap helper",
+                  f"{policy_rel}: missing ToolTextPolicy.cap helper")
+        rpt.check("const val MAX_TOOL_TEXT_CHARS: Int = 12_000\n" in policy,
+                  f"{policy_rel}: MAX_TOOL_TEXT_CHARS = 12_000",
+                  f"{policy_rel}: MAX_TOOL_TEXT_CHARS no longer 12_000 -- disk/serve cap regressed")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (bounded disk/serve list guard)")
+    else:
+        rpt.check("Bounded disk/serve list output" in readme and "ToolTextPolicy.kt" in readme,
+                  "README.md: documents bounded disk/serve list output (ToolTextPolicy)",
+                  "README.md: missing bounded disk/serve list ToolTextPolicy documentation -- docs drift from the cap")
+        rpt.check("deliberately not capped" not in readme,
+                  "README.md: no stale deliberately-not-capped claim for disk/serve lists",
+                  "README.md: still claims disk/serve lists are deliberately not capped -- stale docs regressed")
+
+    for watched in (policy_rel, android_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded disk/serve list guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded disk/serve list guard would not run on changes there")
+    rpt.check("app/src/test/**" in wf or test_rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches disk/serve cap policy tests (bounded disk/serve list guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the bounded disk/serve list guard would not run on test changes")
+
+
 def check_bounded_wifi_invocations(rpt, root):
     """Wifi scan and invocations list output must be char-capped (no unbounded join).
 
@@ -5357,6 +5448,7 @@ def main(argv=None):
     check_bounded_contacts(rpt, root)
     check_bounded_directory_size_walk(rpt, root)
     check_bounded_clipboard_sms(rpt, root)
+    check_bounded_disk_serve_list(rpt, root)
     check_bounded_wifi_invocations(rpt, root)
     check_web_render_mode_caps(rpt, root)
     check_bounded_web_search(rpt, root)
