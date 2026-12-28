@@ -4312,8 +4312,9 @@ def check_cancellation_contract_call_sites(rpt, root):
     Tasks 51/52/57 fixed runtime + SSE stream layers. Task 58: ChatScreen.performSend
     must rethrow kotlinx.coroutines.CancellationException before the generic catch so
     user Stop (streamJob.cancel) does not show a spurious "Job was cancelled" error
-    banner or log fake ChatScreen_send telemetry. Task 59 covers AgentBridgeService
-    (service-scope cancellation on teardown) — guarded here once landed.
+    banner or log fake ChatScreen_send telemetry. Task 59: AgentBridgeService.runAgentSession
+    rethrows on service-scope cancellation (onDestroy scope.cancel) so teardown is not
+    recorded as a session failure / telemetry error.
     """
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
     readme = read_text(root, "README.md") or ""
@@ -4341,6 +4342,33 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check("kotlinx.coroutines.CancellationException" in seg,
                   f"{rel}: performSend uses FQCN kotlinx.coroutines.CancellationException (no swallow)",
                   f"{rel}: performSend missing FQCN CancellationException rethrow")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
+
+    # --- Task 59: AgentBridgeService.runAgentSession ---
+    rel = "app/src/main/java/com/sutliff/pocket/bridge/AgentBridgeService.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract call-site guard)")
+    else:
+        anchor = text.find("fun runAgentSession(sessionId: String, prompt: String, onEvent: (AgentEvent) -> Unit) {")
+        seg = text[anchor:anchor + 3000] if anchor >= 0 else ""
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) {")
+        i_log = seg.find('Log.e(TAG, "Agent session failed", e)', i_generic) if i_generic >= 0 else -1
+        i_telemetry = seg.find('Telemetry.logError(applicationContext, "AgentBridgeService", e)', i_generic) if i_generic >= 0 else -1
+        i_failed = seg.find('updateSessionStatus(sessionId, SessionStatus.Failed)', i_generic) if i_generic >= 0 else -1
+        rpt.check(anchor >= 0,
+                  f"{rel}: runAgentSession present (cancellation-contract guard anchor)",
+                  f"{rel}: runAgentSession missing -- cancellation-contract guard anchor not found")
+        rpt.check(0 <= i_cancel < i_rethrow < i_generic < i_log < i_telemetry < i_failed,
+                  f"{rel}: runAgentSession rethrows CancellationException before generic failure/telemetry catch",
+                  f"{rel}: runAgentSession catches Exception without rethrowing CancellationException first -- onDestroy scope.cancel() recorded as session failure / telemetry error")
+        rpt.check("kotlinx.coroutines.CancellationException" in seg,
+                  f"{rel}: runAgentSession uses FQCN kotlinx.coroutines.CancellationException (no swallow)",
+                  f"{rel}: runAgentSession missing FQCN CancellationException rethrow")
         rpt.check(rel in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")

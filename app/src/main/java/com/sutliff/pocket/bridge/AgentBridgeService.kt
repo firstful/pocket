@@ -119,6 +119,8 @@ class AgentBridgeService : Service() {
                 if (activeSessions[sessionId]?.status == SessionStatus.Running) {
                     completeSession(sessionId)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
                 Telemetry.logError(applicationContext, "AgentBridgeService", e)
