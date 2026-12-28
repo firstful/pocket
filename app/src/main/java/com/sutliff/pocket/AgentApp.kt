@@ -7,6 +7,9 @@ import java.lang.ref.WeakReference
 import com.sutliff.pocket.bridge.AgentBridgeService
 import com.sutliff.pocket.datastore.seedConfigBlocking
 import com.sutliff.pocket.telemetry.Telemetry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class AgentApp : Application() {
 
@@ -40,5 +43,11 @@ class AgentApp : Application() {
         /** Set when the initial service start was rejected; retried from MainActivity.onResume. */
         @Volatile
         var bridgeStartPending: Boolean = false
+        /** App-lifetime scope for async BroadcastReceiver work (task 64).
+         *  Receivers are recreated per broadcast, so work launched on an
+         *  instance scope dies with the instance; this scope outlives them
+         *  (paired with goAsync()/finish() so the process is kept alive
+         *  until the launched block completes). */
+        val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

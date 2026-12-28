@@ -4396,6 +4396,85 @@ def check_network_execute_use_and_cancel(rpt, root):
               "README.md: missing ProotManager.downloadFile execute().use{} note (task 63)")
 
 
+def check_trigger_receiver_go_async(rpt, root):
+    """Trigger receivers must keep the process alive via goAsync() (task 64).
+
+    SmsTriggerReceiver/CallReceiver previously launched the multi-minute
+    headless agent run on an instance-level scope with NO goAsync() --
+    onReceive returned instantly and Android could reclaim the process
+    mid-run, silently killing SMS/call triggers. They must now take a
+    PendingResult via goAsync(), run everything (rule match + headless
+    run, inlined as a suspend call -- no nested launches that could skip
+    finish) on AgentApp.appScope, and call pending.finish() in a finally
+    covering every path including a rule miss. Structural needles only:
+    ordering goAsync < launch < cancel-rethrow < generic catch < finally
+    < finish, exactly one launch per receiver, and no instance scope /
+    locally-constructed CoroutineScope in either receiver file.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    for rel, label in [
+        (f"{pkg}/triggers/SmsTriggerReceiver.kt", "SmsTriggerReceiver"),
+        (f"{pkg}/triggers/CallReceiver.kt", "CallReceiver"),
+    ]:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (trigger-receiver goAsync guard)")
+            continue
+        i_goasync = text.find("val pending = goAsync()")
+        i_launch = text.find("AgentApp.appScope.launch {", i_goasync) if i_goasync >= 0 else -1
+        i_cancel = text.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_launch) if i_launch >= 0 else -1
+        i_rethrow = text.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = text.find("} catch (e: Exception) {", i_cancel) if i_cancel >= 0 else -1
+        i_finally = text.find("} finally {", i_generic) if i_generic >= 0 else -1
+        i_finish = text.find("pending.finish()", i_finally) if i_finally >= 0 else -1
+        rpt.check(0 <= i_goasync < i_launch < i_cancel < i_rethrow < i_generic < i_finally < i_finish,
+                  f"{rel}: goAsync() < AgentApp.appScope.launch < CancellationException rethrow < generic catch < finally < pending.finish() (no skipped finish on any path)",
+                  f"{rel}: missing/!ordered goAsync()/appScope.launch/cancel-rethrow/generic/finally/finish -- Android may reclaim the process mid-run or finish() can be skipped")
+        rpt.check(text.count(".launch {") == 1 and "AgentApp.appScope.launch {" in text,
+                  f"{rel}: exactly one launch, on AgentApp.appScope (no nested launches that could skip pending.finish())",
+                  f"{rel}: must launch exactly once via AgentApp.appScope.launch -- nested/second launches can skip pending.finish()")
+        rpt.check("private val scope" not in text and "CoroutineScope(" not in text and "SupervisorJob" not in text,
+                  f"{rel}: no instance-level receiver scope (scope lives in AgentApp companion)",
+                  f"{rel}: instance-level CoroutineScope found -- per-broadcast receiver instances die with their scope; use AgentApp.appScope")
+        rpt.check("import com.sutliff.pocket.AgentApp" in text,
+                  f"{rel}: imports AgentApp for the app-lifetime scope",
+                  f"{rel}: missing AgentApp import -- appScope launch cannot be the long-lived host")
+        rpt.check("private suspend fun startAgentSession" in text,
+                  f"{rel}: startAgentSession is a suspend fun inlined in the single launch (no nested launch)",
+                  f"{rel}: startAgentSession must be suspend and called inline -- a nested launch would outlive/finish-before the pending result")
+        rpt.check(text.count("pending.finish()") == 1,
+                  f"{rel}: pending.finish() called exactly once (in finally)",
+                  f"{rel}: pending.finish() must appear exactly once in the finally block")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (trigger-receiver goAsync guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- trigger-receiver goAsync guard would not run on relevant pushes")
+    rel = f"{pkg}/AgentApp.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (trigger-receiver goAsync guard)")
+    else:
+        rpt.check("val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)" in text,
+                  f"{rel}: companion defines appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO) (outlives receiver instances)",
+                  f"{rel}: missing companion appScope definition -- trigger receivers have no long-lived scope to launch on")
+        rpt.check("import kotlinx.coroutines.CoroutineScope" in text and "import kotlinx.coroutines.Dispatchers" in text and "import kotlinx.coroutines.SupervisorJob" in text,
+                  f"{rel}: imports CoroutineScope/Dispatchers/SupervisorJob for appScope",
+                  f"{rel}: missing coroutine imports for appScope definition")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (trigger-receiver goAsync guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- trigger-receiver goAsync guard would not run on relevant pushes")
+    for needle, label in [
+        ("goAsync()", "names goAsync()"),
+        ("AgentApp.appScope", "names AgentApp.appScope"),
+        ("call `pending.finish()` in `finally` on every path including a rule miss", "names pending.finish() in finally incl. rule-miss"),
+        ("keep the process alive", "describes the process-hold rationale"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: trigger-receiver goAsync bullet {label}",
+                  f"README.md: missing goAsync bullet {label} (task 64)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -4581,6 +4660,7 @@ def main(argv=None):
     check_max_rounds_limit_fallthrough(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
+    check_trigger_receiver_go_async(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
