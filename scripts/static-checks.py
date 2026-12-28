@@ -5326,6 +5326,110 @@ def check_headless_run_gate(rpt, root):
                   f"README.md: missing headless-run gate bullet {label} (task 75)")
 
 
+def check_notification_decision_gate(rpt, root):
+    """Notification decisions must be bounded to one in flight (task 79).
+
+    NotificationTriggerService previously launched a handleNotification
+    coroutine per posted notification with no bound: every launch queued
+    on decisionMutex and each queued decision pays an opt-in DataStore
+    read plus TriggerStore load/decode/per-rule regex compile, so an
+    app flooding notifications grew the queue without bound. The service
+    is a singleton instance, so one pure-JVM NotificationDecisionGate
+    field bounds all notifications: the slot is claimed on the callback
+    thread BEFORE scope.launch (claiming inside the launched coroutine
+    would not bound the launch queue itself), a busy claim drops+logs
+    and returns before launch (no TriggerLog/telemetry write per drop),
+    and the slot is freed in the launched coroutine's finally. The gate
+    covers only the decision -- dedupe/rate-limit/sessionRunning CAS
+    ordering inside the single admitted decision is unchanged (pinned
+    by check_no_runblocking_notification_telemetry). Structural needles
+    only (CAS/set code, exact finally-release block, ordering).
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    gate_rel = f"{pkg}/triggers/NotificationDecisionGate.kt"
+    gate = read_text(root, gate_rel)
+    if gate is None:
+        rpt.fail(f"{gate_rel} MISSING (notification-decision gate guard)")
+    else:
+        rpt.check("class NotificationDecisionGate" in gate,
+                  f"{gate_rel}: defines NotificationDecisionGate",
+                  f"{gate_rel}: missing NotificationDecisionGate class")
+        rpt.check("AtomicBoolean(false)" in gate and "inFlight.compareAndSet(false, true)" in gate,
+                  f"{gate_rel}: single-slot CAS claim (AtomicBoolean(false) + compareAndSet(false, true))",
+                  f"{gate_rel}: missing CAS claim -- tryAcquire must be one atomic compare-and-set")
+        rpt.check("inFlight.set(false)" in gate,
+                  f"{gate_rel}: release() frees the slot (inFlight.set(false))",
+                  f"{gate_rel}: missing release() slot-free -- a stuck slot would drop every later decision")
+        rpt.check("fun tryAcquire(): Boolean" in gate and "fun release()" in gate and "fun isInFlight(): Boolean" in gate,
+                  f"{gate_rel}: tryAcquire/release/isInFlight surface",
+                  f"{gate_rel}: missing tryAcquire/release/isInFlight -- gate API changed")
+        rpt.check("import android" not in gate and "androidx" not in gate,
+                  f"{gate_rel}: pure JVM (no Android imports, plain-JVM testable)",
+                  f"{gate_rel}: Android import found -- gate must stay pure JVM for unit tests")
+        rpt.check(gate_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {gate_rel} (notification-decision gate guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {gate_rel} watch -- notification-decision gate guard would not run on relevant pushes")
+    rel = f"{pkg}/triggers/NotificationTriggerService.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (notification-decision gate guard)")
+    else:
+        rpt.check("private val decisionGate = NotificationDecisionGate()" in text,
+                  f"{rel}: service holds one NotificationDecisionGate (singleton service bounds all notifications)",
+                  f"{rel}: missing decisionGate field -- a Service singleton gate must bound every decision")
+        finally_finish = "} finally {\n                decisionGate.release()\n            }"
+        i_acquire = text.find("if (!decisionGate.tryAcquire()) {")
+        i_busy = text.find('Log.d(TAG, "Ignored notification from $pkg (notification decision already in flight)")', i_acquire) if i_acquire >= 0 else -1
+        i_launch = text.find("scope.launch {", i_busy) if i_busy >= 0 else -1
+        i_handle = text.find("handleNotification(pkg, notificationKey, fullText)", i_launch) if i_launch >= 0 else -1
+        i_finally = text.find(finally_finish, i_launch) if i_launch >= 0 else -1
+        busy_segment = text[i_busy:i_launch] if 0 <= i_busy < i_launch else ""
+        rpt.check(0 <= i_acquire < i_busy < i_launch < i_handle < i_finally
+                  and "return" in busy_segment
+                  and text.count("decisionGate.tryAcquire()") == 1
+                  and text.count("decisionGate.release()") == 1,
+                  f"{rel}: tryAcquire < busy drop+log+return < scope.launch < handleNotification < finally-release (claim before launch, single release)",
+                  f"{rel}: missing/!ordered tryAcquire/busy/launch/handle/finally-release -- the decision queue bound must claim before launch and free exactly once in finally")
+        i_mutex = text.find("decisionMutex.withLock {", i_handle) if i_handle >= 0 else -1
+        i_cas = text.find("sessionRunning.compareAndSet(false, true)", i_mutex) if i_mutex >= 0 else -1
+        rpt.check(0 <= i_handle < i_mutex < i_cas,
+                  f"{rel}: admitted decision still runs under decisionMutex with sessionRunning CAS after it (79 preserves 66 ordering)",
+                  f"{rel}: decisionMutex/sessionRunning ordering broken -- gate must not replace the serialized decision")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (notification-decision gate guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- notification-decision gate guard would not run on relevant pushes")
+    test_rel = "app/src/test/java/com/sutliff/pocket/triggers/NotificationDecisionGateTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (notification-decision gate guard)")
+    else:
+        for needle, label in [
+            ("class NotificationDecisionGateTest", "test class"),
+            ("fun firstAcquireSucceedsSecondAcquireFails", "exclusivity case"),
+            ("fun releaseThenReacquireSucceeds", "release-then-reacquire case"),
+            ("fun doubleReleaseIsHarmlessAndReacquirable", "double-release case"),
+            ("fun releaseWithoutAcquireIsHarmless", "release-without-acquire case"),
+            ("fun instancesAreIndependent", "independent-instances case"),
+        ]:
+            rpt.check(needle in test,
+                      f"{test_rel}: {label} present",
+                      f"{test_rel}: missing {label} ({needle}) -- gate semantics need plain-JVM coverage")
+        rpt.check("import android" not in test and "androidx" not in test,
+                  f"{test_rel}: Android-free (fresh pure-JVM gate per test, no mocks)",
+                  f"{test_rel}: Android import found -- gate tests must stay plain JVM")
+    for needle, label in [
+        ("NotificationDecisionGate", "names NotificationDecisionGate"),
+        ("tryAcquire()", "names tryAcquire()"),
+        ("notification decision already in flight", "names the busy drop log"),
+        ("check_notification_decision_gate", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: notification-decision gate bullet {label}",
+                  f"README.md: missing notification-decision gate bullet {label} (task 79)")
+
+
 def check_debug_receiver_go_async_finally(rpt, root):
     """Debug receivers must finish their goAsync() PendingResult in finally (task 69).
 
@@ -5786,6 +5890,7 @@ def main(argv=None):
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)
     check_headless_run_gate(rpt, root)
+    check_notification_decision_gate(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)

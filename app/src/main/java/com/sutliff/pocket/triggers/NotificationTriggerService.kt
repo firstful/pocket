@@ -23,6 +23,13 @@ class NotificationTriggerService : NotificationListenerService() {
     private val sessionRunning = AtomicBoolean(false)
     private val recent = ConcurrentHashMap<String, Long>()
 
+    // Bounds queued decisions (task 79): a Service is a singleton
+    // instance, so this one gate covers every posted notification.
+    // The slot is claimed on the callback thread BEFORE the decision
+    // coroutine is launched, so a notification flood drops (and logs)
+    // here instead of queueing unbounded decision coroutines.
+    private val decisionGate = NotificationDecisionGate()
+
     // Serializes the opt-in / rule-match / dedupe / rate-limit / CAS decision
     // so concurrent notifications cannot race it now that the suspending
     // DataStore reads run asynchronously on scope (task 66). The lock is
@@ -49,6 +56,17 @@ class NotificationTriggerService : NotificationListenerService() {
         val fullText = "$title $text".trim()
         if (fullText.isBlank()) return
 
+        // Claim the single decision slot before launching: the busy
+        // path returns here and never launches, so the finally release
+        // inside the launched coroutine can only free this decision's
+        // own hold. Deliberately no TriggerLog/telemetry record on the
+        // busy path -- a per-drop file write would let a flood force
+        // work per notification, defeating the bound.
+        if (!decisionGate.tryAcquire()) {
+            Log.d(TAG, "Ignored notification from $pkg (notification decision already in flight)")
+            return
+        }
+
         // Capture the fields the async decision needs before handing off:
         // the DataStore reads below (opt-in flag, then trigger rules) are
         // suspending, so they must not block this listener callback thread.
@@ -60,6 +78,8 @@ class NotificationTriggerService : NotificationListenerService() {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Notification handling failed", e)
+            } finally {
+                decisionGate.release()
             }
         }
     }
