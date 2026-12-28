@@ -4423,6 +4423,137 @@ def check_ci_build_wrapper_retry(rpt, root):
               "README.md: no longer documents the _run_gradlew wrapper-download retry -- docs drift about CI retry behaviour")
 
 
+def check_datastore_inference_config_fail_soft(rpt, root):
+    """DataStoreHelper inference config + remote agents reads must fail soft (task 85).
+
+    getInferenceConfig previously decoded JSON and unwrapped the apiKey with no
+    try/catch -- it was the only DataStore getter without fail-soft. Corrupt
+    JSON or an invalidated Keystore key (SecretWrapException from
+    KeystoreWrap.unwrap) crashed MainActivity on every launch, the Inference
+    settings screen, and every trigger's readConfig path. Fix: inside the
+    Flow.map, decode failure logs Log.w and falls back to InferenceConfig();
+    apiKey unwrap failure logs Log.w and clears only apiKey while preserving
+    the decoded fields (baseUrl/model/systemPrompt/darkMode); CancellationException
+    (FQCN) is rethrown before both generic catches. getRemoteAgents keeps its
+    decode fallback but now unwraps per agent, so one invalidated key clears
+    only that agent's apiKey instead of collapsing the whole registry to
+    emptyList (which a subsequent re-save would persist, wiping all agents).
+    Segment-scoped structural needles only; the segment is bounded and the
+    strings never appear in the file's comments.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    rel = f"{pkg}/datastore/DataStoreHelper.kt"
+    text = read_text(root, rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    if text is None:
+        rpt.fail(f"{rel} MISSING (datastore inference fail-soft guard)")
+        return
+    rpt.check("import android.util.Log" in text,
+              f"{rel}: imports android.util.Log for corrupt/unwrap warnings",
+              f"{rel}: missing android.util.Log import -- corrupt config/unwrap failures must be logged")
+    rpt.check('private const val TAG = "DataStoreHelper"' in text,
+              f"{rel}: defines private const TAG DataStoreHelper",
+              f"{rel}: missing DataStoreHelper TAG const")
+
+    inf_anchor = text.find("suspend fun getInferenceConfig(context: Context): Flow<InferenceConfig> {")
+    inf_seg = text[inf_anchor:inf_anchor + 2600] if inf_anchor >= 0 else ""
+    rpt.check(inf_anchor >= 0,
+              f"{rel}: getInferenceConfig(context) present (fail-soft guard anchor)",
+              f"{rel}: getInferenceConfig(context) missing -- fail-soft guard anchor not found")
+    inf_chain = [
+        "val decoded = try {",
+        "decodeFromString(InferenceConfig.serializer(), jsonString)",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "throw e",
+        "catch (e: Exception)",
+        'Log.w(TAG, "corrupt inference config; falling back to defaults", e)',
+        "return@map InferenceConfig()",
+        "val apiKey = try {",
+        "KeystoreWrap.unwrap(decoded.apiKey)",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "throw e",
+        "catch (e: Exception)",
+        'Log.w(TAG, "inference apiKey unwrap failed; keeping config with empty apiKey", e)',
+        '""',
+        "decoded.copy(apiKey = apiKey)",
+    ]
+    idxs = []
+    pos = 0
+    for needle in inf_chain:
+        i = inf_seg.find(needle, pos)
+        idxs.append(i)
+        if i < 0:
+            break
+        pos = i + len(needle)
+    rpt.check(bool(inf_seg) and len(idxs) == len(inf_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: getInferenceConfig decode try < CE rethrow < generic Log.w/default, then unwrap try < CE rethrow < generic Log.w/empty apiKey < preserved copy",
+              f"{rel}: getInferenceConfig fail-soft chain broken {list(zip(inf_chain, idxs))} -- corrupt JSON must default and unwrap failure must clear only apiKey")
+    rpt.check(inf_seg.count("KeystoreWrap.unwrap(") == 1,
+              f"{rel}: getInferenceConfig unwraps exactly once (inside the guarded try)",
+              f"{rel}: getInferenceConfig KeystoreWrap.unwrap count != 1 -- all unwraps must be guarded")
+    rpt.check(inf_seg.count("decodeFromString(InferenceConfig.serializer()") == 1,
+              f"{rel}: getInferenceConfig decodes exactly once (inside the guarded try)",
+              f"{rel}: getInferenceConfig decode count != 1 -- decode must be guarded")
+    rpt.check(inf_seg.count("kotlinx.coroutines.CancellationException") == 2,
+              f"{rel}: getInferenceConfig rethrows CancellationException before both generic catches",
+              f"{rel}: expected 2 CancellationException rethrows (decode + unwrap) in getInferenceConfig")
+
+    ra_anchor = text.find("suspend fun getRemoteAgents(context: Context): List<RemoteAgent> {")
+    ra_seg = text[ra_anchor:ra_anchor + 1800] if ra_anchor >= 0 else ""
+    rpt.check(ra_anchor >= 0,
+              f"{rel}: getRemoteAgents(context) present (fail-soft guard anchor)",
+              f"{rel}: getRemoteAgents(context) missing -- fail-soft guard anchor not found")
+    ra_chain = [
+        "val decoded = try {",
+        "decodeFromString<List<RemoteAgent>>(jsonString)",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "catch (e: Exception)",
+        'Log.w(TAG, "corrupt remote agents config; falling back to empty registry", e)',
+        "return emptyList()",
+        "return decoded.map { agent ->",
+        "try {",
+        "agent.copy(apiKey = KeystoreWrap.unwrap(agent.apiKey))",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "catch (e: Exception)",
+        "Log.w(TAG, \"remote agent '${agent.name}' apiKey unwrap failed; keeping agent with empty apiKey\", e)",
+        'agent.copy(apiKey = "")',
+    ]
+    idxs2 = []
+    pos = 0
+    for needle in ra_chain:
+        i = ra_seg.find(needle, pos)
+        idxs2.append(i)
+        if i < 0:
+            break
+        pos = i + len(needle)
+    rpt.check(bool(ra_seg) and len(idxs2) == len(ra_chain) and all(i >= 0 for i in idxs2),
+              f"{rel}: getRemoteAgents decode try/CE/generic-log-emptyList then per-agent try/CE/generic-log-clear-apiKey",
+              f"{rel}: getRemoteAgents per-agent unwrap guard chain broken {list(zip(ra_chain, idxs2))} -- one bad key must clear only that agent")
+    rpt.check(ra_seg.count("KeystoreWrap.unwrap(") == 1,
+              f"{rel}: getRemoteAgents unwraps per agent exactly once (inside the guarded try)",
+              f"{rel}: getRemoteAgents KeystoreWrap.unwrap count != 1 -- per-agent guard expects one unwrap in the map")
+    rpt.check(ra_seg.count("kotlinx.coroutines.CancellationException") == 2,
+              f"{rel}: getRemoteAgents rethrows CancellationException before both generic catches",
+              f"{rel}: expected 2 CancellationException rethrows in getRemoteAgents")
+    rpt.check("decoded.map { it.copy(apiKey = KeystoreWrap.unwrap(it.apiKey)) }" not in text,
+              f"{rel}: old whole-registry unwrap map (one bad key -> empty registry) is gone",
+              f"{rel}: old unguarded whole-list unwrap restored -- one bad key would wipe the registry")
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
+    for needle, label in [
+        ("Inference config fail-soft on corrupt JSON / invalid Keystore secret (85)", "names the inference fail-soft bullet"),
+        ("corrupt inference config; falling back to defaults", "names the corrupt-JSON Log.w message"),
+        ("inference apiKey unwrap failed; keeping config with empty apiKey", "names the inference unwrap Log.w message"),
+        ("remote agent '${agent.name}' apiKey unwrap failed; keeping agent with empty apiKey", "names the per-agent unwrap Log.w message"),
+        ("check_datastore_inference_config_fail_soft", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: datastore fail-soft bullet {label}",
+                  f"README.md: missing datastore fail-soft bullet {label} (task 85)")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -6287,6 +6418,7 @@ def main(argv=None):
     check_notification_decision_gate(rpt, root)
     check_bridge_session_admission(rpt, root)
     check_trigger_store_fail_closed(rpt, root)
+    check_datastore_inference_config_fail_soft(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)

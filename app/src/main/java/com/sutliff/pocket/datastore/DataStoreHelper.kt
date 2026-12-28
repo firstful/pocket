@@ -1,6 +1,7 @@
 package com.sutliff.pocket.datastore
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -18,6 +19,8 @@ import com.sutliff.pocket.data.RemoteAgent
 import com.sutliff.pocket.crypto.KeystoreWrap
 
 val Context.dataStore by preferencesDataStore(name = "agent_config")
+
+private const val TAG = "DataStoreHelper"
 
 private val INFERENCE_CONFIG_KEY = stringPreferencesKey("inference_config")
 private val REMOTE_AGENTS_KEY = stringPreferencesKey("remote_agents")
@@ -42,11 +45,28 @@ suspend fun getInferenceConfig(context: Context): Flow<InferenceConfig> {
         if (jsonString.isEmpty()) {
             InferenceConfig()
         } else {
-            val json = Json { ignoreUnknownKeys = true }
-            val decoded = json.decodeFromString(InferenceConfig.serializer(), jsonString)
+            val decoded = try {
+                Json { ignoreUnknownKeys = true }
+                    .decodeFromString(InferenceConfig.serializer(), jsonString)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "corrupt inference config; falling back to defaults", e)
+                return@map InferenceConfig()
+            }
             // Unwrap before any consumer uses the key for auth. Legacy
-            // plaintext (no enc:v1: prefix) is returned unchanged.
-            decoded.copy(apiKey = KeystoreWrap.unwrap(decoded.apiKey))
+            // plaintext (no enc:v1: prefix) is returned unchanged. An
+            // invalidated Keystore key must not brick launch/settings/triggers:
+            // clear just the apiKey and keep the rest of the config.
+            val apiKey = try {
+                KeystoreWrap.unwrap(decoded.apiKey)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "inference apiKey unwrap failed; keeping config with empty apiKey", e)
+                ""
+            }
+            decoded.copy(apiKey = apiKey)
         }
     }
 }
@@ -83,13 +103,27 @@ val BuiltinHermes = RemoteAgent(
 suspend fun getRemoteAgents(context: Context): List<RemoteAgent> {
     val jsonString = context.dataStore.data.first()[REMOTE_AGENTS_KEY]
         ?: return emptyList()
-    return try {
-        val decoded = Json { ignoreUnknownKeys = true }
+    val decoded = try {
+        Json { ignoreUnknownKeys = true }
             .decodeFromString<List<RemoteAgent>>(jsonString)
-        // Unwrap each stored secret; legacy plaintext passes through unchanged.
-        decoded.map { it.copy(apiKey = KeystoreWrap.unwrap(it.apiKey)) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
-        emptyList()
+        Log.w(TAG, "corrupt remote agents config; falling back to empty registry", e)
+        return emptyList()
+    }
+    // Unwrap each stored secret; legacy plaintext passes through unchanged.
+    // One invalidated Keystore key must not wipe the whole registry: clear
+    // only that agent's apiKey and preserve the others.
+    return decoded.map { agent ->
+        try {
+            agent.copy(apiKey = KeystoreWrap.unwrap(agent.apiKey))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "remote agent '${agent.name}' apiKey unwrap failed; keeping agent with empty apiKey", e)
+            agent.copy(apiKey = "")
+        }
     }
 }
 
