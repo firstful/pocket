@@ -4135,6 +4135,75 @@ def check_agent_session_stream_collect_guard(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing AgentSessionManager.kt watch -- stream-collect guard would not run on relevant pushes")
 
 
+def check_max_rounds_limit_fallthrough(rpt, root):
+    """Max-rounds exhaustion must not emit a silent/empty assistant completion.
+
+    When the tool-call loop exhausts maxRounds, both runtimes used to fall
+    through to a raw contentBuilder.toString() completion (empty, because the
+    builder is reset each round) after tool calls were already executed —
+    producing a silent empty chat/trigger result. (Task 55.)
+    The fallthrough must emit an explicit limit-reached message naming
+    maxRounds instead. Structural needles catch the real revert: the raw
+    fallthrough makes the normal-completion pattern appear twice.
+    """
+    am_rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    hr_rel = "app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt"
+    am = read_text(root, am_rel)
+    hr = read_text(root, hr_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, txt in ((am_rel, am), (hr_rel, hr)):
+        if txt is None:
+            rpt.fail(f"{rel} MISSING (max-rounds limit fallthrough guard)")
+    if am is None or hr is None:
+        return
+
+    limit = "reached tool-call round limit ($maxRounds rounds) without a final response"
+
+    def _live(txt, needle):
+        return any(needle in line and not line.lstrip().startswith("//") for line in txt.splitlines())
+
+    # --- HeadlessAgentRuntime: explicit limit message, raw fallthrough gone ---
+    rpt.check(_live(hr, limit),
+              f"{hr_rel}: max-rounds exhaustion emits explicit limit-reached message (names maxRounds)",
+              f"{hr_rel}: missing explicit max-rounds limit message -- exhausted tool loop can complete with an empty/silent result")
+    rpt.check(_live(hr, 'onComplete("Error: reached tool-call round limit ($maxRounds rounds) without a final response")'),
+              f"{hr_rel}: onComplete() uses the explicit limit-reached message on max-rounds exhaustion",
+              f"{hr_rel}: onComplete() does not carry the explicit max-rounds limit message")
+    # Normal completion is the only legitimate raw contentBuilder completion.
+    raw_complete = "onComplete(contentBuilder.toString())"
+    rpt.check(hr.count(raw_complete) == 1,
+              f"{hr_rel}: raw onComplete(contentBuilder.toString()) appears exactly once (normal completion only; no fallthrough)",
+              f"{hr_rel}: raw onComplete(contentBuilder.toString()) appears {hr.count(raw_complete)} times (expected 1) -- max-rounds fallthrough may emit an empty/silent completion")
+
+    # --- AgentSessionManager: explicit limit message, raw fallthrough gone ---
+    rpt.check(_live(am, limit),
+              f"{am_rel}: max-rounds exhaustion emits explicit limit-reached message (names maxRounds)",
+              f"{am_rel}: missing explicit max-rounds limit message -- exhausted tool loop can emit an empty/silent assistant completion")
+    rpt.check(_live(am, 'content = "Error: reached tool-call round limit ($maxRounds rounds) without a final response"'),
+              f"{am_rel}: limit ChatMessage carries the explicit limit-reached message",
+              f"{am_rel}: limit ChatMessage missing explicit max-rounds limit message")
+    # The normal-completion finalMsg is the only legitimate raw-contentBuilder assistant completion.
+    raw_final = 'val finalMsg = ChatMessage(role = "assistant", content = contentBuilder.toString())'
+    rpt.check(am.count(raw_final) == 1,
+              f"{am_rel}: raw contentBuilder finalMsg appears exactly once (normal completion only; no fallthrough)",
+              f"{am_rel}: raw contentBuilder finalMsg appears {am.count(raw_final)} times (expected 1) -- max-rounds fallthrough may emit an empty/silent assistant completion")
+    # Limit path must be persisted (not a silent drop). Line-level (not just
+    # substring) so a commented-out needle doesn't false-pass.
+    def _live(txt, needle):
+        return any(needle in line and not line.lstrip().startswith("//") for line in txt.splitlines())
+    rpt.check(_live(am, "val limitMsg = ChatMessage(") and _live(am, "onEvent(AgentEvent.MessageComplete(limitMsg))") and _live(am, "currentMessages.add(limitMsg)"),
+              f"{am_rel}: limit-reached path persists+emits the explicit limit message",
+              f"{am_rel}: limit-reached path does not persist/emit an explicit limit ChatMessage")
+
+    # Workflow watches both files (also asserted by other guards; cheap defense-in-depth).
+    rpt.check("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches AgentSessionManager.kt (max-rounds limit guard)",
+              ".gitea/workflows/static-checks.yaml: missing AgentSessionManager.kt watch -- max-rounds limit guard would not run on relevant pushes")
+    rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches HeadlessAgentRuntime.kt (max-rounds limit guard)",
+              ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- max-rounds limit guard would not run on relevant pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4199,6 +4268,7 @@ def main(argv=None):
     check_bounded_stream_content_accumulation(rpt, root)
     check_headless_stream_collect_guard(rpt, root)
     check_agent_session_stream_collect_guard(rpt, root)
+    check_max_rounds_limit_fallthrough(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)

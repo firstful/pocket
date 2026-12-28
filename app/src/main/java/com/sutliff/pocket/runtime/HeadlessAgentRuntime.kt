@@ -140,6 +140,6 @@ class HeadlessAgentRuntime(
             rounds++
         }
 
-        onComplete(contentBuilder.toString())
+        onComplete("Error: reached tool-call round limit ($maxRounds rounds) without a final response")
     }
 }

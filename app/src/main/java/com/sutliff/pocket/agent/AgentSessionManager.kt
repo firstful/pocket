@@ -402,9 +402,12 @@ class AgentSessionManager(private val context: Context) {
             rounds++
         }
 
-        val finalMsg = ChatMessage(role = "assistant", content = contentBuilder.toString())
-        currentMessages.add(finalMsg)
-        onEvent(AgentEvent.MessageComplete(finalMsg))
+        val limitMsg = ChatMessage(
+            role = "assistant",
+            content = "Error: reached tool-call round limit ($maxRounds rounds) without a final response"
+        )
+        currentMessages.add(limitMsg)
+        onEvent(AgentEvent.MessageComplete(limitMsg))
         saveCurrentSession()
     }
 
