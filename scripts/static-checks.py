@@ -5533,6 +5533,146 @@ def check_notification_decision_gate(rpt, root):
                   f"README.md: missing notification-decision gate bullet {label} (task 79)")
 
 
+def check_bridge_session_admission(rpt, root):
+    """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
+
+    runAgentSession currently has no callers in the tree (the binder is
+    never bound; the service is foreground keep-alive), but as a public
+    surface it previously started a session entry per call with no
+    duplicate/concurrency bound, and on terminal paths the entry
+    lingered forever: MessageComplete/Error set Completed/Failed via
+    updateSessionStatus, removal only ran while status was still
+    Running, and the generic-catch path never removed the entry at
+    all -- the map (and foreground notification) grew without bound.
+    Admission now goes through the pure-JVM BridgeSessionAdmission
+    (blank -> duplicate -> capacity, recorded atomically under one
+    lock, MAX_CONCURRENT_BRIDGE_SESSIONS = 4): rejected attempts
+    record nothing, emit AgentEvent.Error, and never free another
+    run's slot. Admitted runs remove the activeSessions entry and
+    release the slot in the launched coroutine's finally
+    (remove-then-release) on every path incl. the generic catch and
+    the CancellationException rethrow. Structural needles only:
+    policy branch lines + ordering + const VALUE newline-pinned,
+    service segment ordering scope-check < tryAdmit < duplicate/
+    capacity reject < startSession < launch < cancel-rethrow <
+    generic < finally < completeSession < release (single release
+    in the segment), the old Running-only removal conditional
+    forbidden, test needles, workflow watches, README needles +
+    the stale via-the-bridge trigger-dispatch claim forbidden.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    policy_rel = f"{pkg}/bridge/BridgeSessionAdmission.kt"
+    policy = read_text(root, policy_rel)
+    if policy is None:
+        rpt.fail(f"{policy_rel} MISSING (bridge-session admission guard)")
+    else:
+        rpt.check("enum class BridgeSessionAdmissionDecision" in policy and "class BridgeSessionAdmission" in policy,
+                  f"{policy_rel}: defines BridgeSessionAdmissionDecision + BridgeSessionAdmission",
+                  f"{policy_rel}: missing admission decision enum / gate class")
+        rpt.check("const val MAX_CONCURRENT_BRIDGE_SESSIONS = 4\n" in policy,
+                  f"{policy_rel}: MAX_CONCURRENT_BRIDGE_SESSIONS pinned at 4 (value newline-pinned)",
+                  f"{policy_rel}: MAX_CONCURRENT_BRIDGE_SESSIONS != 4 -- bridge concurrency cap changed without re-audit")
+        i_blank = policy.find("sessionId.isBlank() -> BridgeSessionAdmissionDecision.BlankId")
+        i_dup = policy.find("sessionId in admitted -> BridgeSessionAdmissionDecision.Duplicate")
+        i_cap = policy.find("admitted.size >= limit -> BridgeSessionAdmissionDecision.AtCapacity")
+        i_add = policy.find("admitted.add(sessionId)", i_cap) if i_cap >= 0 else -1
+        rpt.check(0 <= i_blank < i_dup < i_cap < i_add,
+                  f"{policy_rel}: tryAdmit checks blank < duplicate < capacity < record (atomic under lock)",
+                  f"{policy_rel}: missing/!ordered blank/duplicate/capacity/record branches -- admission must reject before recording, duplicate before capacity")
+        rpt.check("synchronized(lock)" in policy and "admitted.add(sessionId)" in policy,
+                  f"{policy_rel}: admission recorded under synchronized(lock) (racing callers cannot both pass the cap)",
+                  f"{policy_rel}: missing synchronized admission record -- check-and-add must be atomic")
+        rpt.check("admitted.remove(sessionId)" in policy and "admitted.clear()" in policy,
+                  f"{policy_rel}: release() removes, clear() frees all slots",
+                  f"{policy_rel}: missing release/clear slot-free -- admitted runs would hold slots forever")
+        rpt.check("maxConcurrent.coerceAtLeast(0)" in policy and "admitted.size >= limit" in policy,
+                  f"{policy_rel}: capacity check coerces negative max to 0 and compares admitted.size >= limit",
+                  f"{policy_rel}: missing coerced capacity comparison -- a zero/negative cap must reject everything, not admit past it")
+        rpt.check("import android" not in policy and "androidx" not in policy,
+                  f"{policy_rel}: pure JVM (no Android imports, plain-JVM testable)",
+                  f"{policy_rel}: Android import found -- admission policy must stay pure JVM for unit tests")
+        rpt.check(policy_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {policy_rel} (bridge-session admission guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {policy_rel} watch -- bridge-session admission guard would not run on relevant pushes")
+    rel = f"{pkg}/bridge/AgentBridgeService.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (bridge-session admission guard)")
+    else:
+        rpt.check("val sessionAdmission = BridgeSessionAdmission()" in text,
+                  f"{rel}: service holds one BridgeSessionAdmission instance",
+                  f"{rel}: missing sessionAdmission field -- admission state must live in one service-lifetime gate")
+        rpt.check("sessionAdmission.clear()" in text,
+                  f"{rel}: onDestroy clears the admission gate beside activeSessions.clear()",
+                  f"{rel}: missing sessionAdmission.clear() -- teardown must free every admitted slot")
+        rpt.check("if (activeSessions[sessionId]?.status == SessionStatus.Running)" not in text,
+                  f"{rel}: Running-only terminal removal conditional gone (linger-forever bug)",
+                  f"{rel}: still removes the terminal entry only while status is Running -- Completed/Failed entries linger forever")
+        anchor = text.find("fun runAgentSession(sessionId: String, prompt: String, onEvent: (AgentEvent) -> Unit) {")
+        seg = text[anchor:anchor + 4200] if anchor >= 0 else ""
+        i_scope = seg.find("if (currentScope == null)")
+        i_admit = seg.find("sessionAdmission.tryAdmit(sessionId)", i_scope) if i_scope >= 0 else -1
+        i_dup = seg.find("BridgeSessionAdmissionDecision.Duplicate", i_admit) if i_admit >= 0 else -1
+        i_cap = seg.find("BridgeSessionAdmissionDecision.AtCapacity", i_admit) if i_admit >= 0 else -1
+        i_start = seg.find("startSession(sessionId, prompt.take(50))", i_admit) if i_admit >= 0 else -1
+        i_launch = seg.find("currentScope.launch {", i_start) if i_start >= 0 else -1
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_launch) if i_launch >= 0 else -1
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) {", i_cancel) if i_cancel >= 0 else -1
+        i_finally = seg.find("} finally {", i_generic) if i_generic >= 0 else -1
+        i_complete = seg.find("completeSession(sessionId)", i_finally) if i_finally >= 0 else -1
+        i_release = seg.find("sessionAdmission.release(sessionId)", i_complete) if i_complete >= 0 else -1
+        rpt.check(anchor >= 0,
+                  f"{rel}: runAgentSession present (bridge-session admission guard anchor)",
+                  f"{rel}: runAgentSession missing -- bridge-session admission guard anchor not found")
+        rpt.check(0 <= i_scope < i_admit < i_dup < i_cap < i_start < i_launch < i_cancel < i_rethrow < i_generic < i_finally < i_complete < i_release,
+                  f"{rel}: scope-check < tryAdmit < duplicate/capacity reject < startSession < launch < cancel-rethrow < generic < finally < completeSession < release (remove-then-release) ordering",
+                  f"{rel}: missing/!ordered admission/reject/start/launch/finally-cleanup -- admission must gate entry creation and every terminal path must remove-then-release in finally")
+        rpt.check(seg.count("sessionAdmission.release(sessionId)") == 1,
+                  f"{rel}: exactly one admission release in runAgentSession (finally only; rejects never free another run's slot)",
+                  f"{rel}: release count != 1 in runAgentSession -- a release outside finally (e.g. on a reject path) would free a live run's slot")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (bridge-session admission guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- bridge-session admission guard would not run on relevant pushes")
+    test_rel = "app/src/test/java/com/sutliff/pocket/bridge/BridgeSessionAdmissionTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bridge-session admission guard)")
+    else:
+        for needle, label in [
+            ("class BridgeSessionAdmissionTest", "test class"),
+            ("fun firstAdmitSucceedsAndIsRecorded", "first-admit case"),
+            ("fun duplicateIdRejectedWhileRunning", "duplicate-reject case"),
+            ("fun distinctIdsAdmitUpToCapThenAtCapacityRejected", "at-capacity case"),
+            ("fun duplicateAtCapacityStillReportsDuplicate", "duplicate-precedence case"),
+            ("fun releaseFreesSlotForSameIdAndNewId", "release-frees-slot case"),
+            ("fun blankIdsRejectedAndNotRecorded", "blank-id case"),
+            ("fun zeroAndNegativeCapRejectEverything", "zero/negative-cap case"),
+            ("fun defaultCapIsFour", "cap-pin case"),
+        ]:
+            rpt.check(needle in test,
+                      f"{test_rel}: {label} present",
+                      f"{test_rel}: missing {label} ({needle}) -- admission semantics need plain-JVM coverage")
+        rpt.check("import android" not in test and "androidx" not in test,
+                  f"{test_rel}: Android-free (fresh pure-JVM gate per test, no mocks)",
+                  f"{test_rel}: Android import found -- admission tests must stay plain JVM")
+    for needle, label in [
+        ("BridgeSessionAdmission.kt", "names BridgeSessionAdmission.kt"),
+        ("MAX_CONCURRENT_BRIDGE_SESSIONS", "names MAX_CONCURRENT_BRIDGE_SESSIONS"),
+        ("no callers in the tree", "documents the zero-caller dead surface"),
+        ("in the launched coroutine's `finally`", "names finally remove-then-release"),
+        ("runAgentSession", "names runAgentSession"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: bridge-session admission bullet {label}",
+                  f"README.md: missing bridge-session admission bullet {label} (task 81)")
+    rpt.check("start agent sessions via `AgentBridgeService`" not in readme,
+              "README.md: stale trigger-via-bridge dispatch claim gone",
+              "README.md: still claims trigger receivers start sessions via AgentBridgeService -- they run HeadlessAgentRuntime directly (task 81)")
+
+
 def check_debug_receiver_go_async_finally(rpt, root):
     """Debug receivers must finish their goAsync() PendingResult in finally (task 69).
 
@@ -5994,6 +6134,7 @@ def main(argv=None):
     check_trigger_receiver_go_async(rpt, root)
     check_headless_run_gate(rpt, root)
     check_notification_decision_gate(rpt, root)
+    check_bridge_session_admission(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)

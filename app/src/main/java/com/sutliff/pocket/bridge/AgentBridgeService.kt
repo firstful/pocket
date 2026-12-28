@@ -40,6 +40,9 @@ class AgentBridgeService : Service() {
     private val binder = LocalBinder()
     private var scope: CoroutineScope? = null
     private val activeSessions = ConcurrentHashMap<String, RunningSession>()
+    // Admission bound for runAgentSession (task 81): at most
+    // MAX_CONCURRENT_BRIDGE_SESSIONS running, duplicate ids rejected.
+    private val sessionAdmission = BridgeSessionAdmission()
     private val sessionCounter = AtomicInteger(0)
     private val notificationId = 1001
     private val channelId = "agent_sessions"
@@ -98,8 +101,26 @@ class AgentBridgeService : Service() {
     fun getActiveSessionCount(): Int = activeSessions.size
 
     fun runAgentSession(sessionId: String, prompt: String, onEvent: (AgentEvent) -> Unit) {
+        val currentScope = scope
+        if (currentScope == null) {
+            Log.w(TAG, "runAgentSession rejected (scope unavailable): $sessionId")
+            onEvent(AgentEvent.Error("AgentBridgeService is not running"))
+            return
+        }
+        // Admission first (task 81): a rejected attempt records nothing,
+        // starts no session entry, and must not free another run's slot.
+        when (val decision = sessionAdmission.tryAdmit(sessionId)) {
+            BridgeSessionAdmissionDecision.Admit -> Unit
+            BridgeSessionAdmissionDecision.Duplicate,
+            BridgeSessionAdmissionDecision.AtCapacity,
+            BridgeSessionAdmissionDecision.BlankId -> {
+                Log.w(TAG, "runAgentSession rejected ($decision): $sessionId")
+                onEvent(AgentEvent.Error("AgentBridgeService session rejected ($decision): $sessionId"))
+                return
+            }
+        }
         startSession(sessionId, prompt.take(50))
-        scope?.launch {
+        currentScope.launch {
             try {
                 val sessionManager = AgentSessionManager(applicationContext)
                 sessionManager.run(sessionId, prompt) { event ->
@@ -116,15 +137,21 @@ class AgentBridgeService : Service() {
                         else -> {}
                     }
                 }
-                if (activeSessions[sessionId]?.status == SessionStatus.Running) {
-                    completeSession(sessionId)
-                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Agent session failed", e)
                 Telemetry.logError(applicationContext, "AgentBridgeService", e)
                 updateSessionStatus(sessionId, SessionStatus.Failed)
+            } finally {
+                // Terminal cleanup on EVERY path (normal completion,
+                // Error event, generic failure, cancellation rethrow):
+                // remove the active entry first, then free the admission
+                // slot, so a re-admitted id's entry can never be removed
+                // by this finally. Previously Completed/Failed entries
+                // lingered in the map (and notification) forever.
+                completeSession(sessionId)
+                sessionAdmission.release(sessionId)
             }
         }
     }
@@ -178,6 +205,7 @@ class AgentBridgeService : Service() {
     override fun onDestroy() {
         scope?.cancel()
         activeSessions.clear()
+        sessionAdmission.clear()
         try {
             com.sutliff.pocket.runtime.ProcessSupervisor.stopAll()
         } catch (_: Exception) {}
