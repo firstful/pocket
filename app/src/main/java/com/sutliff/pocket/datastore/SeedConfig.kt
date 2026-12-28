@@ -12,6 +12,7 @@ import com.sutliff.pocket.data.InferenceConfig
 import com.sutliff.pocket.data.PermissionOptIns
 import com.sutliff.pocket.data.RemoteAgent
 import com.sutliff.pocket.data.TelemetryConfig
+import com.sutliff.pocket.tools.BoundedProcessOutput
 
 /**
  * Optional first-launch seed config.
@@ -65,7 +66,11 @@ suspend fun appliedImportVersion(context: Context): String? =
  */
 suspend fun seedConfigIfPresent(context: Context) {
     val jsonStr = try {
-        context.assets.open("config.seed.json").bufferedReader().use { it.readText() }
+        context.assets.open("config.seed.json").use { stream ->
+            val read = BoundedProcessOutput.readBounded(stream, maxBytes = 1024 * 1024)
+            if (read.truncated) return // bloated seed asset — treat as malformed, no-op
+            read.text
+        }
     } catch (e: Exception) {
         return // no seed asset (public build) — nothing to do
     }

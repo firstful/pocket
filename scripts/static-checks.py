@@ -2125,9 +2125,12 @@ def check_bounded_file_reads(rpt, root):
     that grow past the cap mid-read) with IllegalStateException, so the
     callers' existing catch/null/empty paths treat oversized as corrupt.
     Caps: MAX_SESSION_BYTES = 4 MiB for sessions, 1 MiB default elsewhere.
-    Guard is scoped to the 4 store files, so SeedConfig's bundled-asset
-    stream read is not flagged. Structural needles only (the length-guard
-    code construct and the constant VALUES, never names alone). (Task 24.)
+    Guard is scoped to the 4 File-backed store files for the BoundedFileRead
+    wiring. SeedConfig's bundled asset is a stream (not a File) so it is
+    bounded via BoundedProcessOutput.readBounded (~1MiB) and guarded
+    separately below (no raw readText(), truncated => no-op). Structural
+    needles only (the length-guard code construct and the constant VALUES,
+    never names alone). (Tasks 24, 50.)
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     helper_rel = f"{pkg}/tools/BoundedFileRead.kt"
@@ -2172,9 +2175,27 @@ def check_bounded_file_reads(rpt, root):
             rpt.check(forbidden not in helper,
                       f"{helper_rel}: pure JVM (no {forbidden!r})",
                       f"{helper_rel}: references {forbidden!r} -- BoundedFileRead must stay Android-free pure logic")
+    seed_rel = f"{pkg}/datastore/SeedConfig.kt"
+    seed = read_text(root, seed_rel)
+    if seed is None:
+        rpt.fail(f"{seed_rel} MISSING (bounded seed-asset read guard)")
+    else:
+        rpt.check(".readText()" not in seed,
+                  f"{seed_rel}: no unbounded readText() on seed asset stream",
+                  f"{seed_rel}: still contains .readText() -- a bloated bundled seed asset can OOM first launch")
+        rpt.check("BoundedProcessOutput.readBounded(" in seed,
+                  f"{seed_rel}: seed asset read wired to BoundedProcessOutput.readBounded(...)",
+                  f"{seed_rel}: missing BoundedProcessOutput.readBounded(...) wiring -- seed asset read is not size-capped")
+        rpt.check("maxBytes = 1024 * 1024" in seed,
+                  f"{seed_rel}: seed asset read capped at ~1MiB (maxBytes = 1024 * 1024)",
+                  f"{seed_rel}: missing 1MiB seed-asset cap (maxBytes = 1024 * 1024) -- seed read cap changed or unwired")
+        rpt.check("if (read.truncated) return" in seed,
+                  f"{seed_rel}: truncated seed asset treated as malformed/no-op (if (read.truncated) return)",
+                  f"{seed_rel}: missing truncated-seed no-op guard -- an over-cap seed could be partially parsed")
+
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
     for watched in (helper_rel, f"{pkg}/agent/AgentSessionManager.kt", f"{pkg}/data/OutboxStore.kt",
-                    f"{pkg}/triggers/TriggerLog.kt", f"{pkg}/triggers/InvocationStore.kt"):
+                    f"{pkg}/triggers/TriggerLog.kt", f"{pkg}/triggers/InvocationStore.kt", seed_rel):
         rpt.check(watched in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded file read guard)",
                   f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the bounded-file-read guard would not run on changes there")
