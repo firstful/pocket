@@ -4179,6 +4179,99 @@ def check_ci_build_workspace_fail_fast(rpt, root):
               "README.md: no longer documents the workspace-PVC fail-fast -- docs drift about the pre-Gradle PVC guard")
 
 
+def check_ci_build_wrapper_retry(rpt, root):
+    """Pin the wrapper-download-failure retry-once in ci-build-apks.py (goal 51, task 77).
+
+    The Gradle wrapper download flaked twice on the runner (job 12157:
+    Read timed out at the old 10s networkTimeout; job 12234: SSL read
+    timeout at 120s, API rerun green) before any Kotlin compiled. Both
+    gradlew invocations must therefore stream live (Popen, stderr merged,
+    line-by-line echo with only a bounded retained tail) and retry ONCE
+    only when the tail proves a wrapper-download network failure
+    (_is_wrapper_download_failure: timeout markers alone, or download
+    context + a network-failure marker). Real compile/unit-test failures
+    must never be blind-retried. The --self-check must cover predicate
+    cases for both polarities. Structural needles only.
+    """
+    rel = "scripts/ci-build-apks.py"
+    ci_build = read_text(root, rel) or ""
+    # Predicate segment (def .. next def at top level).
+    i0 = ci_build.find("def _is_wrapper_download_failure(output: str) -> bool:")
+    i1 = ci_build.find("\ndef ", i0 + 1) if i0 >= 0 else -1
+    seg_p = ci_build[i0:i1] if 0 <= i0 < i1 else ""
+    rpt.check(bool(seg_p),
+              f"{rel}: _is_wrapper_download_failure() predicate exists",
+              f"{rel}: _is_wrapper_download_failure() missing -- wrapper-download retry predicate was gutted")
+    for needle, label in (
+            ('"Read timed out"', "Read timed out marker"),
+            ('"Connect timed out"', "Connect timed out marker"),
+            ('"SocketTimeoutException"', "SocketTimeoutException marker"),
+            ('"Downloading https://services.gradle.org/distributions/"', "wrapper-download context marker"),
+            ('"SSLHandshakeException"', "network-failure (SSL) marker"),
+            ("if any(marker in output for marker in _WRAPPER_TIMEOUT_MARKERS):", "timeout markers conclusive alone"),
+            ("return has_context and has_failure", "context+failure conjunction (no blind retry on context alone)"),
+            ("if not output:", "empty output is not a wrapper failure")):
+        rpt.check(needle in seg_p or needle in ci_build,
+                  f"{rel}: wrapper-failure predicate: {label} ({needle!r})",
+                  f"{rel}: wrapper-failure predicate: {label} missing ({needle!r}) -- retry predicate was gutted or loosened toward blind retries")
+    # _run_gradlew segment (def .. def main).
+    j0 = ci_build.find("def _run_gradlew(cmd: list[str]) -> int:")
+    j1 = ci_build.find("\ndef main()", j0 + 1) if j0 >= 0 else -1
+    seg_r = ci_build[j0:j1] if 0 <= j0 < j1 else ""
+    rpt.check(bool(seg_r),
+              f"{rel}: _run_gradlew() streaming helper exists",
+              f"{rel}: _run_gradlew() missing -- gradlew invocations must stream via the retry helper")
+    for needle, label in (
+            ("subprocess.Popen(", "Popen streaming invocation"),
+            ("stderr=subprocess.STDOUT", "stderr merged into the single drained pipe"),
+            ("for line in proc.stdout:", "line-by-line drain of merged output"),
+            ('print(line, end="", flush=True)', "live streaming echo preserved"),
+            ("parts: deque[str] = deque()", "bounded tail accumulator"),
+            ("while stored > GRADLE_OUTPUT_TAIL_CHARS and parts:", "tail bounded at GRADLE_OUTPUT_TAIL_CHARS"),
+            ("parts[0] = first[overflow:]", "oversized single line sliced into the bounded tail"),
+            ('tail = "".join(parts)', "retained tail fed to the predicate"),
+            ("if attempts >= 2 or not _is_wrapper_download_failure(tail):", "retry gated on marker match, at most once"),
+            ('"=== gradlew wrapper download failure detected; retrying once ==="', "retry banner"),
+            ("attempt {attempts + 1} of 2", "retry attempt announcement")):
+        rpt.check(needle in seg_r,
+                  f"{rel}: _run_gradlew: {label} ({needle!r})",
+                  f"{rel}: _run_gradlew: {label} missing ({needle!r}) -- streaming/retry-once wrapper-download handling was gutted")
+    # Segment ordering: stream -> wait -> predicate -> banner.
+    idx = [seg_r.find(n) for n in ("for line in proc.stdout:", "returncode = proc.wait()",
+                                   "_is_wrapper_download_failure(tail)",
+                                   "gradlew wrapper download failure detected")]
+    rpt.check(all(i >= 0 for i in idx) and idx == sorted(idx),
+              f"{rel}: _run_gradlew ordering stream<wait<predicate<retry banner",
+              f"{rel}: _run_gradlew ordering broken (indices {idx}) -- must drain, wait, predicate-check, then retry")
+    rpt.check("GRADLE_OUTPUT_TAIL_CHARS = 200_000" in ci_build,
+              f"{rel}: GRADLE_OUTPUT_TAIL_CHARS pinned at 200_000",
+              f"{rel}: GRADLE_OUTPUT_TAIL_CHARS missing/changed -- retained output tail must stay bounded at 200_000 chars")
+    # Both gradlew invocations go through the helper; no bare run remains.
+    rpt.check(ci_build.count("_run_gradlew(") >= 3
+              and 'subprocess.run(["./gradlew"' not in ci_build
+              and "subprocess.run(cmd, cwd=ROOT)" not in ci_build,
+              f"{rel}: both gradlew invocations use _run_gradlew (no bare subprocess.run gradlew)",
+              f"{rel}: a gradlew invocation bypasses _run_gradlew (bare subprocess.run) -- wrapper-download retry would be skipped there")
+    # --self-check covers predicate cases of both polarities.
+    rpt.check("_is_wrapper_download_failure(output)" in ci_build
+              and '"java.net.SocketTimeoutException: Read timed out", True' in ci_build
+              and '"No space left on device", False' in ci_build
+              and '("", False)' in ci_build
+              and "wrapper-download-failure predicate cases (3 retry / 5 no-retry)" in ci_build,
+              f"{rel}: --self-check exercises _is_wrapper_download_failure retry/no-retry cases",
+              f"{rel}: --self-check wrapper-predicate cases missing/gutted -- retry polarity is untested lightweight")
+    # Workflow watch + README documentation.
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("'scripts/ci-build-apks.py'" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches scripts/ci-build-apks.py (wrapper-retry guard)",
+              ".gitea/workflows/static-checks.yaml: push paths do not watch scripts/ci-build-apks.py -- the wrapper-retry guard would not run on changes there")
+    readme = read_text(root, "README.md") or ""
+    rpt.check("_run_gradlew()" in readme and "_is_wrapper_download_failure()" in readme
+              and "retried **once, only**" in readme and "GRADLE_OUTPUT_TAIL_CHARS" in readme,
+              "README.md: documents _run_gradlew once-only wrapper-download retry",
+              "README.md: no longer documents the _run_gradlew wrapper-download retry -- docs drift about CI retry behaviour")
+
+
 def check_secrets_and_readme(rpt, root):
     gitignore = read_text(root, ".gitignore") or ""
     rpt.check("config.seed.json" in gitignore,
@@ -5611,6 +5704,7 @@ def main(argv=None):
     check_ci_build_disk_prune(rpt, root)
     check_ci_build_gradle_fallback(rpt, root)
     check_ci_build_workspace_fail_fast(rpt, root)
+    check_ci_build_wrapper_retry(rpt, root)
     check_process_supervisor_log_cap(rpt, root)
     check_process_supervisor_name_confinement(rpt, root)
     check_process_supervisor_name_resolution(rpt, root)

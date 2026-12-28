@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import deque
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,6 +20,53 @@ APP_MANIFEST = os.path.join(ROOT, os.environ.get("APP_MANIFEST", "app-manifest.y
 # prune (partial downloads / incomplete dists) is not enough: rebuildable
 # caches and stale wrapper versions are pruned too (goal 11, task 29).
 LOW_DISK_FREE_BYTES = 2 * 1024 * 1024 * 1024
+
+# Gradle wrapper-download network failure markers (goal 51, task 77).
+# The wrapper download has flaked twice on this runner (job 12157: Read
+# timed out at the old 10s networkTimeout; job 12234: SSL read timeout at
+# 120s, API rerun green) -- before any Kotlin compiles. A timeout marker
+# alone proves a wrapper-download network failure. Download-context
+# markers (the benign "Downloading https://..." line every download
+# prints) require a network-failure marker too, so a real compile/test
+# failure later in the same output is never blind-retried.
+_WRAPPER_TIMEOUT_MARKERS = (
+    "Read timed out",
+    "Connect timed out",
+    "SocketTimeoutException",
+)
+_WRAPPER_DOWNLOAD_CONTEXT_MARKERS = (
+    "Downloading https://services.gradle.org/distributions/",
+    "Could not download gradle-",
+)
+_WRAPPER_NETWORK_FAILURE_MARKERS = (
+    "SSLException",
+    "SSLHandshakeException",
+    "PKIX path building failed",
+    "Connection reset",
+    "Unexpected end of file from server",
+    "Failed to download",
+)
+# Bounded retained output tail used only for the retry predicate: live
+# output is streamed through untouched, but we remember at most this
+# many trailing chars so a chatty build cannot grow memory without bound.
+GRADLE_OUTPUT_TAIL_CHARS = 200_000
+
+
+def _is_wrapper_download_failure(output: str) -> bool:
+    """True iff `output` shows a Gradle wrapper-download NETWORK failure.
+
+    Timeout markers are conclusive on their own. Otherwise the output
+    must show wrapper-download context AND a network-failure marker.
+    Compile errors, unit-test failures and disk errors return False --
+    retrying those would be blind: they fail identically on rerun.
+    """
+    if not output:
+        return False
+    if any(marker in output for marker in _WRAPPER_TIMEOUT_MARKERS):
+        return True
+    has_context = any(marker in output for marker in _WRAPPER_DOWNLOAD_CONTEXT_MARKERS)
+    has_failure = any(marker in output for marker in _WRAPPER_NETWORK_FAILURE_MARKERS)
+    return has_context and has_failure
 
 
 def find_apk() -> str | None:
@@ -313,6 +361,52 @@ def prune_gradle_home() -> None:
               "-- build outputs may fail with No space left on device", flush=True)
 
 
+def _run_gradlew(cmd: list[str]) -> int:
+    """Run a gradlew command, streaming its output live to stdout.
+
+    stderr is merged into stdout (single pipe, drained line by line, so
+    no stderr-pipe deadlock and output ordering/liveness is preserved
+    exactly as the old bare subprocess.run inherited the terminal).
+    Only the bounded trailing tail is retained for the retry predicate.
+    Retries ONCE, only when the first attempt failed AND the retained
+    tail proves a wrapper-download network failure (see
+    _is_wrapper_download_failure); real compile/test failures return
+    their exit code immediately, unretried.
+    """
+    attempts = 0
+    while True:
+        attempts += 1
+        parts: deque[str] = deque()
+        stored = 0
+        proc = subprocess.Popen(
+            cmd, cwd=ROOT, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, bufsize=1,
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            parts.append(line)
+            stored += len(line)
+            while stored > GRADLE_OUTPUT_TAIL_CHARS and parts:
+                overflow = stored - GRADLE_OUTPUT_TAIL_CHARS
+                first = parts[0]
+                if len(first) <= overflow:
+                    parts.popleft()
+                    stored -= len(first)
+                else:
+                    parts[0] = first[overflow:]
+                    stored -= overflow
+        returncode = proc.wait()
+        if returncode == 0:
+            return 0
+        tail = "".join(parts)
+        if attempts >= 2 or not _is_wrapper_download_failure(tail):
+            return returncode
+        print("", flush=True)
+        print("=== gradlew wrapper download failure detected; retrying once ===", flush=True)
+        print(f"=== wrapper-download retry: attempt {attempts + 1} of 2 for: {' '.join(cmd)} ===", flush=True)
+
+
 def main() -> int:
     # Load app-manifest.yaml
     import yaml
@@ -334,17 +428,17 @@ def main() -> int:
     # JVM unit tests first (app/src/test, pure logic only): a failing
     # test must stop the build before any release APK is assembled.
     print("=== unit tests (app:testDebugUnitTest) ===", flush=True)
-    r = subprocess.run(["./gradlew", ":app:testDebugUnitTest", "--no-daemon"], cwd=ROOT)
-    if r.returncode != 0:
-        print(f"!! unit tests FAILED (exit {r.returncode})")
-        return r.returncode
+    r = _run_gradlew(["./gradlew", ":app:testDebugUnitTest", "--no-daemon"])
+    if r != 0:
+        print(f"!! unit tests FAILED (exit {r})")
+        return r
 
     print(f"=== build Pocket (app:{task}) ===", flush=True)
     cmd = ["./gradlew", f":app:{task}", "--no-daemon"]
-    r = subprocess.run(cmd, cwd=ROOT)
-    if r.returncode != 0:
-        print(f"!! build FAILED (exit {r.returncode})")
-        return r.returncode
+    r = _run_gradlew(cmd)
+    if r != 0:
+        print(f"!! build FAILED (exit {r})")
+        return r
 
     apk = find_apk()
     if not apk:
@@ -415,6 +509,26 @@ def _self_check() -> int:
         print("self-check: ample-disk no-exit: OK")
     finally:
         globals()["_free_bytes"] = orig
+
+    # Wrapper-download retry predicate (goal 51, task 77): timeout and
+    # download-context+network-failure outputs retry; real compile/test
+    # failures, context-only output, disk errors and empty output do not.
+    wrapper_cases = [
+        ("java.net.SocketTimeoutException: Read timed out", True),
+        ("Connect timed out", True),
+        ("Downloading https://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nSSLHandshakeException: PKIX path building failed", True),
+        ("e: unresolved reference: compile error", False),
+        ("AssertionError: expected <1> but was <2> (unit test failure)", False),
+        ("Downloading https://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nBUILD FAILED compile error", False),
+        ("No space left on device", False),
+        ("", False),
+    ]
+    for output, expected in wrapper_cases:
+        got = _is_wrapper_download_failure(output)
+        if got != expected:
+            print(f"SELF-CHECK FAIL: _is_wrapper_download_failure({output!r}) = {got}, want {expected}")
+            return 1
+    print("self-check: wrapper-download-failure predicate cases (3 retry / 5 no-retry): OK")
 
     print("self-check: PASS")
     return 0
