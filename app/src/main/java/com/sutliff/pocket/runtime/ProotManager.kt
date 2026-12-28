@@ -217,12 +217,25 @@ class ProotManager(private val context: Context) {
             File("/sdcard/Download/proot-v5.3.0-aarch64-static"),
             File(context.cacheDir, "pocket-proot")
         )
-        val seed = seeds.firstOrNull { it.exists() && it.length() > 100000 }
+        val seed = seeds.firstOrNull {
+            it.exists() && BoundedProcessOutput.isPlausibleProotSeedLength(it.length())
+        }
         if (seed != null) {
-            seed.copyTo(prootBin, overwrite = true)
-            prootBin.setExecutable(true)
-            Log.d(TAG, "proot seeded from ${seed.absolutePath}")
-            return
+            try {
+                FileInputStream(seed).use { input ->
+                    FileOutputStream(prootBin).use { output ->
+                        BoundedProcessOutput.copyBounded(
+                            input, output, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES
+                        )
+                    }
+                }
+                prootBin.setExecutable(true)
+                Log.d(TAG, "proot seeded from ${seed.absolutePath}")
+                return
+            } catch (e: Exception) {
+                try { prootBin.delete() } catch (_: Exception) {}
+                Log.w(TAG, "proot seed copy failed ${seed.absolutePath}: ${e.message}; falling back to download")
+            }
         }
         val urls = listOf(
             "https://github.com/proot-me/proot/releases/download/v5.3.0/proot-v5.3.0-aarch64-static",

@@ -4413,10 +4413,15 @@ def check_bounded_download_copy(rpt, root):
     Caps (newline-pinned values, 32->320 substring trap): proot 32 MiB,
     Alpine tar 256 MiB -- both well above the real artifacts (single-
     digit MiB proot binary; few-MiB minirootfs download / tens-of-MiB
-    bundled provisioned rootfs). The seed File copy in downloadProot is
-    a local on-disk file (size-checked by the caller) and deliberately
-    out of scope: the forbidden needles are the stream-to-output form.
-    Structural needles only.
+    bundled provisioned rootfs). Task 68 closes the twin in
+    downloadProot: the preseeded seed copy was guarded only by a
+    lower-bound length check, so a junk multi-GB seed (e.g. pushed to
+    /sdcard/Download/pocket-proot for validation) filled app storage
+    on first launch. Seeds must now satisfy the pure
+    isPlausibleProotSeedLength predicate (> MIN_PROOT_SEED_BYTES and
+    <= MAX_PROOT_DOWNLOAD_BYTES), the copy goes through copyBounded,
+    the partial prootBin is deleted on failure, and a failed seed
+    copy falls through to the download URLs. Structural needles only.
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
@@ -4445,6 +4450,12 @@ def check_bounded_download_copy(rpt, root):
         rpt.check("const val MAX_ALPINE_TAR_BYTES: Long = 256L * 1024L * 1024L\n" in helper,
                   f"{helper_rel}: pins MAX_ALPINE_TAR_BYTES = 256 MiB Alpine tar cap",
                   f"{helper_rel}: missing 256 MiB Alpine tar cap declaration -- Alpine download/bundled copy cap changed or unwired")
+        rpt.check("const val MIN_PROOT_SEED_BYTES: Long = 100_000L\n" in helper,
+                  f"{helper_rel}: pins MIN_PROOT_SEED_BYTES = 100000 seed floor",
+                  f"{helper_rel}: missing 100000-byte proot seed floor declaration -- seed plausibility floor changed or unwired")
+        rpt.check("fun isPlausibleProotSeedLength(length: Long, maxBytes: Long = MAX_PROOT_DOWNLOAD_BYTES): Boolean" in helper and "length > MIN_PROOT_SEED_BYTES && length <= maxBytes.coerceAtLeast(0L)" in helper,
+                  f"{helper_rel}: isPlausibleProotSeedLength rejects at/below-floor and over-cap seed lengths (pure predicate)",
+                  f"{helper_rel}: missing isPlausibleProotSeedLength structural predicate -- oversized seeds would not be skipped")
         for forbidden in ("import android.", "import androidx."):
             rpt.check(forbidden not in helper,
                       f"{helper_rel}: pure JVM (no {forbidden!r})",
@@ -4455,9 +4466,9 @@ def check_bounded_download_copy(rpt, root):
         rpt.check("input.copyTo(" not in proot and ".copyTo(output)" not in proot,
                   f"{proot_rel}: no unbounded stream-to-file copy left (no input stream copy into output)",
                   f"{proot_rel}: still contains an unbounded stream copy into the destination output -- a trickling download fills app storage")
-        rpt.check(proot.count("BoundedProcessOutput.copyBounded(") >= 3,
-                  f"{proot_rel}: bounded copy wired at >= 3 sites (bundled proot, bundled Alpine, downloadFile)",
-                  f"{proot_rel}: BoundedProcessOutput.copyBounded wiring missing at a bundled/download site (need >= 3)")
+        rpt.check(proot.count("BoundedProcessOutput.copyBounded(") >= 4,
+                  f"{proot_rel}: bounded copy wired at >= 4 sites (bundled proot, bundled Alpine, downloadFile, preseeded seed)",
+                  f"{proot_rel}: BoundedProcessOutput.copyBounded wiring missing at a bundled/download/seed site (need >= 4)")
         rpt.check("downloadFile(url, prootBin, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES)" in proot,
                   f"{proot_rel}: proot download passes MAX_PROOT_DOWNLOAD_BYTES cap",
                   f"{proot_rel}: proot downloadFile call missing MAX_PROOT_DOWNLOAD_BYTES cap -- proot download not byte-bounded")
@@ -4482,6 +4493,19 @@ def check_bounded_download_copy(rpt, root):
         rpt.check("MAX_ALPINE_TAR_BYTES" in ba_seg,
                   f"{proot_rel}: bundled Alpine copy passes MAX_ALPINE_TAR_BYTES cap",
                   f"{proot_rel}: bundled Alpine extraction missing MAX_ALPINE_TAR_BYTES cap")
+        rpt.check("seed.copyTo(" not in proot,
+                  f"{proot_rel}: no unbounded preseeded seed file copy left",
+                  f"{proot_rel}: still contains the unbounded preseeded seed copy -- a junk multi-GB seed fills app storage")
+        i_dp = proot.find("private fun downloadProot")
+        dp_seg = proot[i_dp:i_dp + 2400] if i_dp >= 0 else ""
+        i_pred = dp_seg.find("BoundedProcessOutput.isPlausibleProotSeedLength(it.length())")
+        i_copy = dp_seg.find("BoundedProcessOutput.copyBounded(", i_pred) if i_pred >= 0 else -1
+        i_seeded = dp_seg.find("proot seeded from", i_copy) if i_copy >= 0 else -1
+        i_del = dp_seg.find("prootBin.delete()", i_seeded) if i_seeded >= 0 else -1
+        i_fall = dp_seg.find("falling back to download", i_del) if i_del >= 0 else -1
+        rpt.check(0 <= i_pred < i_copy < i_seeded < i_del < i_fall and "FileInputStream(seed).use {" in dp_seg and "input, output, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES" in dp_seg and "it.length() > 100000" not in dp_seg,
+                  f"{proot_rel}: downloadProot seed path is plausible-length gated, copyBounded at MAX_PROOT_DOWNLOAD_BYTES with partial prootBin deleted on failure, then falls through to downloads",
+                  f"{proot_rel}: downloadProot seed path missing ordered plausible-length predicate < copyBounded < seeded-success < partial delete < fall-back -- oversized/failed seed could fill storage or abort setup")
     if test is None:
         rpt.fail(f"{test_rel} MISSING (bounded download copy unit tests)")
     else:
@@ -4495,6 +4519,9 @@ def check_bounded_download_copy(rpt, root):
                 ("downloadCapsAreWellAboveRealArtifacts", "artifact-cap pin case"),
                 ("MAX_PROOT_DOWNLOAD_BYTES", "proot cap pin"),
                 ("MAX_ALPINE_TAR_BYTES", "Alpine cap pin"),
+                ("isPlausibleProotSeedLength", "seed-length plausibility case"),
+                ("prootSeedLengthPlausibilityRejectsTinyAndOversized", "seed tiny/oversized rejection case"),
+                ("MIN_PROOT_SEED_BYTES", "seed minimum pin"),
         ):
             rpt.check(needle in test,
                       f"{test_rel}: contains {label} ({needle!r})",
@@ -4510,6 +4537,9 @@ def check_bounded_download_copy(rpt, root):
     rpt.check("BoundedProcessOutput.copyBounded" in readme and "MAX_ALPINE_TAR_BYTES" in readme and "MAX_PROOT_DOWNLOAD_BYTES" in readme,
               "README.md: documents bounded download/bundled copies via copyBounded with proot/Alpine caps (task 67)",
               "README.md: missing bounded download copy note naming copyBounded + MAX_PROOT_DOWNLOAD_BYTES/MAX_ALPINE_TAR_BYTES (task 67)")
+    rpt.check("isPlausibleProotSeedLength" in readme and "falls through to the download URLs" in readme,
+              "README.md: documents bounded preseeded seed path with fall-through to downloads (task 68)",
+              "README.md: missing preseeded seed bound note naming isPlausibleProotSeedLength + fall-through to downloads (task 68)")
 
 
 def check_trigger_receiver_go_async(rpt, root):

@@ -53,6 +53,26 @@ object BoundedProcessOutput {
      * `runtime/ProotManager.kt` via [copyBounded]. */
     const val MAX_PROOT_DOWNLOAD_BYTES: Long = 32L * 1024L * 1024L
 
+    /** Minimum plausible size for a preseeded proot binary file: the real
+     * artifact is MiB-scale, so a file at/below this is an empty/stub
+     * placeholder, not a usable seed. See [isPlausibleProotSeedLength]. */
+    const val MIN_PROOT_SEED_BYTES: Long = 100_000L
+
+    /**
+     * Pure preseeded-proot seed length decision: a seed file is only
+     * plausible when it is larger than [MIN_PROOT_SEED_BYTES] and no
+     * larger than [maxBytes] (default [MAX_PROOT_DOWNLOAD_BYTES], the
+     * same cap as downloads). Skipping over-cap seeds means a junk
+     * multi-GB file pushed to e.g. /sdcard/Download/pocket-proot for
+     * validation cannot fill app storage during the seed copy; the
+     * caller then falls through to the download URLs. copyBounded
+     * still enforces maxBytes during the actual copy (TOCTOU if the
+     * file grows after this length check). A negative [maxBytes] is
+     * treated as 0, so nothing is plausible. Pure JVM, unit-testable.
+     */
+    fun isPlausibleProotSeedLength(length: Long, maxBytes: Long = MAX_PROOT_DOWNLOAD_BYTES): Boolean =
+        length > MIN_PROOT_SEED_BYTES && length <= maxBytes.coerceAtLeast(0L)
+
     /** Cap for the Alpine tar.gz download/bundled copy: the raw minirootfs
      * download is a few MiB and the CI-bundled provisioned rootfs tar.gz is
      * tens of MiB, so 256 MiB is well above both while still bounding a

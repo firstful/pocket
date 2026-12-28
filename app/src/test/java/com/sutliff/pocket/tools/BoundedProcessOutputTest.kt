@@ -400,6 +400,29 @@ class BoundedProcessOutputTest {
     }
 
     @Test
+    fun prootSeedLengthPlausibilityRejectsTinyAndOversized() {
+        // At/below the minimum is a stub/placeholder, not a real proot binary.
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(0L))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(-1L))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(99_999L))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(100_000L))
+        assertTrue(BoundedProcessOutput.isPlausibleProotSeedLength(100_001L))
+        assertTrue(BoundedProcessOutput.isPlausibleProotSeedLength(1024L * 1024L))
+        // Exact cap is plausible; one byte over (junk multi-GB seed) is not.
+        assertTrue(BoundedProcessOutput.isPlausibleProotSeedLength(BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES + 1L))
+        // Caller-supplied cap honoured; negative cap clamps to 0 (nothing plausible).
+        assertTrue(BoundedProcessOutput.isPlausibleProotSeedLength(200_000L, maxBytes = 200_000L))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(200_001L, maxBytes = 200_000L))
+        assertFalse(BoundedProcessOutput.isPlausibleProotSeedLength(200_000L, maxBytes = -1L))
+    }
+
+    @Test
+    fun prootSeedMinLengthPin() {
+        assertEquals(100_000L, BoundedProcessOutput.MIN_PROOT_SEED_BYTES)
+    }
+
+    @Test
     fun readBoundedLargeStreamIsBounded() {
         // Simulate a large/hostile body: 2 MiB of 'x' but cap at 1024 bytes.
         val big = ByteArray(2 * 1024 * 1024) { 'x'.code.toByte() }
