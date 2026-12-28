@@ -4204,6 +4204,54 @@ def check_max_rounds_limit_fallthrough(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- max-rounds limit guard would not run on relevant pushes")
 
 
+def check_tool_execute_io_dispatch(rpt, root):
+    """Tool execution must run on Dispatchers.IO in both runtimes (blocking work off caller dispatcher).
+
+    AgentSessionManager already wrapped tool.execute in withContext(Dispatchers.IO);
+    HeadlessAgentRuntime ran it on the caller coroutine context (trigger SMS/call/notification
+    runs) so blocking tools (exec/web/fs/network) could stall the trigger dispatcher. (Task 56.)
+    Both runtimes must wrap tool.execute(args) in withContext(Dispatchers.IO) and no bare call
+    may remain.
+    """
+    am_rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    hr_rel = "app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt"
+    am = read_text(root, am_rel)
+    hr = read_text(root, hr_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, txt in ((am_rel, am), (hr_rel, hr)):
+        if txt is None:
+            rpt.fail(f"{rel} MISSING (tool.execute IO-dispatch guard)")
+    if am is None or hr is None:
+        return
+
+    wrapped = "withContext(Dispatchers.IO) { tool.execute(args) }"
+    bare = "tool.execute(args)"
+
+    for rel, txt in ((am_rel, am), (hr_rel, hr)):
+        n_wrapped = txt.count(wrapped)
+        n_bare = txt.count(bare)
+        rpt.check(n_wrapped >= 1,
+                  f"{rel}: tool.execute(args) wrapped in withContext(Dispatchers.IO) (blocking tool work off caller dispatcher)",
+                  f"{rel}: missing withContext(Dispatchers.IO) {{ tool.execute(args) }} -- blocking tools can stall caller/trigger dispatcher")
+        rpt.check(n_bare == n_wrapped,
+                  f"{rel}: no bare tool.execute(args) call outside withContext(Dispatchers.IO) ({n_wrapped} wrapped)",
+                  f"{rel}: found {n_bare} tool.execute(args) call(s) but only {n_wrapped} wrapped in withContext(Dispatchers.IO) -- bare blocking tool execution remains")
+        rpt.check("import kotlinx.coroutines.Dispatchers" in txt,
+                  f"{rel}: imports kotlinx.coroutines.Dispatchers (IO-dispatch)",
+                  f"{rel}: missing Dispatchers import -- IO-dispatch wrapper cannot compile")
+        rpt.check("import kotlinx.coroutines.withContext" in txt,
+                  f"{rel}: imports kotlinx.coroutines.withContext (IO-dispatch)",
+                  f"{rel}: missing withContext import -- IO-dispatch wrapper cannot compile")
+
+    # Workflow watches both runtimes (also asserted by other guards; cheap defense-in-depth).
+    rpt.check("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches AgentSessionManager.kt (tool.execute IO-dispatch guard)",
+              ".gitea/workflows/static-checks.yaml: missing AgentSessionManager.kt watch -- tool.execute IO-dispatch guard would not run on relevant pushes")
+    rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches HeadlessAgentRuntime.kt (tool.execute IO-dispatch guard)",
+              ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- tool.execute IO-dispatch guard would not run on relevant pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -4269,6 +4317,7 @@ def main(argv=None):
     check_headless_stream_collect_guard(rpt, root)
     check_agent_session_stream_collect_guard(rpt, root)
     check_max_rounds_limit_fallthrough(rpt, root)
+    check_tool_execute_io_dispatch(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
     check_bounded_contacts(rpt, root)
