@@ -646,6 +646,13 @@ class WebRenderTool : Tool {
 
     private val webRenderTruncatedMarker = "\n[... web_render truncated at max_chars ...]"
 
+    // Compiled once here and reused by headingsOf (every line) and the find
+    // loop (every match); previously these Regex objects were rebuilt per line
+    // of the page and per find match.
+    private val headingLineRegex = Regex("^(#{1,6})\\s+(.+)$")
+    private val anchorNonAlphanumericRegex = Regex("[^a-z0-9]+")
+    private val whitespaceRunRegex = Regex("\\s+")
+
     private fun cleanHtml(html: String): String =
         html
             .replace(Regex("<script[^>]*>.*?</script>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
@@ -660,7 +667,7 @@ class WebRenderTool : Tool {
                 "\n" + "#".repeat(m.groupValues[1].toInt()) + " " + stripTags(m.groupValues[2]).trim() + "\n"
             }
         val raw = android.text.Html.fromHtml(promoted, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
-        val lines = raw.split('\n').map { it.replace(Regex("\\s+"), " ").trim() }
+        val lines = raw.split('\n').map { it.replace(whitespaceRunRegex, " ").trim() }
         return lines.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
@@ -669,11 +676,11 @@ class WebRenderTool : Tool {
     private fun headingsOf(text: String): List<Heading> {
         val out = mutableListOf<Heading>()
         text.lines().forEachIndexed { idx, line ->
-            val m = Regex("^(#{1,6})\\s+(.+)$").matchEntire(line.trim())
+            val m = headingLineRegex.matchEntire(line.trim())
             if (m != null) {
                 val lvl = m.groupValues[1].length
                 val t = m.groupValues[2].trim()
-                val anchor = t.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+                val anchor = t.lowercase().replace(anchorNonAlphanumericRegex, "-").trim('-')
                 out.add(Heading(lvl, t, idx + 1, anchor))
             }
         }
@@ -744,22 +751,35 @@ class WebRenderTool : Tool {
             }
             "find" -> {
                 if (query.isBlank()) return "Error: find mode requires 'query'"
-                val lines = text.lines()
                 val matches = mutableListOf<String>()
                 var count = 0
                 var truncated = false
                 val re = Regex(Regex.escape(query), RegexOption.IGNORE_CASE)
+                // Hoisted out of the match loop (computed once for the whole page):
+                // the heading list and the start offset of every line. Matches come
+                // from findAll in ascending order, so a single pointer walks
+                // lineStarts monotonically instead of counting newlines in a fresh
+                // substring copy for every match. Semantics are unchanged: lineNo
+                // is still (newlines before the match) + 1, and nearest is still
+                // the last heading on or before that line.
+                val hs = headingsOf(text)
+                val lineStarts = mutableListOf(0)
+                for (i in text.indices) {
+                    if (text[i] == '\n') lineStarts.add(i + 1)
+                }
+                var lineIdx = 0
                 re.findAll(text).forEach { m ->
                     if (count >= maxMatches) { truncated = true; return@forEach }
                     count++
-                    val lineNo = text.substring(0, m.range.first).count { it == '\n' } + 1
+                    while (lineIdx + 1 < lineStarts.size && lineStarts[lineIdx + 1] <= m.range.first) lineIdx++
+                    val lineNo = lineIdx + 1
                     val start = (m.range.first - contextChars).coerceAtLeast(0)
                     val end = (m.range.last + 1 + contextChars).coerceAtMost(text.length)
-                    val snippet = text.substring(start, end).replace(Regex("\\s+"), " ").trim()
+                    val snippet = text.substring(start, end).replace(whitespaceRunRegex, " ").trim()
                     val prefix = if (start > 0) "…" else ""
                     val suffix = if (end < text.length) "…" else ""
-                    // nearest preceding heading
-                    val nearest = headingsOf(text).lastOrNull { it.line <= lineNo }
+                    // nearest preceding heading (from the hoisted list)
+                    val nearest = hs.lastOrNull { it.line <= lineNo }
                     val sec = if (nearest != null) " | section: ${nearest.text} (#${nearest.anchor})" else ""
                     matches.add("## Match $count — line $lineNo$sec\n$prefix$snippet$suffix")
                 }

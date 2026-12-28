@@ -3415,6 +3415,93 @@ def check_web_render_mode_caps(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the web_render mode caps guard would not run on test changes")
 
 
+def check_web_render_find_hoisted(rpt, root):
+    """web_render find mode must hoist headings/line offsets/Regex out of the match loop.
+
+    The find branch used to recompute headingsOf(text) for every match (which
+    itself recompiled the heading and anchor Regex for every line), count
+    newlines via a fresh text.substring(0, match.start) copy per match, and
+    recompile the whitespace Regex per snippet -- O(matches * page) work on a
+    512k-char page, repeated for up to max_matches matches. Fix: headings and
+    line-start offsets are computed once before re.findAll, a monotonic
+    lineIdx pointer derives lineNo, nearest uses the hoisted hs list, and
+    headingLineRegex/anchorNonAlphanumericRegex/whitespaceRunRegex are
+    compiled once as class vals. Match output format is unchanged.
+    Structural needles only. (Task 83 / goal 54.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    web_rel = f"{pkg}/tools/WebTools.kt"
+    web = read_text(root, web_rel)
+    readme = read_text(root, "README.md")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if web is None:
+        rpt.fail(f"{web_rel} MISSING (web_render find-hoist guard)")
+    else:
+        a = web.find("class WebRenderTool")
+        seg = web[a:] if a >= 0 else ""
+        fa = seg.find('"find" -> {')
+        fb = seg.find('"section" -> {', fa + 1) if fa >= 0 else -1
+        find_seg = seg[fa:fb] if fa >= 0 and fb > fa else ""
+        ha = seg.find("private fun headingsOf")
+        hb = seg.find("override fun execute", ha + 1) if ha >= 0 else -1
+        headings_body = seg[ha:hb] if ha >= 0 and hb > ha else ""
+        rpt.check(bool(seg) and bool(find_seg) and bool(headings_body),
+                  f"{web_rel}: WebRenderTool find + headingsOf segments found (web_render find-hoist guard)",
+                  f"{web_rel}: WebRenderTool find/headingsOf segment missing -- web_render find-hoist guard cannot scope")
+        # compiled-once patterns as class vals, used by the hot bodies
+        rpt.check('val headingLineRegex = Regex(' in seg and 'val anchorNonAlphanumericRegex = Regex(' in seg
+                  and 'val whitespaceRunRegex = Regex(' in seg,
+                  f"{web_rel}: heading/anchor/whitespace patterns are compiled once as vals",
+                  f"{web_rel}: headingLineRegex/anchorNonAlphanumericRegex/whitespaceRunRegex vals missing -- patterns recompiled per line/match")
+        rpt.check('headingLineRegex.matchEntire' in headings_body and 'replace(anchorNonAlphanumericRegex,' in headings_body,
+                  f"{web_rel}: headingsOf uses the hoisted heading/anchor patterns",
+                  f"{web_rel}: headingsOf does not use headingLineRegex/anchorNonAlphanumericRegex -- per-line Regex compilation is back")
+        rpt.check('Regex(' not in headings_body,
+                  f"{web_rel}: headingsOf body compiles no Regex per line",
+                  f"{web_rel}: headingsOf body still contains Regex( -- pattern recompiled for every line")
+        # find loop: headings + line offsets hoisted before findAll, pointer lineNo
+        rpt.check(find_seg.count('headingsOf(text)') == 1 and seg.count('headingsOf(text)') == 3,
+                  f"{web_rel}: find computes headingsOf(text) exactly once (3 call sites total)",
+                  f"{web_rel}: find headingsOf(text) count is not exactly 1 -- per-match heading recomputation is back")
+        rpt.check('val lineStarts = mutableListOf(0)' in find_seg and "if (text[i] == '\\n') lineStarts.add(i + 1)" in find_seg,
+                  f"{web_rel}: find precomputes line-start offsets once before the match loop",
+                  f"{web_rel}: find missing lineStarts precomputation -- per-match newline counting is back")
+        rpt.check('while (lineIdx + 1 < lineStarts.size && lineStarts[lineIdx + 1] <= m.range.first) lineIdx++' in find_seg
+                  and 'val lineNo = lineIdx + 1' in find_seg,
+                  f"{web_rel}: find derives lineNo from the monotonic lineIdx pointer over lineStarts",
+                  f"{web_rel}: find lineNo not derived from lineStarts pointer -- substring newline count regression")
+        hs_i = find_seg.find('val hs = headingsOf(text)')
+        ls_i = find_seg.find('val lineStarts = mutableListOf(0)')
+        loop_i = find_seg.find('re.findAll(text).forEach')
+        ln_i = find_seg.find('val lineNo = lineIdx + 1')
+        nr_i = find_seg.find('val nearest = hs.lastOrNull { it.line <= lineNo }')
+        rpt.check(0 <= hs_i < ls_i < loop_i < ln_i < nr_i,
+                  f"{web_rel}: find hoists hs + lineStarts before findAll and resolves nearest from hoisted hs",
+                  f"{web_rel}: find hoist ordering regressed -- hs/lineStarts must precede findAll and nearest must use hoisted hs")
+        rpt.check('headingsOf(text).lastOrNull' not in seg,
+                  f"{web_rel}: no per-match headingsOf(text).lastOrNull remains",
+                  f"{web_rel}: per-match headingsOf(text).lastOrNull is back -- headings recomputed per match")
+        rpt.check('text.substring(0, m.range.first).count' not in seg,
+                  f"{web_rel}: no per-match substring newline count remains",
+                  f"{web_rel}: text.substring(0, m.range.first).count is back -- per-match substring copy regression")
+        rpt.check('replace(whitespaceRunRegex, " ")' in find_seg and find_seg.count('Regex(') == 1,
+                  f"{web_rel}: find snippet uses hoisted whitespaceRunRegex (only the query Regex compiled in-branch)",
+                  f"{web_rel}: find snippet Regex not hoisted -- whitespace pattern recompiled per match")
+
+    if readme is None:
+        rpt.fail("README.md MISSING (web_render find-hoist guard)")
+    else:
+        rpt.check('headingLineRegex' in readme and 'anchorNonAlphanumericRegex' in readme
+                  and 'whitespaceRunRegex' in readme and 'hoists its per-page work' in readme,
+                  "README.md: documents web_render find hoisting (compiled patterns + line offsets computed once)",
+                  "README.md: missing web_render find-hoist documentation -- docs drift from the hoist")
+
+    rpt.check(web_rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {web_rel} (web_render find-hoist guard)",
+              f".gitea/workflows/static-checks.yaml: push paths do not watch {web_rel} -- the web_render find-hoist guard would not run on changes there")
+
+
 def check_bounded_web_search(rpt, root):
     """WebSearchTool final output must be char-capped (no uncapped result-list join).
 
@@ -6212,6 +6299,7 @@ def main(argv=None):
     check_bounded_disk_serve_list(rpt, root)
     check_bounded_wifi_invocations(rpt, root)
     check_web_render_mode_caps(rpt, root)
+    check_web_render_find_hoisted(rpt, root)
     check_bounded_web_search(rpt, root)
     check_web_fetch_explicit_truncation(rpt, root)
     check_trigger_log_invocation_quarantine(rpt, root)
