@@ -548,6 +548,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             val loadedConfig = readConfig(context)
             config = loadedConfig
             sessionManager.updateConfig(loadedConfig)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Telemetry.logError(context, "ChatScreen_config", e)
         }
@@ -577,6 +579,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 )
             )
             if (isOnline && queuedMessages.isNotEmpty()) flushQueue()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Telemetry.logError(context, "ChatScreen_init", e)
             errorMessage = e.message ?: "Failed to load session"
