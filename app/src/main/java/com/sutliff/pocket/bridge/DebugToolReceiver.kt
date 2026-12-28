@@ -33,35 +33,38 @@ class DebugToolReceiver : BroadcastReceiver() {
         val argsJson = intent.getStringExtra("args") ?: "{}"
         val pending = goAsync()
         Thread {
-            var result: String
+            var result = ""
             try {
-                val args = mutableMapOf<String, String>()
-                val obj: JsonObject = Json.parseToJsonElement(argsJson).jsonObject
-                for ((k, v) in obj) {
-                    args[k] = if (v is JsonPrimitive) v.content else v.toString()
+                try {
+                    val args = mutableMapOf<String, String>()
+                    val obj: JsonObject = Json.parseToJsonElement(argsJson).jsonObject
+                    for ((k, v) in obj) {
+                        args[k] = if (v is JsonPrimitive) v.content else v.toString()
+                    }
+                    val registry = AndroidToolRegistry(
+                        ToolContext(context.applicationContext, context.filesDir.absolutePath)
+                    )
+                    val tool = registry.get(toolName)
+                        ?: throw IllegalArgumentException("unknown tool: $toolName")
+                    result = tool.execute(args)
+                } catch (e: Exception) {
+                    result = "error: ${e.message}"
+                    Log.e("PocketDebugTool", "failed", e)
                 }
-                val registry = AndroidToolRegistry(
-                    ToolContext(context.applicationContext, context.filesDir.absolutePath)
-                )
-                val tool = registry.get(toolName)
-                    ?: throw IllegalArgumentException("unknown tool: $toolName")
-                result = tool.execute(args)
-            } catch (e: Exception) {
-                result = "error: ${e.message}"
-                Log.e("PocketDebugTool", "failed", e)
-            }
-            Log.i("PocketDebugTool", "[$toolName] ${result.take(8000)}")
-            runCatching { File(context.cacheDir, "debug_tool_result.txt").writeText(result) }
-            runCatching { File("/sdcard/Download/pocket_debug_tool.txt").writeText(result) }
-            // Expose the notification-trigger activity log for ADB-side verification.
-            runCatching {
-                val entries = com.sutliff.pocket.triggers.TriggerLog.read(context)
-                val lines = entries.joinToString("\n") { e ->
-                    "${e.ts} ${e.event} [${e.pkg}] ${e.preview.take(100)} ${e.detail.take(120)}"
+                Log.i("PocketDebugTool", "[$toolName] ${result.take(8000)}")
+                runCatching { File(context.cacheDir, "debug_tool_result.txt").writeText(result) }
+                runCatching { File("/sdcard/Download/pocket_debug_tool.txt").writeText(result) }
+                // Expose the notification-trigger activity log for ADB-side verification.
+                runCatching {
+                    val entries = com.sutliff.pocket.triggers.TriggerLog.read(context)
+                    val lines = entries.joinToString("\n") { e ->
+                        "${e.ts} ${e.event} [${e.pkg}] ${e.preview.take(100)} ${e.detail.take(120)}"
+                    }
+                    File("/sdcard/Download/pocket_trigger_log.txt").writeText(lines)
                 }
-                File("/sdcard/Download/pocket_trigger_log.txt").writeText(lines)
+            } finally {
+                pending.finish()
             }
-            pending.finish()
         }.start()
     }
 }

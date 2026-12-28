@@ -4621,6 +4621,68 @@ def check_trigger_receiver_go_async(rpt, root):
                   f"README.md: missing goAsync bullet {label} (task 64)")
 
 
+def check_debug_receiver_go_async_finally(rpt, root):
+    """Debug receivers must finish their goAsync() PendingResult in finally (task 69).
+
+    DebugExecReceiver/DebugToolReceiver (DUMP-gated ADB hooks) previously
+    called pending.finish() AFTER unguarded post-catch diagnostic logging
+    and file writes; a throw there (e.g. from the catch block's own Log.e)
+    skipped finish(), leaving the broadcast pending result dangling. Both
+    bodies now nest the work in an outer try whose finally calls
+    pending.finish() on every path (task-64 pattern). DebugExecReceiver is
+    coroutine-based, so it also rethrows CancellationException (FQCN)
+    before its generic catch. Structural needles only: goAsync < generic
+    catch < diagnostic Log.i < finally-finish block, the exact finally
+    block containing the single pending.finish() call, and workflow
+    watches for both receiver files.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    finally_finish = "} finally {\n                pending.finish()\n            }"
+    for rel, label, diag in [
+        (f"{pkg}/bridge/DebugExecReceiver.kt", "DebugExecReceiver", 'Log.i("PocketDebugExec"'),
+        (f"{pkg}/bridge/DebugToolReceiver.kt", "DebugToolReceiver", 'Log.i("PocketDebugTool"'),
+    ]:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (debug-receiver goAsync finally guard)")
+            continue
+        i_goasync = text.find("val pending = goAsync()")
+        i_generic = text.find("} catch (e: Exception) {", i_goasync) if i_goasync >= 0 else -1
+        i_diag = text.find(diag, i_generic) if i_generic >= 0 else -1
+        i_finally = text.find("} finally {", i_diag) if i_diag >= 0 else -1
+        i_finish = text.find("pending.finish()", i_finally) if i_finally >= 0 else -1
+        rpt.check(0 <= i_goasync < i_generic < i_diag < i_finally < i_finish,
+                  f"{rel}: goAsync() < generic catch < diagnostic log < finally < pending.finish() (finish on every path)",
+                  f"{rel}: missing/!ordered goAsync()/catch/diagnostic/finally/finish -- a throw in post-result logging or writes can skip pending.finish()")
+        rpt.check(finally_finish in text,
+                  f"{rel}: pending.finish() is inside the finally block (exact finally-finish structural block)",
+                  f"{rel}: pending.finish() is not the finally-block call -- finish moved outside finally can be skipped on error paths")
+        rpt.check(text.count("pending.finish()") == 1,
+                  f"{rel}: pending.finish() called exactly once (in finally)",
+                  f"{rel}: pending.finish() must appear exactly once, inside finally")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (debug-receiver goAsync finally guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- debug-receiver goAsync finally guard would not run on relevant pushes")
+    rel = f"{pkg}/bridge/DebugExecReceiver.kt"
+    text = read_text(root, rel)
+    if text is not None:
+        i_cancel = text.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        i_rethrow = text.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = text.find("} catch (e: Exception) {", i_cancel) if i_cancel >= 0 else -1
+        rpt.check(0 <= i_cancel < i_rethrow < i_generic,
+                  f"{rel}: CancellationException (FQCN) rethrown before generic catch (finally still finishes)",
+                  f"{rel}: coroutine cancellation swallowed by generic catch -- rethrow FQCN CancellationException before catch (e: Exception)")
+    for needle, label in [
+        ("`bridge/DebugToolReceiver.kt`", "names DebugToolReceiver in the goAsync bullet"),
+        ("can never skip finishing the pending broadcast result", "states the finally-finish guarantee"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: debug-receiver goAsync finally bullet {label}",
+                  f"README.md: missing debug-receiver goAsync finally bullet {label} (task 69)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -4981,6 +5043,7 @@ def main(argv=None):
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)
+    check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)
     check_no_runblocking_notification_telemetry(rpt, root)
