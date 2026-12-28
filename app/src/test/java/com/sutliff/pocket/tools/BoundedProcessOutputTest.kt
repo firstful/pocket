@@ -3,7 +3,9 @@ package com.sutliff.pocket.tools
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 /**
  * Plain-JVM unit tests for the pure cap/format decisions in
@@ -301,6 +303,100 @@ class BoundedProcessOutputTest {
         assertEquals(1, lines.size)
         assertEquals("€", lines[0].text)
         assertTrue(lines[0].truncated)
+    }
+
+    // --- copyBounded (download/bundled-copy byte cap, pure JVM) ---
+
+    private fun expectCopyBoundedThrows(data: ByteArray, maxBytes: Long): ByteArrayOutputStream {
+        val out = ByteArrayOutputStream()
+        try {
+            BoundedProcessOutput.copyBounded(data.inputStream(), out, maxBytes)
+            fail("expected IllegalStateException from copyBounded")
+        } catch (_: IllegalStateException) {
+            // expected: over-cap copy is refused, caller deletes partial dest
+        }
+        return out
+    }
+
+    @Test
+    fun copyBoundedUnderLimitCopiesAllAndReturnsCount() {
+        val out = ByteArrayOutputStream()
+        val copied = BoundedProcessOutput.copyBounded(
+            "hello world".toByteArray(Charsets.UTF_8).inputStream(), out, maxBytes = 1024L
+        )
+        assertEquals(11L, copied)
+        assertEquals("hello world", String(out.toByteArray(), Charsets.UTF_8))
+    }
+
+    @Test
+    fun copyBoundedExactLimitCopiesAll() {
+        val out = ByteArrayOutputStream()
+        val copied = BoundedProcessOutput.copyBounded("12345".toByteArray().inputStream(), out, maxBytes = 5L)
+        assertEquals(5L, copied)
+        assertEquals("12345", String(out.toByteArray(), Charsets.UTF_8))
+    }
+
+    @Test
+    fun copyBoundedExactMultiChunkLimitCopiesAll() {
+        val data = ByteArray(16_384) { 'x'.code.toByte() }
+        val out = ByteArrayOutputStream()
+        val copied = BoundedProcessOutput.copyBounded(data.inputStream(), out, maxBytes = 16_384L)
+        assertEquals(16_384L, copied)
+        assertEquals(data.size, out.size())
+    }
+
+    @Test
+    fun copyBoundedOverLimitThrowsAndDestStaysWithinCap() {
+        val out = expectCopyBoundedThrows("abcdefghij".toByteArray(), maxBytes = 4L)
+        assertTrue("written ${out.size()} exceeds cap 4", out.size() <= 4)
+    }
+
+    @Test
+    fun copyBoundedOverLimitMultiChunkThrowsAndDestStaysWithinCap() {
+        val data = ByteArray(20_000) { 'y'.code.toByte() }
+        val out = expectCopyBoundedThrows(data, maxBytes = 10_000L)
+        assertTrue("written ${out.size()} exceeds cap 10000", out.size() <= 10_000)
+        assertTrue(out.size() > 0)
+    }
+
+    @Test
+    fun copyBoundedEmptyStreamReturnsZero() {
+        val out = ByteArrayOutputStream()
+        val copied = BoundedProcessOutput.copyBounded(ByteArray(0).inputStream(), out, maxBytes = 64L)
+        assertEquals(0L, copied)
+        assertEquals(0, out.size())
+    }
+
+    @Test
+    fun copyBoundedZeroCapNonEmptyThrows() {
+        val out = expectCopyBoundedThrows("abc".toByteArray(), maxBytes = 0L)
+        assertEquals(0, out.size())
+    }
+
+    @Test
+    fun copyBoundedNegativeCapTreatedAsZero() {
+        val out = ByteArrayOutputStream()
+        val copied = BoundedProcessOutput.copyBounded(ByteArray(0).inputStream(), out, maxBytes = -5L)
+        assertEquals(0L, copied)
+        expectCopyBoundedThrows("x".toByteArray(), maxBytes = -5L)
+    }
+
+    @Test
+    fun copyBoundedLargeStreamIsBounded() {
+        // Hostile/endless download stand-in: 2 MiB available, cap 1024.
+        val big = ByteArray(2 * 1024 * 1024) { 'x'.code.toByte() }
+        val out = expectCopyBoundedThrows(big, maxBytes = 1024L)
+        assertTrue("written ${out.size()} exceeds cap 1024", out.size() <= 1024)
+    }
+
+    @Test
+    fun downloadCapsAreWellAboveRealArtifacts() {
+        // Pinned values (newlines in static-checks guard against 32->320
+        // substring false-passes); ranges document why the caps are safe.
+        assertEquals(32L * 1024L * 1024L, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES)
+        assertEquals(256L * 1024L * 1024L, BoundedProcessOutput.MAX_ALPINE_TAR_BYTES)
+        assertTrue(BoundedProcessOutput.MAX_ALPINE_TAR_BYTES > BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES)
+        assertTrue(BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES > 0L)
     }
 
     @Test

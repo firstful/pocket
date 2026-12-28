@@ -2,6 +2,7 @@ package com.sutliff.pocket.tools
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -46,6 +47,19 @@ object BoundedProcessOutput {
      * skipped and logged rather than parsed/emitted. */
     const val MAX_SSE_LINE_BYTES: Int = 1_000_000
 
+    /** Cap for the proot static binary download/bundled copy: the real
+     * artifact is single-digit MiB, so 32 MiB is well above it while still
+     * bounding a hostile/endless download stream. Used by
+     * `runtime/ProotManager.kt` via [copyBounded]. */
+    const val MAX_PROOT_DOWNLOAD_BYTES: Long = 32L * 1024L * 1024L
+
+    /** Cap for the Alpine tar.gz download/bundled copy: the raw minirootfs
+     * download is a few MiB and the CI-bundled provisioned rootfs tar.gz is
+     * tens of MiB, so 256 MiB is well above both while still bounding a
+     * hostile/endless download stream. Used by `runtime/ProotManager.kt`
+     * via [copyBounded]. */
+    const val MAX_ALPINE_TAR_BYTES: Long = 256L * 1024L * 1024L
+
     data class Result(
         val output: String,
         val exitCode: Int?,
@@ -85,6 +99,35 @@ object BoundedProcessOutput {
         val extra = inputStream.read()
         val truncated = extra != -1
         return BoundedRead(out.toByteArray().toString(Charsets.UTF_8), truncated = truncated)
+    }
+
+    /**
+     * Copy [inputStream] to [outputStream] in chunks, refusing to write
+     * more than [maxBytes] bytes in total. Returns the byte count copied.
+     * Throws [IllegalStateException] as soon as the source produces more
+     * than [maxBytes] (the over-cap chunk is not written), so the caller
+     * can treat the destination as a partial file and delete it. A
+     * negative [maxBytes] is treated as 0. This is the bounded
+     * replacement for an unbounded stream-to-file copy: a hostile or
+     * endless download (OkHttp readTimeout is idle-only, so a trickling
+     * peer never times out) cannot fill app storage without limit.
+     * Pure JVM (java.io only), unit-testable over ByteArray streams.
+     */
+    fun copyBounded(inputStream: InputStream, outputStream: OutputStream, maxBytes: Long): Long {
+        val limit = maxBytes.coerceAtLeast(0L)
+        val buf = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val n = inputStream.read(buf)
+            if (n < 0) break
+            if (n == 0) continue
+            if (total + n > limit) {
+                throw IllegalStateException("bounded copy exceeds $limit bytes")
+            }
+            outputStream.write(buf, 0, n)
+            total += n
+        }
+        return total
     }
 
     /**

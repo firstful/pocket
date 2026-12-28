@@ -4396,6 +4396,122 @@ def check_network_execute_use_and_cancel(rpt, root):
               "README.md: missing ProotManager.downloadFile execute().use{} note (task 63)")
 
 
+def check_bounded_download_copy(rpt, root):
+    """Proot/Alpine download + bundled-asset copies must be byte-capped (task 67).
+
+    ProotManager.downloadFile used to copy the OkHttp body stream to the
+    destination file with an unbounded stream copy: OkHttp readTimeout is
+    idle-only, so an endless trickling peer filled app storage without
+    limit during first-launch setup. The bundled asset copies
+    (env/proot, env/alpine-rootfs.tar.gz) used the same unbounded copy.
+    Fix: pure-JVM BoundedProcessOutput.copyBounded refuses (throws) a
+    chunk that would cross maxBytes without writing it; downloadFile
+    takes a per-artifact cap and deletes the partial dest on failure
+    (and throws on a null body instead of silently no-oping);
+    extractBundledProot deletes prootBin on failure and
+    extractBundledAlpine already deletes its temp tar in finally.
+    Caps (newline-pinned values, 32->320 substring trap): proot 32 MiB,
+    Alpine tar 256 MiB -- both well above the real artifacts (single-
+    digit MiB proot binary; few-MiB minirootfs download / tens-of-MiB
+    bundled provisioned rootfs). The seed File copy in downloadProot is
+    a local on-disk file (size-checked by the caller) and deliberately
+    out of scope: the forbidden needles are the stream-to-output form.
+    Structural needles only.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    helper_rel = f"{pkg}/tools/BoundedProcessOutput.kt"
+    proot_rel = f"{pkg}/runtime/ProotManager.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/BoundedProcessOutputTest.kt"
+    helper = read_text(root, helper_rel)
+    proot = read_text(root, proot_rel)
+    test = read_text(root, test_rel)
+    readme = read_text(root, "README.md") or ""
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    if helper is None:
+        rpt.fail(f"{helper_rel} MISSING (bounded download copy guard)")
+    else:
+        rpt.check("fun copyBounded(inputStream: InputStream, outputStream: OutputStream, maxBytes: Long): Long" in helper,
+                  f"{helper_rel}: exposes copyBounded(inputStream, outputStream, maxBytes) helper",
+                  f"{helper_rel}: missing BoundedProcessOutput.copyBounded helper -- download copies would be unbounded")
+        rpt.check("val limit = maxBytes.coerceAtLeast(0L)" in helper and "if (total + n > limit)" in helper,
+                  f"{helper_rel}: copyBounded clamps cap and refuses over-cap chunk before writing (total + n > limit)",
+                  f"{helper_rel}: copyBounded missing limit clamp / over-cap refuse check -- over-cap chunk could be written")
+        rpt.check('throw IllegalStateException("bounded copy exceeds $limit bytes")' in helper,
+                  f"{helper_rel}: copyBounded throws IllegalStateException on over-cap (partial dest is caller's to delete)",
+                  f"{helper_rel}: copyBounded does not throw on over-cap -- endless download would silently truncate instead of failing")
+        rpt.check("const val MAX_PROOT_DOWNLOAD_BYTES: Long = 32L * 1024L * 1024L\n" in helper,
+                  f"{helper_rel}: pins MAX_PROOT_DOWNLOAD_BYTES = 32 MiB proot cap",
+                  f"{helper_rel}: missing 32 MiB proot download cap declaration -- proot download/bundled copy cap changed or unwired")
+        rpt.check("const val MAX_ALPINE_TAR_BYTES: Long = 256L * 1024L * 1024L\n" in helper,
+                  f"{helper_rel}: pins MAX_ALPINE_TAR_BYTES = 256 MiB Alpine tar cap",
+                  f"{helper_rel}: missing 256 MiB Alpine tar cap declaration -- Alpine download/bundled copy cap changed or unwired")
+        for forbidden in ("import android.", "import androidx."):
+            rpt.check(forbidden not in helper,
+                      f"{helper_rel}: pure JVM (no {forbidden!r})",
+                      f"{helper_rel}: references {forbidden!r} -- copyBounded must stay Android-free pure logic")
+    if proot is None:
+        rpt.fail(f"{proot_rel} MISSING (bounded download copy guard)")
+    else:
+        rpt.check("input.copyTo(" not in proot and ".copyTo(output)" not in proot,
+                  f"{proot_rel}: no unbounded stream-to-file copy left (no input stream copy into output)",
+                  f"{proot_rel}: still contains an unbounded stream copy into the destination output -- a trickling download fills app storage")
+        rpt.check(proot.count("BoundedProcessOutput.copyBounded(") >= 3,
+                  f"{proot_rel}: bounded copy wired at >= 3 sites (bundled proot, bundled Alpine, downloadFile)",
+                  f"{proot_rel}: BoundedProcessOutput.copyBounded wiring missing at a bundled/download site (need >= 3)")
+        rpt.check("downloadFile(url, prootBin, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES)" in proot,
+                  f"{proot_rel}: proot download passes MAX_PROOT_DOWNLOAD_BYTES cap",
+                  f"{proot_rel}: proot downloadFile call missing MAX_PROOT_DOWNLOAD_BYTES cap -- proot download not byte-bounded")
+        rpt.check("downloadFile(url, tarFile, BoundedProcessOutput.MAX_ALPINE_TAR_BYTES)" in proot,
+                  f"{proot_rel}: Alpine download passes MAX_ALPINE_TAR_BYTES cap",
+                  f"{proot_rel}: Alpine downloadFile call missing MAX_ALPINE_TAR_BYTES cap -- Alpine download not byte-bounded")
+        i_dl = proot.find("private fun downloadFile")
+        dl_seg = proot[i_dl:i_dl + 1600] if i_dl >= 0 else ""
+        rpt.check("BoundedProcessOutput.copyBounded(input, output, maxBytes)" in dl_seg and dl_seg.count("dest.delete()") >= 2,
+                  f"{proot_rel}: downloadFile copies via copyBounded(input, output, maxBytes) and deletes partial dest on non-2xx and copy failure",
+                  f"{proot_rel}: downloadFile missing bounded copy / partial-dest delete (non-2xx + copy failure) -- failed download leaves a partial file")
+        rpt.check("Download empty body" in dl_seg,
+                  f"{proot_rel}: downloadFile throws on null body (no silent empty-dest success)",
+                  f"{proot_rel}: downloadFile missing null-body throw -- a null body could leave a stale/empty dest treated as downloaded")
+        i_bp = proot.find("private fun extractBundledProot")
+        bp_seg = proot[i_bp:i_bp + 1200] if i_bp >= 0 else ""
+        rpt.check("MAX_PROOT_DOWNLOAD_BYTES" in bp_seg and "prootBin.delete()" in bp_seg,
+                  f"{proot_rel}: bundled proot copy is capped and partial prootBin deleted on failure",
+                  f"{proot_rel}: bundled proot extraction missing cap / partial-binary delete")
+        i_ba = proot.find("private fun extractBundledAlpine")
+        ba_seg = proot[i_ba:i_ba + 1200] if i_ba >= 0 else ""
+        rpt.check("MAX_ALPINE_TAR_BYTES" in ba_seg,
+                  f"{proot_rel}: bundled Alpine copy passes MAX_ALPINE_TAR_BYTES cap",
+                  f"{proot_rel}: bundled Alpine extraction missing MAX_ALPINE_TAR_BYTES cap")
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (bounded download copy unit tests)")
+    else:
+        for needle, label in (
+                ("copyBounded", "copyBounded coverage"),
+                ("copyBoundedUnderLimitCopiesAllAndReturnsCount", "under-limit copy case"),
+                ("copyBoundedExactLimitCopiesAll", "exact-limit copy case"),
+                ("copyBoundedOverLimitThrowsAndDestStaysWithinCap", "over-limit rejection case"),
+                ("copyBoundedEmptyStreamReturnsZero", "empty-stream case"),
+                ("copyBoundedLargeStreamIsBounded", "large-stream bounded case"),
+                ("downloadCapsAreWellAboveRealArtifacts", "artifact-cap pin case"),
+                ("MAX_PROOT_DOWNLOAD_BYTES", "proot cap pin"),
+                ("MAX_ALPINE_TAR_BYTES", "Alpine cap pin"),
+        ):
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: {label} missing ({needle!r}) -- bounded-copy unit-test coverage was gutted")
+        for forbidden in ("import android.", "import androidx.", "org.mockito", "io.mockk", "androidx.test"):
+            rpt.check(forbidden not in test,
+                      f"{test_rel}: pure JVM (no {forbidden!r})",
+                      f"{test_rel}: references {forbidden!r} -- bounded-copy tests must stay Android-free pure logic")
+    for watched in (proot_rel, helper_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (bounded download copy guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {watched} watch -- bounded-download-copy guard would not run on relevant pushes")
+    rpt.check("BoundedProcessOutput.copyBounded" in readme and "MAX_ALPINE_TAR_BYTES" in readme and "MAX_PROOT_DOWNLOAD_BYTES" in readme,
+              "README.md: documents bounded download/bundled copies via copyBounded with proot/Alpine caps (task 67)",
+              "README.md: missing bounded download copy note naming copyBounded + MAX_PROOT_DOWNLOAD_BYTES/MAX_ALPINE_TAR_BYTES (task 67)")
+
+
 def check_trigger_receiver_go_async(rpt, root):
     """Trigger receivers must keep the process alive via goAsync() (task 64).
 
@@ -4850,6 +4966,7 @@ def main(argv=None):
     check_trigger_log_field_caps(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_network_execute_use_and_cancel(rpt, root)
+    check_bounded_download_copy(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
     check_secrets_and_readme(rpt, root)
 

@@ -172,8 +172,17 @@ class ProotManager(private val context: Context) {
     private fun extractBundledProot() {
         val binDir = File(rootDir, "bin")
         binDir.mkdirs()
-        context.assets.open("env/proot").use { input ->
-            FileOutputStream(prootBin).use { output -> input.copyTo(output) }
+        try {
+            context.assets.open("env/proot").use { input ->
+                FileOutputStream(prootBin).use { output ->
+                    BoundedProcessOutput.copyBounded(
+                        input, output, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            try { prootBin.delete() } catch (_: Exception) {}
+            throw e
         }
         prootBin.setExecutable(true)
         Log.d(TAG, "proot extracted from bundled asset")
@@ -184,7 +193,11 @@ class ProotManager(private val context: Context) {
         val tarFile = File(rootDir, "alpine-rootfs.tar.gz")
         try {
             context.assets.open("env/alpine-rootfs.tar.gz").use { input ->
-                FileOutputStream(tarFile).use { output -> input.copyTo(output) }
+                FileOutputStream(tarFile).use { output ->
+                    BoundedProcessOutput.copyBounded(
+                        input, output, BoundedProcessOutput.MAX_ALPINE_TAR_BYTES
+                    )
+                }
             }
             extractTarGz(tarFile, alpineRoot)
             Log.d(TAG, "Alpine rootfs extracted from bundled asset")
@@ -218,7 +231,7 @@ class ProotManager(private val context: Context) {
         var lastErr: Exception? = null
         for (url in urls) {
             try {
-                downloadFile(url, prootBin)
+                downloadFile(url, prootBin, BoundedProcessOutput.MAX_PROOT_DOWNLOAD_BYTES)
                 prootBin.setExecutable(true)
                 Log.d(TAG, "proot downloaded from $url")
                 return
@@ -234,21 +247,32 @@ class ProotManager(private val context: Context) {
         alpineRoot.mkdirs()
         val url = "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/aarch64/alpine-minirootfs-3.20.0-aarch64.tar.gz"
         val tarFile = File(rootDir, "alpine.tar.gz")
-        downloadFile(url, tarFile)
+        downloadFile(url, tarFile, BoundedProcessOutput.MAX_ALPINE_TAR_BYTES)
         // Extract
         extractTarGz(tarFile, alpineRoot)
         tarFile.delete()
         Log.d(TAG, "Alpine extracted")
     }
 
-    private fun downloadFile(url: String, dest: File) {
+    private fun downloadFile(url: String, dest: File, maxBytes: Long) {
         val request = Request.Builder().url(url).build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Exception("Download failed: $url (${response.code})")
-            response.body?.byteStream()?.use { input ->
-                FileOutputStream(dest).use { output ->
-                    input.copyTo(output)
+            if (!response.isSuccessful) {
+                try { dest.delete() } catch (_: Exception) {}
+                throw Exception("Download failed: $url (${response.code})")
+            }
+            val body = response.body ?: throw Exception("Download empty body: $url")
+            try {
+                body.byteStream().use { input ->
+                    FileOutputStream(dest).use { output ->
+                        BoundedProcessOutput.copyBounded(input, output, maxBytes)
+                    }
                 }
+            } catch (e: Exception) {
+                // Partial dest from an over-cap/failed copy must not survive:
+                // callers key readiness off file existence/markers.
+                try { dest.delete() } catch (_: Exception) {}
+                throw e
             }
         }
     }
