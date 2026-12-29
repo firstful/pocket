@@ -3,6 +3,8 @@ package com.sutliff.pocket.runtime
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -97,7 +99,9 @@ class ProotManager(private val context: Context) {
     private val provisionMarker = File(rootDir, ".provisioned_v3")
     private val prootMarker = File(rootDir, ".proot_v3")
 
-    suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }
+
+    private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {
         // Always ensure persistent dirs exist (host-backed, mounted into proot).
         workspace.mkdirs()
         disksDir.mkdirs()
@@ -694,6 +698,14 @@ class ProotManager(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Serialises ensureReady() across all ProotManager instances. Callers
+         * construct ProotManager fresh (chat, headless trigger, debug receiver),
+         * so a per-instance lock would not prevent concurrent first-launch
+         * extraction/provision races (delete+extract+download+marker writes).
+         * Mutex.withLock is cancellation-aware (CancellationException propagates).
+         */
+        private val ensureReadyMutex = Mutex()
         /** Guest PATH -- must never contain Android host dirs. */
         const val GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     }

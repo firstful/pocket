@@ -6125,6 +6125,65 @@ def check_debug_receiver_go_async_finally(rpt, root):
                   f"README.md: missing debug-receiver goAsync finally bullet {label} (task 69)")
 
 
+def check_proot_ensure_ready_mutex(rpt, root):
+    """Task 92: ProotManager.ensureReady() must be serialised across instances.
+
+    ProotManager is instantiated fresh per caller (chat, headless trigger,
+    debug receiver). A per-instance guard would not prevent concurrent
+    first-launch extraction/provision races (delete+extract+download+marker
+    writes), so ensureReady() must hold a companion-object Mutex.
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (proot ensureReady mutex guard)")
+        return
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    rpt.check("import kotlinx.coroutines.sync.Mutex" in text,
+              f"{rel}: imports kotlinx.coroutines.sync.Mutex (ensureReady mutex guard)",
+              f"{rel}: missing Mutex import -- ensureReady() cannot be serialised across instances")
+    rpt.check("import kotlinx.coroutines.sync.withLock" in text,
+              f"{rel}: imports kotlinx.coroutines.sync.withLock (ensureReady mutex guard)",
+              f"{rel}: missing withLock import -- ensureReady() cannot be serialised across instances")
+
+    comp_start = text.find("companion object {")
+    comp_end = text.find("}", comp_start) if comp_start >= 0 else -1
+    comp = text[comp_start:comp_end] if (comp_start >= 0 and comp_end > comp_start) else ""
+    rpt.check(comp_start >= 0 and "private val ensureReadyMutex = Mutex()" in comp,
+              f"{rel}: companion object owns ensureReadyMutex = Mutex() (shared across fresh ProotManager instances)",
+              f"{rel}: ensureReadyMutex missing from companion object -- per-instance/fresh callers would still race first-launch setup")
+
+    rpt.check("suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }" in text,
+              f"{rel}: ensureReady() acquires ensureReadyMutex.withLock and delegates to ensureReadyImpl()",
+              f"{rel}: ensureReady() not guarded by ensureReadyMutex.withLock -- concurrent callers can race extraction/provision")
+    rpt.check("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {" in text,
+              f"{rel}: ensureReadyImpl() retains suspend withContext(IO) body under the mutex",
+              f"{rel}: ensureReadyImpl() withContext(IO) body missing -- mutex guard may have dropped the real setup implementation")
+
+    i_ensure = text.find("suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }")
+    i_impl = text.find("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {")
+    rpt.check(0 <= i_ensure < i_impl,
+              f"{rel}: ensureReady() mutex entry appears before ensureReadyImpl() body",
+              f"{rel}: ensureReady()/ensureReadyImpl() ordering broken -- mutex may not guard the setup body")
+
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (proot ensureReady mutex guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- proot ensureReady mutex guard would not run on relevant pushes")
+
+    for needle, label in [
+        ("ensureReadyMutex", "names ensureReadyMutex"),
+        ("companion-object `Mutex`", "documents companion-object Mutex"),
+        ("concurrent first-launch callers cannot race delete/extract/download/marker writes", "documents the first-launch race being prevented"),
+        ("headless trigger", "names headless trigger caller class"),
+        ("debug receiver", "names debug receiver caller class"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: proot ensureReady mutex note {label}",
+                  f"README.md: missing proot ensureReady mutex note {label} (task 92)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -6265,10 +6324,13 @@ def check_cancellation_contract_call_sites(rpt, root):
     if text is None:
         rpt.fail(f"{rel} MISSING (cancellation-contract ProotManager guard)")
     else:
-        # ensureReady is the suspend entry point (must remain suspend+withContext(IO)).
-        rpt.check("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {" in text,
-                  f"{rel}: ensureReady() is suspend withContext(IO) (cancellation-contract guard anchor)",
-                  f"{rel}: ensureReady() suspend withContext(IO) anchor missing -- cancellation guard scope unclear")
+        # ensureReady is the suspend entry point (task 92: mutex-guarded, delegates to IO impl).
+        rpt.check("suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }" in text,
+                  f"{rel}: ensureReady() is suspend + mutex-guarded (cancellation-contract guard anchor)",
+                  f"{rel}: ensureReady() suspend mutex-guarded anchor missing -- cancellation guard scope unclear")
+        rpt.check("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {" in text,
+                  f"{rel}: ensureReadyImpl() is suspend withContext(IO) (cancellation-contract guard anchor)",
+                  f"{rel}: ensureReadyImpl() suspend withContext(IO) anchor missing -- cancellation guard scope unclear")
         # Every named `catch (e: Exception)` must either be preceded by a FQCN
         # CancellationException rethrow OR itself rethrow the same exception (`throw e`).
         # Unnamed `_` catches are exempt from this named-catch scan but the
@@ -6294,23 +6356,24 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f"{rel}: too few CancellationException FQCN rethrow guards in setup paths -- cancelled first-launch setup may report fake failure/fall through fallbacks")
         # Task 87: unnamed cleanup catches inside suspend ensureReady() must rethrow
         # CancellationException. '_' swallow is NOT safe in suspend code (structured
-        # cancellation is lost). Scope to ensureReady segment only.
-        er_anchor = text.find("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {")
+        # cancellation is lost). Scope to ensureReadyImpl segment only (task 92 moved body).
+        er_anchor = text.find("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {")
         er_end = text.find("private fun ensurePersistentDirs()", er_anchor) if er_anchor >= 0 else -1
         er_seg = text[er_anchor:er_end] if (er_anchor >= 0 and er_end > er_anchor) else ""
         unnamed_in_er = list(re.finditer(r'catch \(_: Exception\)', er_seg))
         rpt.check(er_anchor >= 0 and er_end > er_anchor,
-                  f"{rel}: ensureReady() segment located for unnamed-catch cancellation guard",
-                  f"{rel}: ensureReady() segment missing -- cannot verify unnamed cleanup catches rethrow CancellationException")
+                  f"{rel}: ensureReadyImpl() segment located for unnamed-catch cancellation guard",
+                  f"{rel}: ensureReadyImpl() segment missing -- cannot verify unnamed cleanup catches rethrow CancellationException")
         rpt.check(len(unnamed_in_er) == 0,
-                  f"{rel}: no unnamed catch(_: Exception) in ensureReady() suspend segment (cleanup catches rethrow CE)",
-                  f"{rel}: unnamed catch(_: Exception) in ensureReady() suspend segment swallows CancellationException ({len(unnamed_in_er)} found) -- use named catch + FQCN CE rethrow")
+                  f"{rel}: no unnamed catch(_: Exception) in ensureReadyImpl() suspend segment (cleanup catches rethrow CE)",
+                  f"{rel}: unnamed catch(_: Exception) in ensureReadyImpl() suspend segment swallows CancellationException ({len(unnamed_in_er)} found) -- use named catch + FQCN CE rethrow")
         rpt.check(er_seg.count("if (e is kotlinx.coroutines.CancellationException) throw e") >= 4,
-                  f"{rel}: ensureReady() cleanup catches rethrow FQCN CancellationException (>=4 best-effort guards)",
-                  f"{rel}: ensureReady() cleanup catches missing FQCN CancellationException rethrow (need >=4)")
+                  f"{rel}: ensureReadyImpl() cleanup catches rethrow FQCN CancellationException (>=4 best-effort guards)",
+                  f"{rel}: ensureReadyImpl() cleanup catches missing FQCN CancellationException rethrow (need >=4)")
         # Key setup-path anchors (segment-scoped by function names).
         for needle, label in [
-            ("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {", "ensureReady suspend entry"),
+            ("suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }", "ensureReady mutex-guarded suspend entry (92)"),
+            ("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {", "ensureReadyImpl suspend IO body (92)"),
             ('Log.e(TAG, "Failed to set up proot environment", e)', "ensureReady top-level failure log"),
             ('Log.w(TAG, "Bundled proot extract failed, falling back to download: ${e.message}")', "ensureProotPresent bundled-proot fallback"),
             ('Log.w(TAG, "proot install failed: ${e.message}")', "ensureProotPresent download failure"),
@@ -6718,6 +6781,7 @@ def main(argv=None):
     check_web_render_error_precedence(rpt, root)
     check_readme_next_steps(rpt, root)
     check_proot_tar_fallback(rpt, root)
+    check_proot_ensure_ready_mutex(rpt, root)
     check_sandbox_path_confinement(rpt, root)
     check_disk_path_confinement(rpt, root)
     check_readme_bridge_protocol(rpt, root)
