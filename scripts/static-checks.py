@@ -7395,8 +7395,9 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.fail(f"{rel} MISSING (cancellation-contract call-site guard)")
     else:
         anchor = text.find("fun runConfigImport() {")
-        seg = text[anchor:anchor + 2500] if anchor >= 0 else ""
-        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
+        seg = text[anchor:anchor + 3500] if anchor >= 0 else ""
+        i_appscope = seg.find("AgentApp.appScope.launch {")
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_appscope) if i_appscope >= 0 else -1
         i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
         i_generic = seg.find("} catch (e: Exception) {", i_rethrow) if i_rethrow >= 0 else -1
         i_msg = seg.find('"Import failed: invalid config payload', i_generic) if i_generic >= 0 else -1
@@ -7405,16 +7406,29 @@ def check_cancellation_contract_call_sites(rpt, root):
         o_rethrow = seg.find("throw e", o_cancel) if o_cancel >= 0 else -1
         o_generic = seg.find("} catch (e: Exception) {", o_rethrow) if o_rethrow >= 0 else -1
         i_finally = seg.find("} finally {", o_generic) if o_generic >= 0 else -1
-        i_clear = seg.find('importPassphrase = ""', i_finally) if i_finally >= 0 else -1
+        i_noncancel = seg.find("withContext(NonCancellable + Dispatchers.Main) {", i_finally) if i_finally >= 0 else -1
+        i_clear = seg.find('importPassphrase = ""', i_noncancel) if i_noncancel >= 0 else -1
         rpt.check(anchor >= 0,
                   f"{rel}: runConfigImport present (cancellation-contract guard anchor)",
                   f"{rel}: runConfigImport missing -- cancellation-contract guard anchor not found")
-        rpt.check(0 <= i_cancel < i_rethrow < i_generic < i_msg < i_insecure < o_cancel < o_rethrow < o_generic < i_finally < i_clear,
-                  f"{rel}: runConfigImport rethrows CancellationException before inner decode/apply and outer fetch generic catches (finally still clears passphrase)",
-                  f"{rel}: runConfigImport catches Exception without rethrowing CancellationException first -- navigating away mid-import reports fake invalid-config/import failure")
+        rpt.check(0 <= i_appscope < i_cancel < i_rethrow < i_generic < i_msg < i_insecure < o_cancel < o_rethrow < o_generic < i_finally < i_noncancel < i_clear,
+                  f"{rel}: runConfigImport dispatches on AgentApp.appScope, rethrows CancellationException before inner decode/apply and outer fetch generic catches, and clears passphrase in a NonCancellable main-hop finally",
+                  f"{rel}: runConfigImport must launch on AgentApp.appScope (task 113: composition-scope dispatch strands a silent partial apply on back-press), rethrow CancellationException before generic catches, and clear passphrase via NonCancellable+Main in finally")
         rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 2,
                   f"{rel}: runConfigImport uses FQCN kotlinx.coroutines.CancellationException at both catches (no swallow)",
                   f"{rel}: runConfigImport missing FQCN CancellationException rethrow at either inner/outer catch")
+        rpt.check("rememberCoroutineScope" not in text,
+                  f"{rel}: no composition-scope dispatch remains -- back-press cannot cancel the import (task 113)",
+                  f"{rel}: rememberCoroutineScope present -- navigating away mid-import cancels fetch+apply and strands a silent partial apply")
+        rpt.check("import com.sutliff.pocket.AgentApp" in text and "AgentApp.appScope.launch {" in text,
+                  f"{rel}: import dispatch wired to AgentApp.appScope (task 113)",
+                  f"{rel}: AgentApp.appScope import/launch missing -- import must dispatch on the app-lifetime scope")
+        rpt.check("DisposableEffect(Unit)" in text and "onDispose { importAlive.value = false }" in text,
+                  f"{rel}: DisposableEffect alive flag flips on disposal (task 113)",
+                  f"{rel}: DisposableEffect/importAlive disposal flag missing -- post-disposal UI-state writes would be unguarded")
+        rpt.check("if (importAlive.value) importNotice = notice" in seg and "if (importAlive.value) {" in seg,
+                  f"{rel}: notice + finally state writes alive-guarded on the main hop (task 113)",
+                  f"{rel}: alive-guarded main-hop state writes missing -- notice/passphrase/busy writes must drop after disposal while the apply completes")
         rpt.check(rel in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
@@ -7597,6 +7611,9 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("98", "names task 98 layer"),
         ("99", "names task 99 layer"),
         ("112", "names task 112 layer"),
+        ("113", "names task 113 layer"),
+        ("silent partial apply", "describes partial-apply prevention (113)"),
+        ("alive flag", "names DisposableEffect alive flag gating post-disposal writes (113)"),
         ("editMessage", "names editMessage call site (112)"),
         ("mid-edit", "describes editMessage cancellation contract (112)"),
         ("seedConfigIfPresent", "names seedConfigIfPresent call site (99)"),

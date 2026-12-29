@@ -22,16 +22,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.sutliff.pocket.AgentApp
 import com.sutliff.pocket.appContext
 import com.sutliff.pocket.datastore.SeedConfig
 import com.sutliff.pocket.datastore.applyImportedConfig
@@ -39,6 +40,7 @@ import com.sutliff.pocket.network.ConfigImportClient
 import com.sutliff.pocket.network.ConfigImportResult
 import com.sutliff.pocket.network.InsecureConfigUrlException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
@@ -49,13 +51,21 @@ import kotlinx.serialization.json.Json
  *
  * The passphrase lives ONLY in in-memory Compose state — never in
  * SavedStateHandle, logcat, crash reports, or telemetry. It is cleared
- * immediately after every attempt.
+ * immediately after every attempt while the screen is still composed;
+ * after disposal the (orphaned) state writes are dropped instead.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfigImportSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    // Task 113: the import dispatch lives on the app-lifetime scope below, so
+    // leaving the composition must not cancel it. This flag only gates the
+    // UI-state writes (notice/passphrase-clear/busy) after disposal -- the
+    // AppScopedSaver pattern (task 108); the import itself always completes.
+    val importAlive = remember { mutableStateOf(true) }
+    DisposableEffect(Unit) {
+        onDispose { importAlive.value = false }
+    }
     var importUrl by remember { mutableStateOf("https://pocket-cfg.homelab.internal/config") }
     var importPassphrase by remember { mutableStateOf("") }
     var importShowPassphrase by remember { mutableStateOf(false) }
@@ -68,7 +78,14 @@ fun ConfigImportSettingsScreen(onNavigateBack: () -> Unit) {
         val phrase = importPassphrase
         importBusy = true
         importNotice = null
-        scope.launch {
+        // Task 113: dispatch on the app-lifetime scope (task-108 precedent),
+        // not the composition scope: back-press/rotation mid-import must not
+        // cancel fetch+applyImportedConfig halfway (some config blocks saved,
+        // IMPORTED_VERSION_KEY written last never lands = silent partial
+        // apply). The work below always runs to completion; only the
+        // UI-state writes are dropped after disposal. Task-76 CancellationException
+        // rethrows inside are kept (they guard any other cancellation source).
+        AgentApp.appScope.launch {
             try {
                 val notice = withContext(Dispatchers.IO) {
                     try {
@@ -99,10 +116,16 @@ fun ConfigImportSettingsScreen(onNavigateBack: () -> Unit) {
                         "Import failed: ${e.message ?: "unknown error"}"
                     }
                 }
-                importNotice = notice
+                withContext(Dispatchers.Main) {
+                    if (importAlive.value) importNotice = notice
+                }
             } finally {
-                importPassphrase = ""
-                importBusy = false
+                withContext(NonCancellable + Dispatchers.Main) {
+                    if (importAlive.value) {
+                        importPassphrase = ""
+                        importBusy = false
+                    }
+                }
             }
         }
     }
