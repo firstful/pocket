@@ -43,6 +43,8 @@ class ProotManager(private val context: Context) {
         val sh = File(alpineRoot, "bin/sh")
         val shLink = try {
             java.nio.file.Files.exists(sh.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             sh.exists()
         }
@@ -81,6 +83,8 @@ class ProotManager(private val context: Context) {
             etc.mkdirs()
             File(etc, "resolv.conf").writeText(lines)
             Log.d(TAG, "resolv.conf: ${servers.joinToString(",")}")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "resolv.conf write failed: ${e.message}")
         }
@@ -139,6 +143,8 @@ class ProotManager(private val context: Context) {
                 if (bundled && !bundledMarker.exists()) bundledMarker.writeText(BUNDLE_VERSION)
             }
             isReady()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to set up proot environment", e)
             false
@@ -160,6 +166,8 @@ class ProotManager(private val context: Context) {
                 extractBundledProot()
                 prootMarker.writeText("1")
                 return
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Bundled proot extract failed, falling back to download: ${e.message}")
             }
@@ -167,6 +175,8 @@ class ProotManager(private val context: Context) {
         try {
             downloadProot()
             prootMarker.writeText("1")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "proot install failed: ${e.message}")
         }
@@ -235,6 +245,8 @@ class ProotManager(private val context: Context) {
                 prootBin.setExecutable(true)
                 Log.d(TAG, "proot seeded from ${seed.absolutePath}")
                 return
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 try { prootBin.delete() } catch (_: Exception) {}
                 Log.w(TAG, "proot seed copy failed ${seed.absolutePath}: ${e.message}; falling back to download")
@@ -251,6 +263,8 @@ class ProotManager(private val context: Context) {
                 prootBin.setExecutable(true)
                 Log.d(TAG, "proot downloaded from $url")
                 return
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastErr = e
                 Log.w(TAG, "proot download failed $url: ${e.message}")
@@ -407,6 +421,8 @@ class ProotManager(private val context: Context) {
                         if (target.exists()) target.delete()
                         try {
                             Files.createSymbolicLink(target.toPath(), java.nio.file.Paths.get(linkName))
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             throw IOException("failed to create symlink ${target.path} -> $linkName: ${e.message}", e)
                         }
@@ -423,6 +439,8 @@ class ProotManager(private val context: Context) {
                         if (target.exists()) target.delete()
                         try {
                             Files.createLink(target.toPath(), linkTarget.toPath())
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             // Fallback: copy content if hardlink not supported / source missing yet.
                             if (linkTarget.exists()) {
@@ -587,6 +605,8 @@ class ProotManager(private val context: Context) {
             // Mark provisioned even if some packages failed (network may be unavailable).
             // Package manager (apk) is present either way; user can install later.
             provisionMarker.writeText("1")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Provision failed", e)
         }

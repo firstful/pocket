@@ -6149,7 +6149,57 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76 layers) ---
+    # --- Task 86: ProotManager ensureReady/setup paths (suspend) ---
+    rel = "app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract ProotManager guard)")
+    else:
+        # ensureReady is the suspend entry point (must remain suspend+withContext(IO)).
+        rpt.check("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {" in text,
+                  f"{rel}: ensureReady() is suspend withContext(IO) (cancellation-contract guard anchor)",
+                  f"{rel}: ensureReady() suspend withContext(IO) anchor missing -- cancellation guard scope unclear")
+        # Every named `catch (e: Exception)` must either be preceded by a FQCN
+        # CancellationException rethrow OR itself rethrow the same exception (`throw e`).
+        # Cleanup `_` catches are intentionally exempt.
+        named = list(re.finditer(r'catch \(e: Exception\) \{', text))
+        bad = []
+        for m in named:
+            # Look back for a preceding CE rethrow catch within ~160 chars.
+            before = text[max(0, m.start() - 160):m.start()]
+            preceded = "catch (e: kotlinx.coroutines.CancellationException)" in before and "throw e" in before
+            # Or the catch body itself rethrows the same exception (throw e) — CE propagates.
+            after = text[m.end():m.end() + 300]
+            body_to_next = after.split("\n        } catch")[0]
+            rethrows_same = bool(re.search(r'\bthrow e\b', body_to_next))
+            if not (preceded or rethrows_same):
+                line = text[:m.start()].count("\n") + 1
+                bad.append(f"line {line}")
+        rpt.check(len(bad) == 0,
+                  f"{rel}: every named catch(e: Exception) rethrows CancellationException or rethrows e (no swallow) ({len(named)} catches checked)",
+                  f"{rel}: named catch(e: Exception) swallows CancellationException without CE rethrow/rethrow-e at {', '.join(bad)}")
+        rpt.check(text.count("catch (e: kotlinx.coroutines.CancellationException)") >= 10,
+                  f"{rel}: CancellationException FQCN rethrow guards present across setup paths (>=10)",
+                  f"{rel}: too few CancellationException FQCN rethrow guards in setup paths -- cancelled first-launch setup may report fake failure/fall through fallbacks")
+        # Key setup-path anchors (segment-scoped by function names).
+        for needle, label in [
+            ("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {", "ensureReady suspend entry"),
+            ('Log.e(TAG, "Failed to set up proot environment", e)', "ensureReady top-level failure log"),
+            ('Log.w(TAG, "Bundled proot extract failed, falling back to download: ${e.message}")', "ensureProotPresent bundled-proot fallback"),
+            ('Log.w(TAG, "proot install failed: ${e.message}")', "ensureProotPresent download failure"),
+            ('Log.w(TAG, "proot seed copy failed ${seed.absolutePath}: ${e.message}; falling back to download")', "downloadProot seed fallback"),
+            ('Log.w(TAG, "proot download failed $url: ${e.message}")', "downloadProot per-URL failure"),
+            ('Log.e(TAG, "Provision failed", e)', "provisionPackages failure"),
+            ('Log.w(TAG, "resolv.conf write failed: ${e.message}")', "writeResolvConf failure"),
+        ]:
+            rpt.check(needle in text,
+                      f"{rel}: setup-path catch anchor present ({label})",
+                      f"{rel}: setup-path catch anchor missing ({label})")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract ProotManager guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract ProotManager guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -6159,14 +6209,18 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("59", "names task 59 layer"),
         ("61", "names task 61 layer"),
         ("76", "names task 76 layer"),
+        ("86", "names task 86 layer"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
         ("AgentBridgeService", "names AgentBridgeService call site"),
+        ("ProotManager", "names ProotManager setup path"),
+        ("ensureReady", "names ensureReady suspend setup path"),
+        ("cancelled first-launch setup cancels instead of reporting fake failure", "describes ProotManager cancellation contract (86)"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):
