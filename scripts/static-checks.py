@@ -5657,6 +5657,136 @@ def check_session_io_dispatch(rpt, root):
                   f"README.md: missing session IO dispatch bullet {label} (task 110)")
 
 
+def check_outbox_trigger_store_io_dispatch(rpt, root):
+    """OutboxStore suspend+IO; TriggerLog/InvocationStore UI reads off Main (task 111).
+
+    Task 110 moved AgentSessionManager session IO to Dispatchers.IO internally but left the
+    twin stores on the caller/Main dispatcher: ChatScreen called OutboxStore synchronously
+    from composition-adjacent paths (refreshQueued on session load/resume, outbox.add in the
+    non-suspend sendMessage click handler, outbox.remove in performSend's finally), and
+    InvocationsScreen / PermissionsSettingsScreen read TriggerLog/InvocationStore JSON
+    synchronously inside remember{} and click handlers. All are bounded reads, but bounded is
+    not free: a 1 MiB decode + atomic write on every send/resume/refresh blocks the UI thread.
+
+    OutboxStore is now suspend with internal withContext(Dispatchers.IO) wrappers over
+    @Synchronized private sync impls (the coroutine never suspends while holding the monitor:
+    sync impls have no suspension points and are invoked inside the IO block, nested loadSync()
+    re-enters on the same thread). ChatScreen: refreshQueued became suspend (all callers are
+    launches/effects), performSend's finally removal runs under withContext(NonCancellable)
+    so a just-cancelled send still always removes the queued origin exactly as the old sync
+    call did, and sendMessage's queue-add launches on AgentApp.appScope (navigating away cannot
+    cancel the queued write -- task-108 class) then hops to Main to flush only after the add
+    landed. TriggerLog/InvocationStore object APIs stay synchronous for their non-UI callers
+    (trigger services, AndroidTools invocations tool, DebugToolReceiver -- already off Main);
+    the two screens dispatch read/clear through withContext(Dispatchers.IO) (async LaunchedEffect
+    loads, composition-scope launch refresh/clear). Structural needles throughout.
+    """
+    outbox_rel = "app/src/main/java/com/sutliff/pocket/data/OutboxStore.kt"
+    chat_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
+    inv_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/InvocationsScreen.kt"
+    perm_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    outbox = read_text(root, outbox_rel)
+    chat = read_text(root, chat_rel)
+    inv = read_text(root, inv_rel)
+    perm = read_text(root, perm_rel)
+    if outbox is None or chat is None or inv is None or perm is None:
+        rpt.fail(f"missing one of {outbox_rel}/{chat_rel}/{inv_rel}/{perm_rel} (outbox/trigger store IO guard)")
+        return
+
+    # --- OutboxStore: suspend wrappers + synchronized sync impls, no bare public sync API.
+    for needle, label in [
+        ("suspend fun load(): List<QueuedMessage> = withContext(Dispatchers.IO) { loadSync() }", "load() suspend+IO wrapper"),
+        ("suspend fun entriesFor(sessionId: String): List<QueuedMessage> =", "entriesFor() suspend wrapper"),
+        ("suspend fun add(message: QueuedMessage) {", "add() suspend wrapper"),
+        ("suspend fun remove(message: QueuedMessage) {", "remove() suspend wrapper"),
+        ("suspend fun removeForSession(sessionId: String) {", "removeForSession() suspend wrapper"),
+        ("private fun loadSync(): List<QueuedMessage> {", "loadSync() private impl"),
+        ("private fun entriesForSync(sessionId: String): List<QueuedMessage> =", "entriesForSync() private impl"),
+        ("private fun addSync(message: QueuedMessage) {", "addSync() private impl"),
+        ("private fun removeSync(message: QueuedMessage) {", "removeSync() private impl"),
+        ("private fun removeForSessionSync(sessionId: String) {", "removeForSessionSync() private impl"),
+        ("import kotlinx.coroutines.Dispatchers", "Dispatchers import"),
+        ("import kotlinx.coroutines.withContext", "withContext import"),
+        ("catch (e: kotlinx.coroutines.CancellationException)", "loadSync CancellationException rethrow"),
+    ]:
+        rpt.check(needle in outbox,
+                  f"{outbox_rel}: {label}",
+                  f"{outbox_rel}: missing {label} (task 111)")
+    rpt.check(outbox.count("@Synchronized") >= 6,
+              f"{outbox_rel}: @Synchronized guards the sync impls (>=6)",
+              f"{outbox_rel}: @Synchronized count {outbox.count('@Synchronized')} < 6 -- sync impls lost their monitor (task 111)")
+    for bare in ("\n    fun load():", "\n    fun entriesFor(", "\n    fun add(message: QueuedMessage) {",
+                 "\n    fun remove(message: QueuedMessage) {", "\n    fun removeForSession("):
+        rpt.check(bare not in outbox,
+                  f"{outbox_rel}: no bare synchronous public API {bare.strip()}",
+                  f"{outbox_rel}: bare synchronous public API {bare.strip()!r} restored -- IO must go through the suspend+IO wrappers (task 111)")
+    # Each sync impl must call loadSync(), never the suspend load() (cannot suspend in sync fn).
+    rpt.check(outbox.count("loadSync()") >= 5,
+              f"{outbox_rel}: sync impls route through loadSync()",
+              f"{outbox_rel}: loadSync() calls {outbox.count('loadSync()')} < 5 (task 111)")
+
+    # --- ChatScreen wiring: suspend refreshQueued, NonCancellable finally removal,
+    #     appScope queue-add that flushes only after the add landed.
+    for needle, label in [
+        ("suspend fun refreshQueued(sessionId: String) {", "refreshQueued is suspend"),
+        ("import kotlinx.coroutines.NonCancellable", "NonCancellable import"),
+        ("withContext(NonCancellable) { outbox.remove(origin) }", "performSend finally removal under NonCancellable"),
+        ("AgentApp.appScope.launch {", "queue-add launches on AgentApp.appScope"),
+        ("import com.sutliff.pocket.AgentApp", "AgentApp import"),
+    ]:
+        rpt.check(needle in chat,
+                  f"{chat_rel}: {label}",
+                  f"{chat_rel}: missing {label} (task 111)")
+    rpt.check(chat.count("outbox.remove(origin)") == 1 and "withContext(NonCancellable) { outbox.remove(origin) }" in chat,
+              f"{chat_rel}: the only outbox.remove(origin) is the NonCancellable finally removal",
+              f"{chat_rel}: bare outbox.remove(origin) outside NonCancellable finally (task 111)")
+    i_add = chat.find("outbox.add(qm)")
+    i_scope = chat.rfind("AgentApp.appScope.launch {", 0, i_add) if i_add >= 0 else -1
+    rpt.check(i_add >= 0 and i_scope >= 0 and i_add - i_scope < 400,
+              f"{chat_rel}: outbox.add(qm) sits inside the appScope launch (off Main, uncancellable by navigation)",
+              f"{chat_rel}: outbox.add(qm) not inside AgentApp.appScope.launch (task 111)")
+    i_flush = chat.find("withContext(Dispatchers.Main) { if (isOnline) flushQueue() }", i_add) if i_add >= 0 else -1
+    rpt.check(0 <= i_add < i_flush < i_add + 400,
+              f"{chat_rel}: flush starts on Main only after the queued add landed",
+              f"{chat_rel}: missing post-add Main flush hop after outbox.add(qm) (task 111)")
+
+    # --- Screens: every TriggerLog/InvocationStore read/clear call is inside withContext(IO).
+    for rel, text, kind in ((inv_rel, inv, "InvocationStore"), (perm_rel, perm, "TriggerLog")):
+        io_read = f"withContext(Dispatchers.IO) {{ {kind}.read(context) }}"
+        io_clear = f"withContext(Dispatchers.IO) {{ {kind}.clear(context) }}"
+        rpt.check(text.count(f"{kind}.read(context)") == text.count(io_read) and text.count(io_read) >= 2,
+                  f"{rel}: every {kind}.read(context) is inside withContext(Dispatchers.IO) (>=2)",
+                  f"{rel}: bare {kind}.read(context) on Main or IO-wrapped reads < 2 (task 111)")
+        rpt.check(text.count(f"{kind}.clear(context)") == text.count(io_clear) and text.count(io_clear) == 1,
+                  f"{rel}: {kind}.clear(context) is inside withContext(Dispatchers.IO)",
+                  f"{rel}: bare {kind}.clear(context) on Main (task 111)")
+        rpt.check("import kotlinx.coroutines.withContext" in text and "import kotlinx.coroutines.Dispatchers" in text,
+                  f"{rel}: Dispatchers/withContext imports for screen-side IO dispatch",
+                  f"{rel}: missing Dispatchers/withContext imports (task 111)")
+    rpt.check("LaunchedEffect(context)" in inv and "mutableStateOf(InvocationStore.read" not in inv,
+              f"{inv_rel}: initial read is an async LaunchedEffect load, not a remember{{}} sync read",
+              f"{inv_rel}: initial InvocationStore.read still synchronous in remember{{}} (task 111)")
+    rpt.check("LaunchedEffect(context)" in perm and "mutableStateOf(TriggerLog.read" not in perm,
+              f"{perm_rel}: initial read is an async LaunchedEffect load, not a remember{{}} sync read",
+              f"{perm_rel}: initial TriggerLog.read still synchronous in remember{{}} (task 111)")
+
+    for rel in (outbox_rel, chat_rel, inv_rel, perm_rel):
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (outbox/trigger store IO guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- outbox/trigger store IO guard would not run on relevant pushes (task 111)")
+    for needle, label in [
+        ("(111)", "names task 111"),
+        ("Outbox/trigger-log IO off Main", "describes the outbox/trigger-log shipped bullet"),
+        ("OutboxStore", "names OutboxStore"),
+        ("NonCancellable", "names the performSend finally NonCancellable removal"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: outbox/trigger-log IO bullet {label}",
+                  f"README.md: missing outbox/trigger-log IO bullet {label} (task 111)")
+
+
 def check_agent_session_main_idle_finally(rpt, root):
     """AgentSessionManager.run() main (non-rook) path must always reset status to IDLE.
 
@@ -7482,7 +7612,7 @@ def check_no_runblocking_in_settings_screens(rpt, root):
          "LaunchedEffect(context) { telemetryConfig = getTelemetryConfig(context) }",
          "mutableStateOf(TelemetryConfig())"),
         ("app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt",
-         "LaunchedEffect(context) { optIns = getPermissionOptIns(context) }",
+         "optIns = getPermissionOptIns(context)",
          "mutableStateOf(PermissionOptIns())"),
     ]
     for rel, needle, default_needle in screens:
@@ -7870,6 +8000,7 @@ def main(argv=None):
     check_max_rounds_limit_fallthrough(rpt, root)
     check_agent_session_main_idle_finally(rpt, root)
     check_session_io_dispatch(rpt, root)
+    check_outbox_trigger_store_io_dispatch(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)

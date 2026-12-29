@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sutliff.pocket.agent.AgentEvent
 import com.sutliff.pocket.agent.AgentSessionManager
+import com.sutliff.pocket.AgentApp
 import com.sutliff.pocket.appContext
 import com.sutliff.pocket.BuildConfig
 import com.sutliff.pocket.data.*
@@ -45,8 +46,11 @@ import com.sutliff.pocket.network.NetworkMonitor
 import com.sutliff.pocket.network.isNetworkAvailable
 import com.sutliff.pocket.telemetry.Telemetry
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import java.text.SimpleDateFormat
@@ -209,8 +213,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         toolCallStates = states
     }
 
-    /** Re-syncs queued (not-yet-sent) messages for a session into the visible transcript tail. */
-    fun refreshQueued(sessionId: String) {
+    /** Re-syncs queued (not-yet-sent) messages for a session into the visible transcript tail. Suspend: outbox IO is IO-dispatched internally (111). */
+    suspend fun refreshQueued(sessionId: String) {
         queuedMessages = outbox.entriesFor(sessionId)
         val queuedEntries = queuedMessages.map { qm ->
             TimelineEntry.Msg(
@@ -329,7 +333,10 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         } finally {
             if (origin != null) {
                 if (success) {
-                    outbox.remove(origin)
+                    // Suspend IO (111) inside NonCancellable so the finally still
+                    // always runs the removal, as the old synchronous call did,
+                    // even when the send job was just cancelled after success.
+                    withContext(NonCancellable) { outbox.remove(origin) }
                     queuedMessages = queuedMessages.filterNot {
                         it.timestamp == origin.timestamp && it.sessionId == origin.sessionId
                     }
@@ -426,7 +433,6 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 text = text,
                 timestamp = System.currentTimeMillis()
             )
-            outbox.add(qm)
             queuedMessages = queuedMessages + qm
             timeline = timeline + TimelineEntry.Msg(
                 message = ChatMessage(role = "user", content = text),
@@ -437,7 +443,15 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 context, "message_queued",
                 mapOf("reason" to (if (!isOnline) "offline" else "backlog"))
             )
-            if (isOnline) flushQueue()
+            // Persist off Main on the app-lifetime scope (111): outbox.add is
+            // suspend IO internally, and launching on AgentApp.appScope means
+            // navigating away cannot cancel the queued write before it lands
+            // (the task-108 cancellation class). Flush starts only after the
+            // add has completed, on Main, so it can never race an empty store.
+            AgentApp.appScope.launch {
+                outbox.add(qm)
+                withContext(Dispatchers.Main) { if (isOnline) flushQueue() }
+            }
             return
         }
         timeline = timeline + TimelineEntry.Msg(ChatMessage(role = "user", content = text))
@@ -527,7 +541,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         val sessionId = session.id
         // Never delete the session that a live run is writing to.
         if (sessionId == currentSessionId && (isBusy || isFlushing)) return
-        // Session-store IO is suspend/IO-dispatched (110) -- run it off the click handler.
+        // Session + outbox IO are suspend/IO-dispatched (110/111) -- run off the click handler.
         scope.launch {
             sessionManager.deleteSession(sessionId)
             outbox.removeForSession(sessionId)

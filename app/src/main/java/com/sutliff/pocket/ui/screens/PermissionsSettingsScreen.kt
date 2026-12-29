@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,9 @@ import com.sutliff.pocket.permissions.SmsPermissions
 import com.sutliff.pocket.telemetry.Telemetry
 import com.sutliff.pocket.triggers.TriggerLog
 import com.sutliff.pocket.ui.rememberAppScopedSaver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Opt-in toggles for sensitive device access + the trigger activity log. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,15 +53,21 @@ import com.sutliff.pocket.ui.rememberAppScopedSaver
 fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val saver = rememberAppScopedSaver()
+    val scope = rememberCoroutineScope()
     var smsGranted by remember(context) { mutableStateOf(SmsPermissions.isGranted(context)) }
     var smsNotice by remember { mutableStateOf<String?>(null) }
     var optIns by remember { mutableStateOf(PermissionOptIns()) }
     var saveError by remember { mutableStateOf<String?>(null) }
     var notifNotice by remember { mutableStateOf<String?>(null) }
     var notifListenerGranted by remember(context) { mutableStateOf(NotificationOptIns.isListenerEnabled(context)) }
-    var triggerLog by remember { mutableStateOf(TriggerLog.read(context)) }
+    // TriggerLog file IO runs on Dispatchers.IO, never on Main (111): initial
+    // read joins the async load effect; Refresh/Clear dispatch via scope + IO.
+    var triggerLog by remember { mutableStateOf<List<TriggerLog.Entry>>(emptyList()) }
 
-    LaunchedEffect(context) { optIns = getPermissionOptIns(context) }
+    LaunchedEffect(context) {
+        optIns = getPermissionOptIns(context)
+        triggerLog = withContext(Dispatchers.IO) { TriggerLog.read(context) }
+    }
 
     fun saveOptIns(newOptIns: PermissionOptIns) {
         optIns = newOptIns
@@ -200,8 +210,17 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Trigger activity (recent)", style = MaterialTheme.typography.titleSmall)
                 Row {
-                    TextButton(onClick = { triggerLog = TriggerLog.read(context) }) { Text("Refresh") }
-                    TextButton(onClick = { TriggerLog.clear(context); triggerLog = emptyList() }) { Text("Clear") }
+                    TextButton(onClick = {
+                        scope.launch {
+                            triggerLog = withContext(Dispatchers.IO) { TriggerLog.read(context) }
+                        }
+                    }) { Text("Refresh") }
+                    TextButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { TriggerLog.clear(context) }
+                            triggerLog = emptyList()
+                        }
+                    }) { Text("Clear") }
                 }
             }
             if (triggerLog.isEmpty()) {

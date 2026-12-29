@@ -25,9 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,9 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.triggers.InvocationRecord
 import com.sutliff.pocket.triggers.InvocationStore
 import com.sutliff.pocket.triggers.TriggerSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,7 +57,14 @@ import java.util.Locale
 @Composable
 fun InvocationsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    var records by remember { mutableStateOf(InvocationStore.read(context).asReversed()) }
+    val scope = rememberCoroutineScope()
+    // Store file IO runs on Dispatchers.IO, never on Main (111): the initial
+    // read is an async load (composition-scoped, like other screen loads) and
+    // Refresh/Clear dispatch through the composition scope + IO hop.
+    var records by remember { mutableStateOf<List<InvocationRecord>>(emptyList()) }
+    LaunchedEffect(context) {
+        records = withContext(Dispatchers.IO) { InvocationStore.read(context) }.asReversed()
+    }
     var selected by remember { mutableStateOf<InvocationRecord?>(null) }
     val fmt = remember { SimpleDateFormat("MM-dd HH:mm:ss", Locale.US) }
 
@@ -97,8 +109,17 @@ fun InvocationsScreen(onNavigateBack: () -> Unit) {
                     IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
-                    TextButton(onClick = { records = InvocationStore.read(context).asReversed() }) { Text("Refresh") }
-                    TextButton(onClick = { InvocationStore.clear(context); records = emptyList() }) { Text("Clear") }
+                    TextButton(onClick = {
+                        scope.launch {
+                            records = withContext(Dispatchers.IO) { InvocationStore.read(context) }.asReversed()
+                        }
+                    }) { Text("Refresh") }
+                    TextButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { InvocationStore.clear(context) }
+                            records = emptyList()
+                        }
+                    }) { Text("Clear") }
                 }
             )
         }

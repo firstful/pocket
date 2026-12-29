@@ -3,6 +3,8 @@ package com.sutliff.pocket.data
 import android.content.Context
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -19,17 +21,29 @@ import java.io.File
  * outbox stays under the bounded-read cap. If an on-disk file is oversized/corrupt, load()
  * quarantines it (renames to *.corrupt.<ts>) instead of silently returning empty and letting the
  * next add() overwrite/lose it.
+ *
+ * Every public operation is `suspend` and dispatches its file IO internally via
+ * `withContext(Dispatchers.IO)` (task 111, completing the task-110 dispatcher move), so the
+ * chat UI (Main) never blocks on the bounded read / atomic write. The actual work lives in
+ * `@Synchronized` private sync impls invoked inside the IO block: the coroutine never suspends
+ * while holding the monitor (no suspension points inside the sync impls), so the original
+ * synchronized semantics -- including reentrant nested load() calls on the IO thread -- are
+ * preserved exactly.
  */
 class OutboxStore(context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val file = File(context.filesDir, "outbox.json")
 
+    suspend fun load(): List<QueuedMessage> = withContext(Dispatchers.IO) { loadSync() }
+
     @Synchronized
-    fun load(): List<QueuedMessage> {
+    private fun loadSync(): List<QueuedMessage> {
         if (!file.exists()) return emptyList()
         return try {
             json.decodeFromString<List<QueuedMessage>>(BoundedFileRead.readTextBounded(file))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Quarantine the unreadable/oversized store so it is preserved for inspection and
             // cannot poison future loads; then start fresh. Do NOT just return empty while leaving
@@ -39,27 +53,42 @@ class OutboxStore(context: Context) {
         }
     }
 
-    @Synchronized
-    fun entriesFor(sessionId: String): List<QueuedMessage> =
-        load().filter { it.sessionId == sessionId }.sortedBy { it.timestamp }
+    suspend fun entriesFor(sessionId: String): List<QueuedMessage> =
+        withContext(Dispatchers.IO) { entriesForSync(sessionId) }
 
     @Synchronized
-    fun add(message: QueuedMessage) {
-        write(load() + message)
+    private fun entriesForSync(sessionId: String): List<QueuedMessage> =
+        loadSync().filter { it.sessionId == sessionId }.sortedBy { it.timestamp }
+
+    suspend fun add(message: QueuedMessage) {
+        withContext(Dispatchers.IO) { addSync(message) }
     }
 
     @Synchronized
-    fun remove(message: QueuedMessage) {
+    private fun addSync(message: QueuedMessage) {
+        write(loadSync() + message)
+    }
+
+    suspend fun remove(message: QueuedMessage) {
+        withContext(Dispatchers.IO) { removeSync(message) }
+    }
+
+    @Synchronized
+    private fun removeSync(message: QueuedMessage) {
         write(
-            load().filterNot {
+            loadSync().filterNot {
                 it.timestamp == message.timestamp && it.sessionId == message.sessionId && it.text == message.text
             }
         )
     }
 
+    suspend fun removeForSession(sessionId: String) {
+        withContext(Dispatchers.IO) { removeForSessionSync(sessionId) }
+    }
+
     @Synchronized
-    fun removeForSession(sessionId: String) {
-        write(load().filterNot { it.sessionId == sessionId })
+    private fun removeForSessionSync(sessionId: String) {
+        write(loadSync().filterNot { it.sessionId == sessionId })
     }
 
     private fun write(messages: List<QueuedMessage>) {
