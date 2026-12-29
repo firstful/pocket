@@ -4539,6 +4539,43 @@ def check_datastore_inference_config_fail_soft(rpt, root):
     rpt.check("decoded.map { it.copy(apiKey = KeystoreWrap.unwrap(it.apiKey)) }" not in text,
               f"{rel}: old whole-registry unwrap map (one bad key -> empty registry) is gone",
               f"{rel}: old unguarded whole-list unwrap restored -- one bad key would wipe the registry")
+
+    # Task 88: getTelemetryConfig/getPermissionOptIns are suspend getters (direct
+    # DataStore read, not Flow.map) that must rethrow CancellationException (FQCN)
+    # before the generic decode-failure catch and log the corrupt payload.
+    for fn_name, default_ctor, log_msg in [
+        ("getTelemetryConfig", "TelemetryConfig()", "corrupt telemetry config; falling back to defaults"),
+        ("getPermissionOptIns", "PermissionOptIns()", "corrupt permission opt-ins; falling back to defaults"),
+    ]:
+        anchor = text.find(f"suspend fun {fn_name}(context: Context):")
+        seg = text[anchor:anchor + 700] if anchor >= 0 else ""
+        rpt.check(anchor >= 0,
+                  f"{rel}: {fn_name}(context) present (fail-soft guard anchor)",
+                  f"{rel}: {fn_name}(context) missing -- fail-soft guard anchor not found")
+        chain = [
+            "return try {",
+            "decodeFromString<",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            f'Log.w(TAG, "{log_msg}", e)',
+            default_ctor,
+        ]
+        idxs = []
+        pos = 0
+        for needle in chain:
+            i = seg.find(needle, pos)
+            idxs.append(i)
+            if i < 0:
+                break
+            pos = i + len(needle)
+        rpt.check(bool(seg) and len(idxs) == len(chain) and all(i >= 0 for i in idxs),
+                  f"{rel}: {fn_name} decode try < CE rethrow < generic Log.w/default ({default_ctor})",
+                  f"{rel}: {fn_name} fail-soft chain broken {list(zip(chain, idxs))} -- corrupt JSON must log and default, and CancellationException must rethrow")
+        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 1,
+                  f"{rel}: {fn_name} rethrows CancellationException before generic catch",
+                  f"{rel}: {fn_name} missing CancellationException rethrow -- coroutine cancellation must not be swallowed")
+
     rpt.check(rel in wf,
               f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
               f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
@@ -4547,11 +4584,13 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("corrupt inference config; falling back to defaults", "names the corrupt-JSON Log.w message"),
         ("inference apiKey unwrap failed; keeping config with empty apiKey", "names the inference unwrap Log.w message"),
         ("remote agent '${agent.name}' apiKey unwrap failed; keeping agent with empty apiKey", "names the per-agent unwrap Log.w message"),
+        ("corrupt telemetry config; falling back to defaults", "names the telemetry Log.w message"),
+        ("corrupt permission opt-ins; falling back to defaults", "names the permission opt-ins Log.w message"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: datastore fail-soft bullet {label}",
-                  f"README.md: missing datastore fail-soft bullet {label} (task 85)")
+                  f"README.md: missing datastore fail-soft bullet {label} (task 85/88)")
 
 
 def check_secrets_and_readme(rpt, root):
@@ -6218,7 +6257,7 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract ProotManager guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract ProotManager guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86 layers) ---
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -6230,9 +6269,12 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("76", "names task 76 layer"),
         ("86", "names task 86 layer"),
         ("87", "names task 87 layer"),
+        ("88", "names task 88 layer"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
+        ("getTelemetryConfig()", "names getTelemetryConfig call site"),
+        ("getPermissionOptIns()", "names getPermissionOptIns call site"),
         ("AgentBridgeService", "names AgentBridgeService call site"),
         ("ProotManager", "names ProotManager setup path"),
         ("ensureReady", "names ensureReady suspend setup path"),

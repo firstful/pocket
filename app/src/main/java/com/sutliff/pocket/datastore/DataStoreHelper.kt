@@ -163,7 +163,10 @@ suspend fun getTelemetryConfig(context: Context): TelemetryConfig {
     return try {
         Json { ignoreUnknownKeys = true }
             .decodeFromString<TelemetryConfig>(jsonString)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
+        Log.w(TAG, "corrupt telemetry config; falling back to defaults", e)
         TelemetryConfig()
     }
 }
@@ -184,7 +187,10 @@ suspend fun getPermissionOptIns(context: Context): PermissionOptIns {
     return try {
         Json { ignoreUnknownKeys = true }
             .decodeFromString<PermissionOptIns>(jsonString)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
+        Log.w(TAG, "corrupt permission opt-ins; falling back to defaults", e)
         PermissionOptIns()
     }
 }
