@@ -462,16 +462,23 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
 
     fun editMessage(original: ChatMessage, newText: String) {
         if (newText.isBlank()) return
-        scope.launch {
-            // Replace the message content in the timeline
-            val idx = timeline.indexOfFirst { it is TimelineEntry.Msg && (it as TimelineEntry.Msg).message === original }
-            if (idx >= 0) {
-                val entry = timeline[idx] as TimelineEntry.Msg
-                timeline = timeline.toMutableList().apply {
-                    set(idx, entry.copy(message = entry.message.copy(content = newText)))
-                }
+        // Replace the message content in the timeline (composition-local
+        // visual state only; safe to apply synchronously).
+        val idx = timeline.indexOfFirst { it is TimelineEntry.Msg && (it as TimelineEntry.Msg).message === original }
+        if (idx >= 0) {
+            val entry = timeline[idx] as TimelineEntry.Msg
+            timeline = timeline.toMutableList().apply {
+                set(idx, entry.copy(message = entry.message.copy(content = newText)))
             }
-            // Persist to session
+        }
+        // Persist to session on the app-lifetime saver (116): disposing
+        // ChatScreen mid-persist previously cancelled the load/save, so the
+        // edit showed in the timeline then silently vanished on return.
+        // Persist stays best-effort exactly as before (112): a lost session,
+        // an identity-missed message, or a non-cancellation failure is a
+        // no-op persist and the edit still re-sends below; only cancellation
+        // propagates (the saver rethrows it too).
+        saver.save({
             try {
                 val session = sessionManager.loadSession(currentSessionId)
                 if (session != null) {
@@ -487,27 +494,43 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) { /* ignore */ }
-            Telemetry.log(context, "message_edit")
-            // Re-send to agent
-            inputText = newText
-            lastUserMessage = newText
-            streamJob = scope.launch { performSend(newText, null) }
+            true
+        }) { ok ->
+            if (ok) {
+                Telemetry.log(context, "message_edit")
+                // Re-send to agent
+                inputText = newText
+                lastUserMessage = newText
+                streamJob = scope.launch { performSend(newText, null) }
+            }
         }
     }
 
     fun newSession() {
-        scope.launch {
+        // Create + point current at the new session on the app-lifetime
+        // saver (116): disposing ChatScreen mid-create previously cancelled
+        // the create/current-id writes, losing the new session entirely.
+        var createdSession: ChatSession? = null
+        saver.save({
             val session = sessionManager.createSession()
-            currentSessionId = session.id
+            createdSession = session
             setCurrentSessionId(context, session.id)
-            timeline = emptyList()
-            toolCallStates = emptyMap()
-            streamingText = ""
-            errorMessage = null
-            refreshQueued(session.id)
-            refreshSessions()
-            showSessionDrawer = false
-            Telemetry.log(context, "session_new")
+            true
+        }) { ok ->
+            val session = createdSession
+            if (ok && session != null) {
+                currentSessionId = session.id
+                timeline = emptyList()
+                toolCallStates = emptyMap()
+                streamingText = ""
+                errorMessage = null
+                scope.launch {
+                    refreshQueued(session.id)
+                    refreshSessions()
+                }
+                showSessionDrawer = false
+                Telemetry.log(context, "session_new")
+            }
         }
     }
 
@@ -515,22 +538,40 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         if (sessionId.isBlank()) return
         showSessionDrawer = false
         if (sessionId == currentSessionId) return
-        scope.launch {
+        // Load + point current at the picked session on the app-lifetime
+        // saver (116): disposing ChatScreen mid-switch previously cancelled
+        // the current-id write, so the next visit resumed the previous
+        // session despite the drawer pick. A completed null load (not
+        // found) is told apart from a saver failure (thrown IO) via the
+        // captured session + ok flag: only the former is reported missing.
+        var loadedSession: ChatSession? = null
+        saver.save({
             val session = sessionManager.loadSession(sessionId)
-            if (session == null) {
-                errorMessage = "Session not found"
-                refreshSessions()
-                return@launch
+            loadedSession = session
+            if (session != null) {
+                setCurrentSessionId(context, session.id)
             }
-            currentSessionId = session.id
-            setCurrentSessionId(context, session.id)
-            applySession(session)
-            refreshQueued(session.id)
-            streamingText = ""
-            errorMessage = null
-            refreshSessions()
-            Telemetry.log(context, "session_switch")
-            if (isOnline && queuedMessages.isNotEmpty()) flushQueue()
+            true
+        }) { ok ->
+            val session = loadedSession
+            if (!ok) {
+                errorMessage = "Session load failed"
+                scope.launch { refreshSessions() }
+            } else if (session == null) {
+                errorMessage = "Session not found"
+                scope.launch { refreshSessions() }
+            } else {
+                currentSessionId = session.id
+                applySession(session)
+                streamingText = ""
+                errorMessage = null
+                scope.launch {
+                    refreshQueued(session.id)
+                    refreshSessions()
+                    Telemetry.log(context, "session_switch")
+                    if (isOnline && queuedMessages.isNotEmpty()) flushQueue()
+                }
+            }
         }
     }
 

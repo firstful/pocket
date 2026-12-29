@@ -6969,6 +6969,80 @@ def check_app_scoped_persistence(rpt, root):
                   f"README.md: session-delete bullet {label}",
                   f"README.md: missing session-delete bullet needle {needle!r} ({label})")
 
+    # --- Task 116: ChatScreen editMessage persist / newSession create+current /
+    #     loadSession switch+current writes must dispatch on the app-lifetime
+    #     saver, never rememberCoroutineScope: disposing ChatScreen mid-operation
+    #     cancelled them (edit vanished after showing in the timeline, new
+    #     session lost, drawer pick not kept as current). UI follow-ups ride
+    #     the alive-guarded saver result; the suspend refreshes keep a
+    #     composition scope.launch INSIDE the result (loads, 115 precedent).
+    #     A completed null load is reported not-found while a thrown load
+    #     failure (saver ok=false) reports load-failed -- told apart via the
+    #     captured loaded session. exportSession deliberately stays
+    #     composition-scoped (clipboard side-effect, no persisted state).
+    if chat is not None:
+        rpt.check(chat.count("saver.save({") >= 4,
+                  f"{chat_rel}: saver.save dispatches >=4 ChatScreen writes (delete + edit/new/load, task 116)",
+                  f"{chat_rel}: saver.save count {chat.count('saver.save({')} < 4 -- an edit/new/load write is not app-scoped (task 116)")
+        e = chat.find("fun editMessage(original: ChatMessage, newText: String) {")
+        eseg = chat[e:e + 3000] if e >= 0 else ""
+        i_esave = eseg.find("saver.save({")
+        i_eload = eseg.find("sessionManager.loadSession(currentSessionId)", i_esave) if i_esave >= 0 else -1
+        i_esess = eseg.find("sessionManager.saveSession(updated)", i_eload) if i_eload >= 0 else -1
+        i_eok = eseg.find("if (ok) {", i_esess) if i_esess >= 0 else -1
+        i_etel = eseg.find('Telemetry.log(context, "message_edit")', i_eok) if i_eok >= 0 else -1
+        i_erel = eseg.find("streamJob = scope.launch { performSend(newText, null) }", i_etel) if i_etel >= 0 else -1
+        rpt.check(0 <= i_esave < i_eload < i_esess < i_eok < i_etel < i_erel,
+                  f"{chat_rel}: editMessage persist runs inside saver.save; message_edit telemetry + relaunch ride the alive-guarded result",
+                  f"{chat_rel}: editMessage persist/result ordering broken -- edit persist is not app-scoped (task 116)")
+        rpt.check(i_esave > 0 and "scope.launch {" not in eseg[:i_esave],
+                  f"{chat_rel}: no composition-scope launch before the editMessage saver write (task 116)",
+                  f"{chat_rel}: a scope.launch precedes the editMessage saver write -- disposing mid-edit would cancel the persist (task 116)")
+        n = chat.find("fun newSession() {")
+        nseg = chat[n:n + 1600] if n >= 0 else ""
+        i_nsave = nseg.find("saver.save({")
+        i_ncreate = nseg.find("sessionManager.createSession()", i_nsave) if i_nsave >= 0 else -1
+        i_ncap = nseg.find("createdSession = session", i_ncreate) if i_ncreate >= 0 else -1
+        i_nset = nseg.find("setCurrentSessionId(context, session.id)", i_ncreate) if i_ncreate >= 0 else -1
+        i_nok = nseg.find("if (ok && session != null) {", i_nset) if i_nset >= 0 else -1
+        i_nlaunch = nseg.find("scope.launch {", i_nok) if i_nok >= 0 else -1
+        i_nref = nseg.find("refreshQueued(session.id)", i_nlaunch) if i_nlaunch >= 0 else -1
+        i_ntel = nseg.find('Telemetry.log(context, "session_new")', i_nok) if i_nok >= 0 else -1
+        rpt.check(0 <= i_nsave < i_ncreate < i_ncap < i_nset < i_nok < i_nlaunch < i_nref and i_nok < i_ntel,
+                  f"{chat_rel}: newSession create+capture+setCurrent run inside saver.save; reset/refresh/telemetry ride the alive-guarded result",
+                  f"{chat_rel}: newSession write/result ordering broken -- new-session create is not app-scoped (task 116)")
+        rpt.check(i_nsave > 0 and "scope.launch {" not in nseg[:i_nsave] and "var createdSession: ChatSession? = null" in nseg,
+                  f"{chat_rel}: no composition-scope launch before the newSession saver write; created session captured in outer var (task 116)",
+                  f"{chat_rel}: a scope.launch precedes the newSession saver write or the captured-session var is gone -- new session not app-scoped (task 116)")
+        ld = chat.find("fun loadSession(sessionId: String) {")
+        lseg = chat[ld:ld + 3000] if ld >= 0 else ""
+        i_lsave = lseg.find("saver.save({")
+        i_lload = lseg.find("sessionManager.loadSession(sessionId)", i_lsave) if i_lsave >= 0 else -1
+        i_lcap = lseg.find("loadedSession = session", i_lload) if i_lload >= 0 else -1
+        i_lset = lseg.find("setCurrentSessionId(context, session.id)", i_lload) if i_lload >= 0 else -1
+        i_lok = lseg.find("if (!ok) {", i_lset) if i_lset >= 0 else -1
+        i_lfail = lseg.find('errorMessage = "Session load failed"', i_lok) if i_lok >= 0 else -1
+        i_lnf = lseg.find('errorMessage = "Session not found"', i_lfail) if i_lfail >= 0 else -1
+        i_lapply = lseg.find("applySession(session)", i_lnf) if i_lnf >= 0 else -1
+        i_lref = lseg.find("refreshQueued(session.id)", i_lapply) if i_lapply >= 0 else -1
+        i_ltel = lseg.find('Telemetry.log(context, "session_switch")', i_lref) if i_lref >= 0 else -1
+        i_lflush = lseg.find("flushQueue()", i_ltel) if i_ltel >= 0 else -1
+        rpt.check(0 <= i_lsave < i_lload < i_lcap < i_lset < i_lok < i_lfail < i_lnf < i_lapply < i_lref < i_ltel < i_lflush,
+                  f"{chat_rel}: loadSession load+capture+setCurrent run inside saver.save; thrown failure (load-failed) told apart from completed null (not-found); apply/refresh/telemetry/flush ride the result",
+                  f"{chat_rel}: loadSession write/result ordering broken -- session switch is not app-scoped or not-found/failure conflated (task 116)")
+        rpt.check(i_lsave > 0 and "scope.launch {" not in lseg[:i_lsave] and "var loadedSession: ChatSession? = null" in lseg,
+                  f"{chat_rel}: no composition-scope launch before the loadSession saver write; loaded session captured in outer var (task 116)",
+                  f"{chat_rel}: a scope.launch precedes the loadSession saver write or the captured-session var is gone -- session switch not app-scoped (task 116)")
+    for needle, label in [
+        ("Session edit/new/switch survives navigation (116)", "names the task-116 shipped clause"),
+        ("editMessage", "names editMessage"),
+        ("newSession", "names newSession"),
+        ("loadSession", "names loadSession"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: session edit/new/switch bullet {label}",
+                  f"README.md: missing session edit/new/switch bullet needle {needle!r} ({label})")
+
 
 def check_bridge_session_admission(rpt, root):
     """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
