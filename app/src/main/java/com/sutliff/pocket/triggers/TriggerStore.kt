@@ -111,8 +111,8 @@ object TriggerStore {
     )
 
     suspend fun load(context: Context): List<TriggerRule> {
-        val raw = context.dataStore.data.first()[KEY] ?: return defaultRules()
         return try {
+            val raw = context.dataStore.data.first()[KEY] ?: return defaultRules()
             json.decodeFromString<List<TriggerRule>>(raw)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

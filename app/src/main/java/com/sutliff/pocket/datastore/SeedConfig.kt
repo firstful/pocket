@@ -13,6 +13,7 @@ import com.sutliff.pocket.data.PermissionOptIns
 import com.sutliff.pocket.data.RemoteAgent
 import com.sutliff.pocket.data.TelemetryConfig
 import com.sutliff.pocket.tools.BoundedProcessOutput
+import android.util.Log
 
 /**
  * Optional first-launch seed config.
@@ -46,6 +47,8 @@ data class SeedConfig(
     val permissions: PermissionOptIns? = null
 )
 
+private const val TAG = "SeedConfig"
+
 private val SEEDED_VERSION_KEY = stringPreferencesKey("applied_seed_version")
 
 /**
@@ -56,8 +59,14 @@ private val SEEDED_VERSION_KEY = stringPreferencesKey("applied_seed_version")
 val IMPORTED_VERSION_KEY = stringPreferencesKey("applied_import_version")
 
 /** Version of the most recently applied imported config, or null if never. */
-suspend fun appliedImportVersion(context: Context): String? =
+suspend fun appliedImportVersion(context: Context): String? = try {
     context.dataStore.data.first()[IMPORTED_VERSION_KEY]
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.w(TAG, "applied import version DataStore read failed; falling back to null", e)
+    null
+}
 
 /**
  * Apply `assets/config.seed.json` if present and its seedVersion differs from the
@@ -87,7 +96,14 @@ suspend fun seedConfigIfPresent(context: Context) {
     }
 
     val version = seed.seedVersion ?: "1"
-    val applied = context.dataStore.data.first()[SEEDED_VERSION_KEY] ?: ""
+    val applied = try {
+        context.dataStore.data.first()[SEEDED_VERSION_KEY] ?: ""
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "seed version DataStore read failed; skipping seed apply", e)
+        return // fail closed: do not risk reapplying or crashing startup on IO
+    }
     if (applied == version) return // already applied this version
 
     seed.inference?.let { saveInferenceConfig(context, it) }
@@ -138,7 +154,14 @@ suspend fun applyImportedConfig(
     }
 
     val version = seed.seedVersion ?: "1"
-    val applied = context.dataStore.data.first()[IMPORTED_VERSION_KEY] ?: ""
+    val applied = try {
+        context.dataStore.data.first()[IMPORTED_VERSION_KEY] ?: ""
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "imported version DataStore read failed; treating as unapplied", e)
+        "" // explicit user action: prefer proceeding over blocking on transient read failure
+    }
     if (!force && applied == version) {
         return false // already applied this imported version — no-op
     }

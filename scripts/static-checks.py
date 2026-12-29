@@ -4726,6 +4726,126 @@ def check_datastore_inference_config_fail_soft(rpt, root):
                   f"{rel}: {fn_name} wraps dataStore.data.first() in try < CE rethrow < generic Log.w/default",
                   f"{rel}: {fn_name} DataStore read guard broken {list(zip(read_chain, idxs))} -- IO/corruption must not crash callers")
 
+    # Task 102: SeedConfig.kt and TriggerStore.kt DataStore .first() reads must be
+    # guarded (CE rethrow + Log.w + safe fallback). SeedConfig runs at startup /
+    # explicit import so an unguarded .first() can crash onCreate or the import
+    # screen on DataStore IO/corruption; TriggerStore.load() had .first() outside
+    # its decode try so IO escaped the fail-closed path (task 82 intent broken).
+    seed_rel = f"{pkg}/datastore/SeedConfig.kt"
+    seed = read_text(root, seed_rel)
+    if seed is None:
+        rpt.fail(f"{seed_rel} MISSING (datastore first-read guard task 102)")
+    else:
+        rpt.check('import android.util.Log' in seed,
+                  f"{seed_rel}: imports android.util.Log (DataStore read failure warnings)",
+                  f"{seed_rel}: missing android.util.Log import -- DataStore read failures must be logged")
+        rpt.check('private const val TAG = "SeedConfig"' in seed,
+                  f"{seed_rel}: defines private const TAG SeedConfig",
+                  f"{seed_rel}: missing SeedConfig TAG const")
+        # appliedImportVersion: return null on read failure
+        aiv_anchor = seed.find("suspend fun appliedImportVersion(context: Context): String? = try {")
+        aiv_seg = seed[aiv_anchor:aiv_anchor + 450] if aiv_anchor >= 0 else ""
+        aiv_chain = [
+            "suspend fun appliedImportVersion(context: Context): String? = try {",
+            "context.dataStore.data.first()[IMPORTED_VERSION_KEY]",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            'Log.w(TAG, "applied import version DataStore read failed; falling back to null", e)',
+            "null",
+        ]
+        idxs = []; pos = 0
+        for needle in aiv_chain:
+            i = aiv_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(aiv_seg) and len(idxs) == len(aiv_chain) and all(i >= 0 for i in idxs),
+                  f"{seed_rel}: appliedImportVersion wraps dataStore.data.first() in try < CE rethrow < Log.w/null",
+                  f"{seed_rel}: appliedImportVersion DataStore read guard broken {list(zip(aiv_chain, idxs))} -- IO/corruption must not crash callers")
+        # seedConfigIfPresent: skip seed apply on read failure (no-op, no startup crash/reapply risk)
+        scp_anchor = seed.find("val applied = try {")
+        scp_seg = seed[scp_anchor:scp_anchor + 500] if scp_anchor >= 0 else ""
+        scp_chain = [
+            "val applied = try {",
+            "context.dataStore.data.first()[SEEDED_VERSION_KEY] ?: \"\"",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            'Log.w(TAG, "seed version DataStore read failed; skipping seed apply", e)',
+            "return // fail closed: do not risk reapplying or crashing startup on IO",
+        ]
+        idxs = []; pos = 0
+        for needle in scp_chain:
+            i = scp_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(scp_seg) and len(idxs) == len(scp_chain) and all(i >= 0 for i in idxs),
+                  f"{seed_rel}: seedConfigIfPresent wraps seed version first() in try < CE rethrow < Log.w/return-no-op",
+                  f"{seed_rel}: seedConfigIfPresent seed-version read guard broken {list(zip(scp_chain, idxs))} -- startup must not crash/reapply on DataStore IO")
+        # applyImportedConfig: treat as unapplied on read failure (explicit user action may proceed)
+        aic_anchor = seed.find("    val applied = try {", scp_anchor + 1 if scp_anchor >= 0 else 0)
+        aic_seg = seed[aic_anchor:aic_anchor + 550] if aic_anchor >= 0 else ""
+        aic_chain = [
+            "val applied = try {",
+            "context.dataStore.data.first()[IMPORTED_VERSION_KEY] ?: \"\"",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            'Log.w(TAG, "imported version DataStore read failed; treating as unapplied", e)',
+            "\"\" // explicit user action: prefer proceeding over blocking on transient read failure",
+        ]
+        idxs = []; pos = 0
+        for needle in aic_chain:
+            i = aic_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(aic_seg) and len(idxs) == len(aic_chain) and all(i >= 0 for i in idxs),
+                  f"{seed_rel}: applyImportedConfig wraps imported version first() in try < CE rethrow < Log.w/treat-unapplied",
+                  f"{seed_rel}: applyImportedConfig imported-version read guard broken {list(zip(aic_chain, idxs))} -- explicit import must not crash on DataStore IO")
+        rpt.check(seed.count("kotlinx.coroutines.CancellationException") >= 4,
+                  f"{seed_rel}: CancellationException rethrow present for all DataStore .first() read guards (+ existing catches)",
+                  f"{seed_rel}: expected >=4 CancellationException mentions -- each read guard must rethrow CE")
+        rpt.check(seed.count("dataStore.data.first()") == 3,
+                  f"{seed_rel}: exactly 3 dataStore.data.first() reads (all guarded: appliedImportVersion/seedConfigIfPresent/applyImportedConfig)",
+                  f"{seed_rel}: expected exactly 3 dataStore.data.first() reads but found {seed.count('dataStore.data.first()')} -- unguarded read added?")
+        rpt.check(seed_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {seed_rel} (datastore first-read guard task 102)",
+                  f".gitea/workflows/static-checks.yaml: missing {seed_rel} watch -- the first-read guard would not run on changes there")
+
+    trig_rel = f"{pkg}/triggers/TriggerStore.kt"
+    trig = read_text(root, trig_rel)
+    if trig is None:
+        rpt.fail(f"{trig_rel} MISSING (trigger-store DataStore first-read guard task 102)")
+    else:
+        load_anchor = trig.find("suspend fun load(context: Context): List<TriggerRule> {")
+        load_seg = trig[load_anchor:load_anchor + 900] if load_anchor >= 0 else ""
+        # .first() must be inside the try that fails closed (not before it)
+        trig_chain = [
+            "return try {",
+            "context.dataStore.data.first()[KEY] ?: return defaultRules()",
+            "json.decodeFromString<List<TriggerRule>>(raw)",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            'Log.w(TAG, "corrupt trigger rules; failing closed with no rules", e)',
+            "emptyList()",
+        ]
+        idxs = []; pos = 0
+        for needle in trig_chain:
+            i = load_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(load_seg) and len(idxs) == len(trig_chain) and all(i >= 0 for i in idxs),
+                  f"{trig_rel}: load() reads dataStore.data.first() inside try < CE rethrow < generic fail-closed (task 102)",
+                  f"{trig_rel}: load() DataStore read not guarded inside fail-closed try {list(zip(trig_chain, idxs))} -- IO must fail closed, not escape")
+        # No unguarded .first() outside the try: the only .first() is the one in the chain.
+        rpt.check(trig.count("dataStore.data.first()") == 1,
+                  f"{trig_rel}: exactly one dataStore.data.first() read (guarded inside load try)",
+                  f"{trig_rel}: expected exactly 1 dataStore.data.first() but found {trig.count('dataStore.data.first()')} -- unguarded read?")
+        rpt.check(trig_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {trig_rel} (trigger-store first-read guard task 102)",
+                  f".gitea/workflows/static-checks.yaml: missing {trig_rel} watch -- the first-read guard would not run on changes there")
+
     rpt.check(rel in wf,
               f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
               f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
@@ -4742,6 +4862,9 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("remote agents DataStore read failed; falling back to empty registry", "names the remote-agents read Log.w message"),
         ("telemetry config DataStore read failed; falling back to defaults", "names the telemetry read Log.w message"),
         ("permission opt-ins DataStore read failed; falling back to defaults", "names the permission opt-ins read Log.w message"),
+        ("applied import version DataStore read failed; falling back to null", "names the applied-import-version read Log.w message (task 102)"),
+        ("seed version DataStore read failed; skipping seed apply", "names the seed-version read Log.w message (task 102)"),
+        ("imported version DataStore read failed; treating as unapplied", "names the imported-version read Log.w message (task 102)"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,
