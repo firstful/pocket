@@ -199,7 +199,17 @@ class FsWriteTool : Tool {
                 ?: return "Error: sandbox unavailable (app context missing)"
             val file = resolveSandboxPath(path, app)
             file.parentFile?.mkdirs()
-            java.io.FileWriter(file, append).use { it.write(content) }
+            if (append) {
+                // Append keeps the streaming writer: an atomic rewrite
+                // would need an unbounded read of the existing content
+                // first. Append never truncates, so a crash mid-append
+                // preserves the prior content (task 117).
+                java.io.FileWriter(file, true).use { it.write(content) }
+            } else {
+                // Overwrite atomically (task 117): a crash mid-write
+                // keeps the previous complete file instead of tearing it.
+                AtomicFileWrite.writeTextAtomic(file, content)
+            }
             "Wrote ${content.length} chars to $path"
         } catch (e: Exception) {
             "Error: ${e.message}"

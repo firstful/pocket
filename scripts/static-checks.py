@@ -2548,6 +2548,37 @@ def check_atomic_store_writes(rpt, root):
                   f"{outbox_rel}: hands the write to AtomicFileWrite (no hand-rolled fixed tmp.left)",
                   f"{outbox_rel}: still hand-rolls a fixed-name tmp file -- should use AtomicFileWrite.writeTextAtomic")
 
+    # Task 117: fs_write overwrite must be atomic in BOTH implementations
+    # (AndroidTools live tool + ToolRegistry FsWriteTool). Overwrite routes
+    # through AtomicFileWrite.writeTextAtomic; append keeps the streaming
+    # FileWriter(file, true) (never truncates; an atomic rewrite would need
+    # an unbounded read first). Segment-scoped to the fs_write execute body
+    # (anchored on the unique append-arg read); the truncating-var form is
+    # forbidden file-wide (the only FileWriter sites in these files are
+    # fs_write, grep-verified).
+    for rel in (f"{pkg}/tools/AndroidTools.kt", f"{pkg}/tools/ToolRegistry.kt"):
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (fs_write atomic guard)")
+        else:
+            seg_start = text.find('val append = args["append"]')
+            seg = text[seg_start:seg_start + 1500] if seg_start >= 0 else ""
+            i_branch = seg.find("if (append)")
+            i_append = seg.find("java.io.FileWriter(file, true)")
+            i_atomic = seg.find("AtomicFileWrite.writeTextAtomic(file, content)")
+            rpt.check(seg_start >= 0 and 0 <= i_branch < i_append < i_atomic,
+                      f"{rel}: fs_write append branch (FileWriter(file, true)) then atomic overwrite (AtomicFileWrite.writeTextAtomic(file, content)) in order",
+                      f"{rel}: fs_write segment missing/reordered append-then-atomic branches -- overwrite must route through AtomicFileWrite and append must keep FileWriter(file, true)")
+            rpt.check("FileWriter(file, append)" not in text and text.count("java.io.FileWriter(") == 1,
+                      f"{rel}: truncating FileWriter(file, append) form gone; exactly one streaming FileWriter (the append branch)",
+                      f"{rel}: truncating fs_write writer restored -- overwrite would tear the workspace file on crash mid-write")
+            rpt.check(f"'{rel}'" in wf,
+                      f"static-checks.yaml: watches {rel}",
+                      f"static-checks.yaml: missing watch for {rel} -- fs_write atomic regressions would not run this guard")
+    rpt.check("fs_write overwrite is atomic (117)" in readme,
+              "README.md: documents fs_write atomic overwrite (task 117)",
+              "README.md: missing the fs_write atomic-overwrite (117) shipped bullet")
+
     for rel in (helper_rel, mgr_rel, outbox_rel, tlog_rel, inv_rel):
         rpt.check(f"'{rel}'" in wf,
                   f"static-checks.yaml: watches {rel}",
