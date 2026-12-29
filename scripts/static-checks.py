@@ -6290,6 +6290,73 @@ def check_proot_marker_atomic_writes(rpt, root):
                   f"README.md: missing proot marker atomic-write note {label} (task 96)")
 
 
+def check_service_scope_lifecycle(rpt, root):
+    """Every Service owning a CoroutineScope(SupervisorJob) must cancel it on destroy.
+
+    A Service that creates a CoroutineScope(SupervisorJob + IO) but never
+    cancels it in onDestroy() leaks the scope and in-flight coroutines when the
+    service is unbound/destroyed (task 97). Guard generically: any
+    app/src/main/java Kotlin class extending a *Service* that declares a
+    CoroutineScope(SupervisorJob...) field must override onDestroy() and cancel
+    that scope, and must call super.onDestroy(). Workflow watches and README are
+    pinned so the guard runs on relevant pushes.
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    svc_dir = root / "app/src/main/java"
+    offenders = []
+    checked = 0
+    if svc_dir.is_dir():
+        for p in sorted(svc_dir.rglob("*.kt")):
+            try:
+                t = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            # Service class (extends *Service, incl. NotificationListenerService)
+            # that owns a SupervisorJob-backed CoroutineScope field.
+            if not re.search(r"class\s+\w+\s*:\s*[\w.]*Service\b", t):
+                continue
+            if "CoroutineScope(SupervisorJob" not in t:
+                continue
+            checked += 1
+            rel = str(p.relative_to(root))
+            rpt.check("override fun onDestroy()" in t,
+                      f"{rel}: Service with CoroutineScope(SupervisorJob) overrides onDestroy()",
+                      f"{rel}: Service declares a CoroutineScope(SupervisorJob) field but does not override onDestroy() -- scope/coroutines leak on service teardown (task 97)")
+            # cancel the scope (scope.cancel() or scope?.cancel())
+            has_cancel = bool(re.search(r"\bscope\??\.cancel\(\)", t))
+            rpt.check(has_cancel,
+                      f"{rel}: onDestroy cancels the CoroutineScope (scope.cancel())",
+                      f"{rel}: Service overrides/owns a CoroutineScope but never calls scope.cancel() -- in-flight coroutines leak on destroy (task 97)")
+            rpt.check("super.onDestroy()" in t,
+                      f"{rel}: onDestroy() calls super.onDestroy()",
+                      f"{rel}: onDestroy() missing super.onDestroy() call (task 97)")
+            # cancel must appear inside onDestroy (not just anywhere) -- structural ordering
+            od_idx = t.find("override fun onDestroy()")
+            cancel_idx = t.find(".cancel()", od_idx) if od_idx != -1 else -1
+            super_idx = t.find("super.onDestroy()", od_idx) if od_idx != -1 else -1
+            rpt.check(od_idx != -1 and cancel_idx > od_idx and super_idx > od_idx,
+                      f"{rel}: scope.cancel() and super.onDestroy() are inside onDestroy()",
+                      f"{rel}: scope.cancel()/super.onDestroy() must appear inside onDestroy() body (task 97)")
+            # Workflow watch so the guard runs when this service changes.
+            rpt.check(rel in wf,
+                      f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (service scope lifecycle guard)",
+                      f".gitea/workflows/static-checks.yaml: missing {rel} watch -- service scope lifecycle guard would not run on relevant pushes (task 97)")
+    rpt.check(checked >= 2,
+              f"service scope lifecycle guard: found >=2 Service(s) with CoroutineScope(SupervisorJob) ({checked} found)",
+              f"service scope lifecycle guard: expected >=2 Services with CoroutineScope(SupervisorJob) (AgentBridgeService, NotificationTriggerService) but found {checked} -- guard may be scanning wrong tree")
+
+    for needle, label in [
+        ("Service scope cancelled on destroy (97)", "names service-scope-on-destroy rule (97)"),
+        ("triggers/NotificationTriggerService.kt", "names NotificationTriggerService"),
+        ("scope.cancel()", "names scope.cancel()"),
+        ("bridge/AgentBridgeService.kt", "names AgentBridgeService as precedent"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: service scope lifecycle note {label}",
+                  f"README.md: missing service scope lifecycle note {label} (task 97)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -6966,6 +7033,7 @@ def main(argv=None):
     check_trigger_store_fail_closed(rpt, root)
     check_datastore_inference_config_fail_soft(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
+    check_service_scope_lifecycle(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)
     check_runblocking_allowlist(rpt, root)
