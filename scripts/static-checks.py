@@ -4802,9 +4802,38 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         rpt.check(bool(aic_seg) and len(idxs) == len(aic_chain) and all(i >= 0 for i in idxs),
                   f"{seed_rel}: applyImportedConfig wraps imported version first() in try < CE rethrow < Log.w/treat-unapplied",
                   f"{seed_rel}: applyImportedConfig imported-version read guard broken {list(zip(aic_chain, idxs))} -- explicit import must not crash on DataStore IO")
-        rpt.check(seed.count("kotlinx.coroutines.CancellationException") >= 4,
-                  f"{seed_rel}: CancellationException rethrow present for all DataStore .first() read guards (+ existing catches)",
-                  f"{seed_rel}: expected >=4 CancellationException mentions -- each read guard must rethrow CE")
+        # Task 103: seedConfigIfPresent() must not crash startup when a save/edit
+        # fails (DataStore IO / Keystore / etc.). The apply block (4 save* calls +
+        # final SEEDED_VERSION_KEY edit) is wrapped in try/CE-rethrow/generic-catch
+        # that logs and returns without marking the version applied, so the seed is
+        # retried next launch. Version key stays unapplied on any non-CE failure.
+        scp_apply_anchor = seed.find("try {\n        seed.inference?.let { saveInferenceConfig(context, it) }")
+        scp_apply_seg = seed[scp_apply_anchor:scp_apply_anchor + 900] if scp_apply_anchor >= 0 else ""
+        scp_apply_chain = [
+            "try {",
+            "seed.inference?.let { saveInferenceConfig(context, it) }",
+            "seed.remoteAgents?.let { saveRemoteAgents(context, it) }",
+            "seed.telemetry?.let { saveTelemetryConfig(context, it) }",
+            "seed.permissions?.let { savePermissionOptIns(context, it) }",
+            "context.dataStore.edit { prefs ->",
+            "prefs[SEEDED_VERSION_KEY] = version",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            'Log.w(TAG, "seed apply failed; leaving version unapplied for retry next launch", e)',
+            "return",
+        ]
+        idxs = []; pos = 0
+        for needle in scp_apply_chain:
+            i = scp_apply_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(scp_apply_seg) and len(idxs) == len(scp_apply_chain) and all(i >= 0 for i in idxs),
+                  f"{seed_rel}: seedConfigIfPresent wraps save*/edit apply in try < CE rethrow < Log.w/return (version unapplied for retry)",
+                  f"{seed_rel}: seedConfigIfPresent save/edit apply guard broken {list(zip(scp_apply_chain, idxs))} -- startup must not crash on seed apply DataStore IO (task 103)")
+        rpt.check(seed.count("kotlinx.coroutines.CancellationException") >= 5,
+                  f"{seed_rel}: CancellationException rethrow present for all DataStore .first() read guards + seed apply guard (+ existing catches)",
+                  f"{seed_rel}: expected >=5 CancellationException mentions -- each read/apply guard must rethrow CE")
         rpt.check(seed.count("dataStore.data.first()") == 3,
                   f"{seed_rel}: exactly 3 dataStore.data.first() reads (all guarded: appliedImportVersion/seedConfigIfPresent/applyImportedConfig)",
                   f"{seed_rel}: expected exactly 3 dataStore.data.first() reads but found {seed.count('dataStore.data.first()')} -- unguarded read added?")
@@ -4865,6 +4894,7 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("applied import version DataStore read failed; falling back to null", "names the applied-import-version read Log.w message (task 102)"),
         ("seed version DataStore read failed; skipping seed apply", "names the seed-version read Log.w message (task 102)"),
         ("imported version DataStore read failed; treating as unapplied", "names the imported-version read Log.w message (task 102)"),
+        ("seed apply failed; leaving version unapplied for retry next launch", "names the seed-apply save/edit Log.w message (task 103)"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,

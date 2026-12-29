@@ -106,13 +106,22 @@ suspend fun seedConfigIfPresent(context: Context) {
     }
     if (applied == version) return // already applied this version
 
-    seed.inference?.let { saveInferenceConfig(context, it) }
-    seed.remoteAgents?.let { saveRemoteAgents(context, it) }
-    seed.telemetry?.let { saveTelemetryConfig(context, it) }
-    seed.permissions?.let { savePermissionOptIns(context, it) }
+    try {
+        seed.inference?.let { saveInferenceConfig(context, it) }
+        seed.remoteAgents?.let { saveRemoteAgents(context, it) }
+        seed.telemetry?.let { saveTelemetryConfig(context, it) }
+        seed.permissions?.let { savePermissionOptIns(context, it) }
 
-    context.dataStore.edit { prefs ->
-        prefs[SEEDED_VERSION_KEY] = version
+        // Mark applied LAST — any exception above leaves the version unapplied so
+        // the seed is retried next launch (no startup crash on DataStore IO).
+        context.dataStore.edit { prefs ->
+            prefs[SEEDED_VERSION_KEY] = version
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "seed apply failed; leaving version unapplied for retry next launch", e)
+        return
     }
 }
 
