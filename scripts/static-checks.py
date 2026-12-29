@@ -4966,7 +4966,7 @@ def check_agent_session_stream_collect_guard(rpt, root):
 
     # --- Main chat loop: broken stream must not execute partial tool calls / fake completion ---
     main_anchor = text.find("var streamError: String? = null")
-    main_seg = text[main_anchor:main_anchor + 3200] if main_anchor >= 0 else ""
+    main_seg = text[main_anchor:main_anchor + 3800] if main_anchor >= 0 else ""
     i_decl = main_seg.find("var streamError: String? = null")
     i_collect = main_seg.find("stream.collect { chunk ->")
     i_inner_cancel = main_seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
@@ -4981,7 +4981,8 @@ def check_agent_session_stream_collect_guard(rpt, root):
     i_partial = main_seg.find("val partial = contentBuilder.toString()", i_guard) if i_guard >= 0 else -1
     i_save = main_seg.find("saveCurrentSession()", i_guard) if i_guard >= 0 else -1
     # Standalone return (not a comment). Use a distinctive indentation+newline.
-    i_return = main_seg.find("                return\n            }", i_save) if i_save >= 0 else -1
+    # (Indented inside try{ while{ ... } } after task 89 wrapped the main loop.)
+    i_return = main_seg.find("                    return\n                }", i_save) if i_save >= 0 else -1
     i_tool_empty = main_seg.find("if (toolCalls.isEmpty()) {")
     rpt.check(0 <= i_decl < i_collect < i_inner_cancel < i_inner_rethrow < i_inner_err < i_outer_cancel < i_outer_rethrow < i_outer_err < i_seterr < i_guard < i_partial < i_save < i_return < i_tool_empty,
               f"{rel}: main loop stream.collect rethrows CancellationException (inner+outer), captures streamError, and returns after persisting partial before tool-call handling",
@@ -5064,6 +5065,74 @@ def check_max_rounds_limit_fallthrough(rpt, root):
     rpt.check("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt" in wf,
               ".gitea/workflows/static-checks.yaml: push trigger watches HeadlessAgentRuntime.kt (max-rounds limit guard)",
               ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- max-rounds limit guard would not run on relevant pushes")
+
+
+def check_agent_session_main_idle_finally(rpt, root):
+    """AgentSessionManager.run() main (non-rook) path must always reset status to IDLE.
+
+    The @rook remote path already had a try/finally calling onStatus(AgentStatus.IDLE).
+    The main gateway loop did not: the streamError early return, the no-tool-calls
+    normal return, and the maxRounds fall-through all exited without resetting status,
+    leaving the UI/status observer stuck in SENDING/WAITING/STREAMING. (Task 89.)
+    Guard pins: rook finally remains, and the main loop is wrapped in try/finally that
+    calls onStatus(AgentStatus.IDLE) covering every exit.
+    """
+    am_rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    am = read_text(root, am_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    if am is None:
+        rpt.fail(f"{am_rel} MISSING (main-path IDLE finally guard)")
+        return
+
+    idle = "onStatus(AgentStatus.IDLE)"
+    rpt.check(am.count(idle) >= 2,
+              f"{am_rel}: onStatus(AgentStatus.IDLE) appears >=2 times (rook finally + main-path finally)",
+              f"{am_rel}: onStatus(AgentStatus.IDLE) appears {am.count(idle)} times (expected >=2) -- main path may exit without resetting status")
+
+    # Rook path: finally + IDLE remains, before the main config setup.
+    rook_collect = "client.streamResponses(rookInput, onPhase = onStatus).collect"
+    i_rook_collect = am.find(rook_collect)
+    i_main_setup = am.find("val config = currentConfig")
+    rpt.check(i_rook_collect >= 0 and i_main_setup > i_rook_collect,
+              f"{am_rel}: rook collect and main config setup anchors present in order",
+              f"{am_rel}: missing/ misordered anchors for rook/main path split (rook collect or main config setup)")
+    if i_rook_collect >= 0 and i_main_setup > i_rook_collect:
+        rook_seg = am[i_rook_collect:i_main_setup]
+        i_finally = rook_seg.find("} finally {")
+        i_idle = rook_seg.find(idle)
+        i_return = rook_seg.find("return", i_idle) if i_idle >= 0 else -1
+        rpt.check(i_finally >= 0 and i_idle > i_finally and i_return > i_idle,
+                  f"{am_rel}: @rook path keeps finally {{ onStatus(AgentStatus.IDLE) }} before return",
+                  f"{am_rel}: @rook path lost its finally/onStatus(IDLE) guard (regression)")
+
+    # Main path: try wraps the while loop, and a finally+IDLE covers the
+    # limit-reached fallthrough / normal returns / streamError return.
+    i_wire = am.find("var wireMessages: List<ChatMessage> = messagesForModel")
+    i_while = am.find("while (rounds < maxRounds) {")
+    i_try_main = am.find("try {", i_wire) if i_wire >= 0 else -1
+    i_limit = am.find('val limitMsg = ChatMessage(')
+    i_limit_save = am.find("saveCurrentSession()", i_limit) if i_limit >= 0 else -1
+    # The main-path finally must come after the limit save (covers fallthrough).
+    i_main_finally = am.find("} finally {", i_limit_save) if i_limit_save >= 0 else -1
+    i_main_idle = am.find(idle, i_main_finally) if i_main_finally >= 0 else -1
+    # try must be the one immediately wrapping the while (not some earlier try like the rook path).
+    rpt.check(i_wire >= 0 and i_try_main > i_wire and i_while > i_try_main and (i_while - i_try_main) < 120,
+              f"{am_rel}: main loop is wrapped by try {{ immediately before while (rounds < maxRounds) }}",
+              f"{am_rel}: main loop is not wrapped in try {{ -- streamError/no-tool-calls/maxRounds exits can skip IDLE status reset")
+    rpt.check(i_limit >= 0 and i_limit_save > i_limit and i_main_finally > i_limit_save and i_main_idle > i_main_finally,
+              f"{am_rel}: main path finally {{ onStatus(AgentStatus.IDLE) }} comes after limit-reached save (covers all exits)",
+              f"{am_rel}: main path missing finally/onStatus(IDLE) after limit-reached save -- status may stay stuck after exits")
+    # The main finally must be the one that closes run() scope for the non-rook path:
+    # it should appear after the tool-loop/limit block and before deriveTitle().
+    i_derive = am.find("private fun deriveTitle(")
+    rpt.check(i_main_finally >= 0 and i_derive > i_main_finally and i_main_idle < i_derive,
+              f"{am_rel}: main-path IDLE finally is inside run() (before deriveTitle)",
+              f"{am_rel}: main-path IDLE finally not positioned before deriveTitle() as expected")
+
+    # Workflow watches AgentSessionManager.kt (defense-in-depth; also asserted elsewhere).
+    rpt.check("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches AgentSessionManager.kt (main-path IDLE finally guard)",
+              ".gitea/workflows/static-checks.yaml: missing AgentSessionManager.kt watch -- main-path IDLE finally guard would not run on relevant pushes")
 
 
 def check_tool_execute_io_dispatch(rpt, root):
@@ -6528,6 +6597,7 @@ def main(argv=None):
     check_headless_stream_collect_guard(rpt, root)
     check_agent_session_stream_collect_guard(rpt, root)
     check_max_rounds_limit_fallthrough(rpt, root)
+    check_agent_session_main_idle_finally(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)

@@ -275,138 +275,142 @@ class AgentSessionManager(private val context: Context) {
         // Wire list: never persisted, rebuilt each run() so it never leaks into session JSON.
         var wireMessages: List<ChatMessage> = messagesForModel
 
-        while (rounds < maxRounds) {
-            val stream = client.streamChat(wireMessages, tools, onPhase = onStatus)
+        try {
+            while (rounds < maxRounds) {
+                val stream = client.streamChat(wireMessages, tools, onPhase = onStatus)
 
-            // Tool calls arrive as fragmented deltas (id+name first, then argument tails,
-            // possibly with blank ids). Accumulate them per call, in arrival order, so the UI
-            // and the persisted assistant message both see complete, valid JSON arguments.
-            val toolCalls = LinkedHashMap<String, ToolCall>()
-            var lastToolId: String? = null
-            var autoIdCounter = 0
+                // Tool calls arrive as fragmented deltas (id+name first, then argument tails,
+                // possibly with blank ids). Accumulate them per call, in arrival order, so the UI
+                // and the persisted assistant message both see complete, valid JSON arguments.
+                val toolCalls = LinkedHashMap<String, ToolCall>()
+                var lastToolId: String? = null
+                var autoIdCounter = 0
 
-            contentBuilder = StringBuilder()
-            var streamError: String? = null
-            try {
-                stream.collect { chunk ->
-                    try {
-                        chunk.choices.firstOrNull()?.delta?.let { delta ->
-                            delta.content?.let {
-                                val appended = StreamContentPolicy.appendBounded(contentBuilder, it)
-                                if (appended.isNotEmpty()) onEvent(AgentEvent.ContentDelta(appended))
-                            }
-                            delta.toolCalls?.forEach { fragment ->
-                                val explicitId = fragment.id
-                                val key = if (explicitId.isNotBlank()) {
-                                    lastToolId = explicitId
-                                    explicitId
-                                } else {
-                                    lastToolId
-                                        ?: "call_auto_${autoIdCounter++}".also { generated -> lastToolId = generated }
+                contentBuilder = StringBuilder()
+                var streamError: String? = null
+                try {
+                    stream.collect { chunk ->
+                        try {
+                            chunk.choices.firstOrNull()?.delta?.let { delta ->
+                                delta.content?.let {
+                                    val appended = StreamContentPolicy.appendBounded(contentBuilder, it)
+                                    if (appended.isNotEmpty()) onEvent(AgentEvent.ContentDelta(appended))
                                 }
-                                if (key !in toolCalls && toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS) {
-                                    return@forEach
+                                delta.toolCalls?.forEach { fragment ->
+                                    val explicitId = fragment.id
+                                    val key = if (explicitId.isNotBlank()) {
+                                        lastToolId = explicitId
+                                        explicitId
+                                    } else {
+                                        lastToolId
+                                            ?: "call_auto_${autoIdCounter++}".also { generated -> lastToolId = generated }
+                                    }
+                                    if (key !in toolCalls && toolCalls.size >= ToolCallPolicy.MAX_TOOL_CALLS) {
+                                        return@forEach
+                                    }
+                                    val merged = ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))
+                                    toolCalls[key] = merged
+                                    onEvent(AgentEvent.ToolCallStart(merged))
                                 }
-                                val merged = ToolCallPolicy.mergeToolCall(toolCalls[key], fragment.copy(id = key))
-                                toolCalls[key] = merged
-                                onEvent(AgentEvent.ToolCallStart(merged))
                             }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e("PocketAgent", "stream.collect inner error", e)
+                            onEvent(AgentEvent.Error(e.message ?: "stream error"))
                         }
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e("PocketAgent", "stream.collect inner error", e)
-                        onEvent(AgentEvent.Error(e.message ?: "stream error"))
-                    }
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("PocketAgent", "stream.collect outer error", e)
-                streamError = e.message ?: "connection error"
-                onEvent(AgentEvent.Error(streamError ?: "connection error"))
-            }
-
-            if (streamError != null) {
-                // Broken stream: persist whatever partial content arrived, but do NOT
-                // fake normal completion and do NOT execute possibly-partial tool calls.
-                val partial = contentBuilder.toString()
-                if (partial.isNotBlank()) {
-                    val partialMsg = ChatMessage(role = "assistant", content = partial)
-                    currentMessages.add(partialMsg)
-                    onEvent(AgentEvent.MessageComplete(partialMsg))
-                }
-                saveCurrentSession()
-                return
-            }
-
-            if (toolCalls.isEmpty()) {
-                val finalMsg = ChatMessage(
-                    role = "assistant",
-                    content = contentBuilder.toString()
-                )
-                currentMessages.add(finalMsg)
-                onEvent(AgentEvent.MessageComplete(finalMsg))
-                saveCurrentSession()
-                return
-            }
-
-            val assistantMsg = ChatMessage(
-                role = "assistant",
-                content = contentBuilder.toString(),
-                toolCalls = toolCalls.values.toList()
-            )
-            currentMessages.add(assistantMsg)
-            wireMessages = wireMessages + assistantMsg
-            onEvent(AgentEvent.MessageComplete(assistantMsg))
-
-            for (toolCall in toolCalls.values) {
-                val tool = toolRegistry.get(toolCall.function.name)
-                // Malformed tool-call args (invalid JSON, a non-object
-                // payload, ...) or a throwing tool must not crash the
-                // session: surface them as an Error: tool result (still
-                // emitted below as the tool message + ToolCallResult),
-                // mirroring DebugToolReceiver's guarded dispatch.
-                val result = try {
-                    if (tool != null) {
-                        val args = if (toolCall.function.arguments.isBlank()) {
-                            emptyMap()
-                        } else {
-                            json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
-                                if (v is JsonPrimitive) v.content else v.toString()
-                            }
-                        }
-                        withContext(Dispatchers.IO) { tool.execute(args) }
-                    } else {
-                        "Error: Unknown tool '${toolCall.function.name}'"
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.e("PocketAgent", "tool '${toolCall.function.name}' failed", e)
-                    "Error: tool '${toolCall.function.name}' failed: ${e.message}"
+                    Log.e("PocketAgent", "stream.collect outer error", e)
+                    streamError = e.message ?: "connection error"
+                    onEvent(AgentEvent.Error(streamError ?: "connection error"))
                 }
 
-                val toolMsg = ChatMessage(
-                    role = "tool",
-                    content = result,
-                    toolCallId = toolCall.id
+                if (streamError != null) {
+                    // Broken stream: persist whatever partial content arrived, but do NOT
+                    // fake normal completion and do NOT execute possibly-partial tool calls.
+                    val partial = contentBuilder.toString()
+                    if (partial.isNotBlank()) {
+                        val partialMsg = ChatMessage(role = "assistant", content = partial)
+                        currentMessages.add(partialMsg)
+                        onEvent(AgentEvent.MessageComplete(partialMsg))
+                    }
+                    saveCurrentSession()
+                    return
+                }
+
+                if (toolCalls.isEmpty()) {
+                    val finalMsg = ChatMessage(
+                        role = "assistant",
+                        content = contentBuilder.toString()
+                    )
+                    currentMessages.add(finalMsg)
+                    onEvent(AgentEvent.MessageComplete(finalMsg))
+                    saveCurrentSession()
+                    return
+                }
+
+                val assistantMsg = ChatMessage(
+                    role = "assistant",
+                    content = contentBuilder.toString(),
+                    toolCalls = toolCalls.values.toList()
                 )
-                currentMessages.add(toolMsg)
-                wireMessages = wireMessages + toolMsg
-                onEvent(AgentEvent.ToolCallResult(toolCall.id, result))
+                currentMessages.add(assistantMsg)
+                wireMessages = wireMessages + assistantMsg
+                onEvent(AgentEvent.MessageComplete(assistantMsg))
+
+                for (toolCall in toolCalls.values) {
+                    val tool = toolRegistry.get(toolCall.function.name)
+                    // Malformed tool-call args (invalid JSON, a non-object
+                    // payload, ...) or a throwing tool must not crash the
+                    // session: surface them as an Error: tool result (still
+                    // emitted below as the tool message + ToolCallResult),
+                    // mirroring DebugToolReceiver's guarded dispatch.
+                    val result = try {
+                        if (tool != null) {
+                            val args = if (toolCall.function.arguments.isBlank()) {
+                                emptyMap()
+                            } else {
+                                json.parseToJsonElement(toolCall.function.arguments).jsonObject.mapValues { (_, v) ->
+                                    if (v is JsonPrimitive) v.content else v.toString()
+                                }
+                            }
+                            withContext(Dispatchers.IO) { tool.execute(args) }
+                        } else {
+                            "Error: Unknown tool '${toolCall.function.name}'"
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e("PocketAgent", "tool '${toolCall.function.name}' failed", e)
+                        "Error: tool '${toolCall.function.name}' failed: ${e.message}"
+                    }
+
+                    val toolMsg = ChatMessage(
+                        role = "tool",
+                        content = result,
+                        toolCallId = toolCall.id
+                    )
+                    currentMessages.add(toolMsg)
+                    wireMessages = wireMessages + toolMsg
+                    onEvent(AgentEvent.ToolCallResult(toolCall.id, result))
+                }
+
+                rounds++
             }
 
-            rounds++
+            val limitMsg = ChatMessage(
+                role = "assistant",
+                content = "Error: reached tool-call round limit ($maxRounds rounds) without a final response"
+            )
+            currentMessages.add(limitMsg)
+            onEvent(AgentEvent.MessageComplete(limitMsg))
+            saveCurrentSession()
+        } finally {
+            onStatus(AgentStatus.IDLE)
         }
-
-        val limitMsg = ChatMessage(
-            role = "assistant",
-            content = "Error: reached tool-call round limit ($maxRounds rounds) without a final response"
-        )
-        currentMessages.add(limitMsg)
-        onEvent(AgentEvent.MessageComplete(limitMsg))
-        saveCurrentSession()
     }
 
 
