@@ -781,9 +781,9 @@ def check_scripts(rpt, root):
     # the job timeout. Pin the CURL_FETCH_OPTS definition, require both
     # fetch lines to use it with an explicit --max-time, and forbid any
     # additional bare curl line (a new fetch must be hardened deliberately).
-    rpt.check('CURL_FETCH_OPTS="--retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30"' in env_text,
-              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS pins retry-all-errors + timeouts",
-              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS definition changed -- fetches must keep --retry 5 --retry-all-errors --connect-timeout 30 (bare --retry misses curl 35 recv failures)")
+    rpt.check('CURL_FETCH_OPTS="--retry 8 --retry-all-errors --retry-delay 10 --connect-timeout 60"' in env_text,
+              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS pins retry-all-errors + generous timeouts/retries",
+              "scripts/build-pocket-env.sh: CURL_FETCH_OPTS definition changed -- fetches must keep --retry 8 --retry-all-errors --retry-delay 10 --connect-timeout 60 (bare --retry misses curl 35 recv failures; task 94: SSL-connect flake to github.com needs headroom)")
     curl_lines = [ln.strip() for ln in env_text.splitlines() if ln.strip().startswith("curl ")]
     rpt.check(len(curl_lines) == 2,
               "scripts/build-pocket-env.sh: exactly the 2 known curl fetch lines (minirootfs + proot)",

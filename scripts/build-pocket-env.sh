@@ -27,8 +27,10 @@ cd "$WORK"
 # mid-transfer), so --retry-all-errors is required, plus connect/total
 # timeouts so a hung zero-byte transfer fails in seconds-minutes instead
 # of stalling the CI build until the job timeout. (Goal 11, task 29:
-# c58d936 build died on the proot fetch after 2m31s at 0 bytes.)
-CURL_FETCH_OPTS="--retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30"
+# c58d936 build died on the proot fetch after 2m31s at 0 bytes; task 94:
+# rerun still hit curl 28 SSL-connection-timeout to github.com twice before
+# recovering, so retries/connect-timeout bumped for flaky runner->github SSL.)
+CURL_FETCH_OPTS="--retry 8 --retry-all-errors --retry-delay 10 --connect-timeout 60"
 
 echo "=== [env] fetch minirootfs ==="
 if [ ! -f minirootfs.tar.gz ]; then
