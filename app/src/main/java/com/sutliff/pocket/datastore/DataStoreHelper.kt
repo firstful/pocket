@@ -72,14 +72,28 @@ suspend fun getInferenceConfig(context: Context): Flow<InferenceConfig> {
 }
 
 suspend fun readConfig(context: Context): InferenceConfig {
-    return getInferenceConfig(context).first()
+    return try {
+        getInferenceConfig(context).first()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "inference config DataStore read failed; falling back to defaults", e)
+        InferenceConfig()
+    }
 }
 
 private val CURRENT_SESSION_ID_KEY = stringPreferencesKey("current_session_id")
 
 /** Last active session id, persisted so the app can resume it across restarts. */
 suspend fun getCurrentSessionId(context: Context): String? {
-    return context.dataStore.data.first()[CURRENT_SESSION_ID_KEY]
+    return try {
+        context.dataStore.data.first()[CURRENT_SESSION_ID_KEY]
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "current session id DataStore read failed; falling back to null", e)
+        null
+    }
 }
 
 suspend fun setCurrentSessionId(context: Context, sessionId: String) {
@@ -101,8 +115,14 @@ val BuiltinHermes = RemoteAgent(
 )
 
 suspend fun getRemoteAgents(context: Context): List<RemoteAgent> {
-    val jsonString = context.dataStore.data.first()[REMOTE_AGENTS_KEY]
-        ?: return emptyList()
+    val jsonString = try {
+        context.dataStore.data.first()[REMOTE_AGENTS_KEY]
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "remote agents DataStore read failed; falling back to empty registry", e)
+        return emptyList()
+    } ?: return emptyList()
     val decoded = try {
         Json { ignoreUnknownKeys = true }
             .decodeFromString<List<RemoteAgent>>(jsonString)
@@ -158,8 +178,14 @@ suspend fun saveRemoteAgents(context: Context, agents: List<RemoteAgent>) {
 // ── Telemetry config ──────────────────────────────────────────────────────────
 
 suspend fun getTelemetryConfig(context: Context): TelemetryConfig {
-    val jsonString = context.dataStore.data.first()[TELEMETRY_CONFIG_KEY]
-        ?: return TelemetryConfig()
+    val jsonString = try {
+        context.dataStore.data.first()[TELEMETRY_CONFIG_KEY]
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "telemetry config DataStore read failed; falling back to defaults", e)
+        return TelemetryConfig()
+    } ?: return TelemetryConfig()
     return try {
         Json { ignoreUnknownKeys = true }
             .decodeFromString<TelemetryConfig>(jsonString)
@@ -182,8 +208,14 @@ suspend fun saveTelemetryConfig(context: Context, config: TelemetryConfig) {
 // ── Permission opt-ins ────────────────────────────────────────────────────────
 
 suspend fun getPermissionOptIns(context: Context): PermissionOptIns {
-    val jsonString = context.dataStore.data.first()[PERMISSION_OPT_INS_KEY]
-        ?: return PermissionOptIns()
+    val jsonString = try {
+        context.dataStore.data.first()[PERMISSION_OPT_INS_KEY]
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "permission opt-ins DataStore read failed; falling back to defaults", e)
+        return PermissionOptIns()
+    } ?: return PermissionOptIns()
     return try {
         Json { ignoreUnknownKeys = true }
             .decodeFromString<PermissionOptIns>(jsonString)

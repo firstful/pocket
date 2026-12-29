@@ -4513,7 +4513,9 @@ def check_datastore_inference_config_fail_soft(rpt, root):
               f"{rel}: missing DataStoreHelper TAG const")
 
     inf_anchor = text.find("suspend fun getInferenceConfig(context: Context): Flow<InferenceConfig> {")
-    inf_seg = text[inf_anchor:inf_anchor + 2600] if inf_anchor >= 0 else ""
+    rc_anchor_for_seg = text.find("suspend fun readConfig(context: Context): InferenceConfig {")
+    inf_end = rc_anchor_for_seg if (inf_anchor >= 0 and rc_anchor_for_seg > inf_anchor) else (inf_anchor + 2600)
+    inf_seg = text[inf_anchor:inf_end] if inf_anchor >= 0 else ""
     rpt.check(inf_anchor >= 0,
               f"{rel}: getInferenceConfig(context) present (fail-soft guard anchor)",
               f"{rel}: getInferenceConfig(context) missing -- fail-soft guard anchor not found")
@@ -4589,9 +4591,9 @@ def check_datastore_inference_config_fail_soft(rpt, root):
     rpt.check(ra_seg.count("KeystoreWrap.unwrap(") == 1,
               f"{rel}: getRemoteAgents unwraps per agent exactly once (inside the guarded try)",
               f"{rel}: getRemoteAgents KeystoreWrap.unwrap count != 1 -- per-agent guard expects one unwrap in the map")
-    rpt.check(ra_seg.count("kotlinx.coroutines.CancellationException") == 2,
-              f"{rel}: getRemoteAgents rethrows CancellationException before both generic catches",
-              f"{rel}: expected 2 CancellationException rethrows in getRemoteAgents")
+    rpt.check(ra_seg.count("kotlinx.coroutines.CancellationException") == 3,
+              f"{rel}: getRemoteAgents rethrows CancellationException before read+decode+unwrap generic catches",
+              f"{rel}: expected 3 CancellationException rethrows in getRemoteAgents (read + decode + unwrap)")
     rpt.check("decoded.map { it.copy(apiKey = KeystoreWrap.unwrap(it.apiKey)) }" not in text,
               f"{rel}: old whole-registry unwrap map (one bad key -> empty registry) is gone",
               f"{rel}: old unguarded whole-list unwrap restored -- one bad key would wipe the registry")
@@ -4604,7 +4606,7 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("getPermissionOptIns", "PermissionOptIns()", "corrupt permission opt-ins; falling back to defaults"),
     ]:
         anchor = text.find(f"suspend fun {fn_name}(context: Context):")
-        seg = text[anchor:anchor + 700] if anchor >= 0 else ""
+        seg = text[anchor:anchor + 950] if anchor >= 0 else ""
         rpt.check(anchor >= 0,
                   f"{rel}: {fn_name}(context) present (fail-soft guard anchor)",
                   f"{rel}: {fn_name}(context) missing -- fail-soft guard anchor not found")
@@ -4632,6 +4634,98 @@ def check_datastore_inference_config_fail_soft(rpt, root):
                   f"{rel}: {fn_name} rethrows CancellationException before generic catch",
                   f"{rel}: {fn_name} missing CancellationException rethrow -- coroutine cancellation must not be swallowed")
 
+    # Task 101: DataStore .first() reads must be guarded (IO/corruption IOException
+    # escapes decode/unwrap guards when .first() is outside try/catch).
+    rc_anchor = text.find("suspend fun readConfig(context: Context): InferenceConfig {")
+    rc_seg = text[rc_anchor:rc_anchor + 500] if rc_anchor >= 0 else ""
+    rpt.check(rc_anchor >= 0,
+              f"{rel}: readConfig(context) present (DataStore read guard anchor)",
+              f"{rel}: readConfig(context) missing -- DataStore read guard anchor not found")
+    rc_chain = [
+        "return try {",
+        "getInferenceConfig(context).first()",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "throw e",
+        "catch (e: Exception)",
+        'Log.w(TAG, "inference config DataStore read failed; falling back to defaults", e)',
+        "InferenceConfig()",
+    ]
+    idxs = []; pos = 0
+    for needle in rc_chain:
+        i = rc_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(bool(rc_seg) and len(idxs) == len(rc_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: readConfig wraps getInferenceConfig().first() in try < CE rethrow < generic Log.w/default",
+              f"{rel}: readConfig DataStore read guard broken {list(zip(rc_chain, idxs))} -- getInferenceConfig().first() IO/corruption must not escape")
+
+    cs_anchor = text.find("suspend fun getCurrentSessionId(context: Context): String? {")
+    cs_seg = text[cs_anchor:cs_anchor + 500] if cs_anchor >= 0 else ""
+    rpt.check(cs_anchor >= 0,
+              f"{rel}: getCurrentSessionId(context) present (DataStore read guard anchor)",
+              f"{rel}: getCurrentSessionId(context) missing -- DataStore read guard anchor not found")
+    cs_chain = [
+        "return try {",
+        "context.dataStore.data.first()[CURRENT_SESSION_ID_KEY]",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "throw e",
+        "catch (e: Exception)",
+        'Log.w(TAG, "current session id DataStore read failed; falling back to null", e)',
+        "null",
+    ]
+    idxs = []; pos = 0
+    for needle in cs_chain:
+        i = cs_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(bool(cs_seg) and len(idxs) == len(cs_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: getCurrentSessionId wraps dataStore.data.first() in try < CE rethrow < generic Log.w/null",
+              f"{rel}: getCurrentSessionId DataStore read guard broken {list(zip(cs_chain, idxs))} -- IO/corruption must not crash session resume")
+
+    # getRemoteAgents: the .first() read must be guarded (decode guard exists below it).
+    ra_read_chain = [
+        "val jsonString = try {",
+        "context.dataStore.data.first()[REMOTE_AGENTS_KEY]",
+        "catch (e: kotlinx.coroutines.CancellationException)",
+        "throw e",
+        "catch (e: Exception)",
+        'Log.w(TAG, "remote agents DataStore read failed; falling back to empty registry", e)',
+        "return emptyList()",
+    ]
+    idxs = []; pos = 0
+    for needle in ra_read_chain:
+        i = ra_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(bool(ra_seg) and len(idxs) == len(ra_read_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: getRemoteAgents wraps dataStore.data.first() in try < CE rethrow < generic Log.w/emptyList",
+              f"{rel}: getRemoteAgents DataStore read guard broken {list(zip(ra_read_chain, idxs))} -- IO/corruption must not crash registry reads")
+
+    # getTelemetryConfig/getPermissionOptIns: .first() read must be guarded (decode guard exists below it).
+    for fn_name, key_name, log_msg, default_ret in [
+        ("getTelemetryConfig", "TELEMETRY_CONFIG_KEY", "telemetry config DataStore read failed; falling back to defaults", "return TelemetryConfig()"),
+        ("getPermissionOptIns", "PERMISSION_OPT_INS_KEY", "permission opt-ins DataStore read failed; falling back to defaults", "return PermissionOptIns()"),
+    ]:
+        anchor = text.find(f"suspend fun {fn_name}(context: Context):")
+        seg = text[anchor:anchor + 950] if anchor >= 0 else ""
+        read_chain = [
+            "val jsonString = try {",
+            f"context.dataStore.data.first()[{key_name}]",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            f'Log.w(TAG, "{log_msg}", e)',
+            default_ret,
+        ]
+        idxs = []; pos = 0
+        for needle in read_chain:
+            i = seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(seg) and len(idxs) == len(read_chain) and all(i >= 0 for i in idxs),
+                  f"{rel}: {fn_name} wraps dataStore.data.first() in try < CE rethrow < generic Log.w/default",
+                  f"{rel}: {fn_name} DataStore read guard broken {list(zip(read_chain, idxs))} -- IO/corruption must not crash callers")
+
     rpt.check(rel in wf,
               f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
               f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
@@ -4642,6 +4736,12 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("remote agent '${agent.name}' apiKey unwrap failed; keeping agent with empty apiKey", "names the per-agent unwrap Log.w message"),
         ("corrupt telemetry config; falling back to defaults", "names the telemetry Log.w message"),
         ("corrupt permission opt-ins; falling back to defaults", "names the permission opt-ins Log.w message"),
+        ("the direct suspend getters/readConfig also guard the `dataStore.data.first()` read itself", "names the task 101 read-guard bullet"),
+        ("current session id DataStore read failed; falling back to null", "names the current-session read Log.w message"),
+        ("inference config DataStore read failed; falling back to defaults", "names the readConfig read Log.w message"),
+        ("remote agents DataStore read failed; falling back to empty registry", "names the remote-agents read Log.w message"),
+        ("telemetry config DataStore read failed; falling back to defaults", "names the telemetry read Log.w message"),
+        ("permission opt-ins DataStore read failed; falling back to defaults", "names the permission opt-ins read Log.w message"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,
