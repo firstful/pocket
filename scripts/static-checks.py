@@ -2216,6 +2216,62 @@ def check_process_supervisor_name_resolution(rpt, root):
                       f"{test_rel}: references {forbidden!r} -- name-resolution tests must stay Android-free pure logic")
 
 
+def check_process_supervisor_reaper_race(rpt, root):
+    """ProcessSupervisor.start() must register before reaper and reaper must be ownership-conditional.
+
+    A fast-exiting process can be reaped before start() registers the
+    running/meta entries, then start() re-adds a dead ghost that consumes
+    the MAX_MANAGED_PROCESSES cap and stays listed. Fix: register
+    running+meta before starting the reaper thread, and make the reaper
+    remove only when it still owns the same process/meta (conditional
+    remove), so it never clobbers a replacement or resurrects a ghost.
+    (Task 93.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    sup_rel = f"{pkg}/runtime/ProcessSupervisor.kt"
+    sup = read_text(root, sup_rel)
+    if sup is None:
+        rpt.fail(f"{sup_rel} MISSING (ProcessSupervisor reaper-race guard)")
+        return
+
+    # Register before starting the reaper thread.
+    reg_i = sup.find("running[id] = process")
+    meta_reg_i = sup.find("meta[id] = m")
+    reaper_i = sup.find('"pocket-reaper-$id"')
+    start_i = sup.find("fun start(")
+    rpt.check(-1 < start_i < reg_i < reaper_i and -1 < start_i < meta_reg_i < reaper_i,
+              f"{sup_rel}: start() registers running/meta before starting the reaper thread",
+              f"{sup_rel}: registration/reaper ordering broken (start={start_i} running={reg_i} meta={meta_reg_i} reaper={reaper_i}) -- fast-exit can leave a dead ghost entry")
+
+    # Reaper removes only if it still owns the same process/meta.
+    reaper_seg = sup[reaper_i - 600:reaper_i + 400] if reaper_i >= 0 else ""
+    rpt.check("running.remove(id, process)" in reaper_seg,
+              f"{sup_rel}: reaper removes running entry only when it still owns the same Process",
+              f"{sup_rel}: reaper missing conditional running.remove(id, process) -- may clobber a replacement or race registration")
+    rpt.check("meta.remove(id, m)" in reaper_seg,
+              f"{sup_rel}: reaper removes meta entry only when it still owns the same Managed record",
+              f"{sup_rel}: reaper missing conditional meta.remove(id, m) -- may clobber a replacement or race registration")
+    rpt.check("val removed = running.remove(id, process)" in reaper_seg,
+              f"{sup_rel}: reaper captures ownership-conditional removal result",
+              f"{sup_rel}: reaper missing ownership-conditional removal result binding")
+
+    # No unconditional remove in reaper segment (stop() keeps its own unconditional removes elsewhere).
+    rpt.check("running.remove(id)\n" not in reaper_seg and "meta.remove(id)\n" not in reaper_seg,
+              f"{sup_rel}: reaper does not unconditionally remove running/meta by id alone",
+              f"{sup_rel}: reaper still unconditionally removes by id -- ownership race/ghost fix regressed")
+
+    # Prune still happens when the reaper actually removed.
+    rpt.check("if (removed || metaRemoved)" in reaper_seg and "pruneFinishedLogFiles(dir)" in reaper_seg,
+              f"{sup_rel}: reaper prunes finished logs only when it actually removed the owned entry",
+              f"{sup_rel}: reaper prune gating missing/broken -- may prune incorrectly or skip prune on owned removal")
+
+    # README note.
+    readme = read_text(root, "README.md") or ""
+    rpt.check("registers running/meta before starting the reaper" in readme and "conditional remove" in readme,
+              "README.md: documents ProcessSupervisor reaper/register race fix (register before reaper + conditional remove)",
+              "README.md: missing ProcessSupervisor reaper/register race documentation -- ghost-process-cap race could regress undocumented")
+
+
 def check_bounded_file_reads(rpt, root):
     """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
 
@@ -6799,6 +6855,7 @@ def main(argv=None):
     check_process_supervisor_log_cap(rpt, root)
     check_process_supervisor_name_confinement(rpt, root)
     check_process_supervisor_name_resolution(rpt, root)
+    check_process_supervisor_reaper_race(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_atomic_store_writes(rpt, root)

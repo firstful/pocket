@@ -88,6 +88,13 @@ object ProcessSupervisor {
             (f.get(process) as Number).toLong()
         } catch (e: Exception) { -1L }
 
+        val m = Managed(id, safeName, command, cwd, pid, logFile.absolutePath, System.currentTimeMillis())
+        // Register before starting the reaper: a fast-exiting process can be
+        // reaped before registration completes and then be re-added below as a
+        // dead ghost that consumes the managed-process cap and stays listed.
+        running[id] = process
+        meta[id] = m
+
         // Pump stdout/stderr into the log file on a daemon thread.
         // Bounded: when the active log reaches ProcessLogPolicy.MAX_LOG_BYTES
         // it is rotated to a single .1 backup and a fresh file is started, so a
@@ -138,15 +145,17 @@ object ProcessSupervisor {
             try {
                 val rc = process.waitFor()
                 Log.i(TAG, "process $id exited rc=$rc")
-                running.remove(id)
-                meta.remove(id)
-                pruneFinishedLogFiles(dir)
+                // Remove only if we still own this exact process/meta. A
+                // fast-exiting process may race start() registration, and a
+                // future same-id replacement must not be clobbered.
+                val removed = running.remove(id, process)
+                val metaRemoved = meta.remove(id, m)
+                if (removed || metaRemoved) {
+                    pruneFinishedLogFiles(dir)
+                }
             } catch (_: Exception) {}
         }, "pocket-reaper-$id").apply { isDaemon = true }.start()
 
-        val m = Managed(id, safeName, command, cwd, pid, logFile.absolutePath, System.currentTimeMillis())
-        running[id] = process
-        meta[id] = m
         counter.incrementAndGet()
         pruneFinishedLogFiles(dir)
         Log.i(TAG, "started $id pid=$pid cmd=$command")
