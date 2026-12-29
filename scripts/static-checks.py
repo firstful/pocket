@@ -5630,10 +5630,10 @@ def check_session_io_dispatch(rpt, root):
                   f"{chat_rel}: refreshSessions is suspend (calls IO-dispatched listSessions)",
                   f"{chat_rel}: refreshSessions not suspend -- listSessions would block Main (task 110)")
         d = chat.find("fun deleteSession(session: ChatSession) {")
-        dseg = chat[d:d + 1000] if d >= 0 else ""
-        rpt.check(0 <= dseg.find("scope.launch {") < dseg.find("sessionManager.deleteSession(sessionId)") and "refreshSessions()" in dseg,
-                  f"{chat_rel}: drawer deleteSession launches coroutine for suspend store IO (task 110)",
-                  f"{chat_rel}: deleteSession does not launch suspend session IO off the click handler (task 110)")
+        dseg = chat[d:d + 1400] if d >= 0 else ""
+        rpt.check(0 <= dseg.find("saver.save({") < dseg.find("sessionManager.deleteSession(sessionId)") and "refreshSessions()" in dseg,
+                  f"{chat_rel}: drawer deleteSession runs suspend store IO via the app-scoped saver (task 115; supersedes the task-110 scope.launch form)",
+                  f"{chat_rel}: deleteSession does not run suspend session IO app-scoped off the click handler (task 115)")
         i_ign = chat.find("} catch (ignored: Exception) {")
         before = chat[max(0, i_ign - 260):i_ign] if i_ign >= 0 else ""
         i_ce = before.find("catch (e: kotlinx.coroutines.CancellationException)")
@@ -6922,6 +6922,52 @@ def check_app_scoped_persistence(rpt, root):
         rpt.check(needle in readme,
                   f"README.md: clear-survives-navigation bullet {label}",
                   f"README.md: missing clear-survives-navigation bullet needle {needle!r} ({label})")
+
+    # --- Task 115: ChatScreen drawer deleteSession writes (session-file delete
+    #     + outbox.removeForSession) must dispatch on the app-lifetime saver,
+    #     never rememberCoroutineScope: disposing ChatScreen mid-delete cancelled
+    #     them and resurrected the session/queued rows. UI follow-ups (queued
+    #     filter, refreshSessions, current replacement, telemetry) ride the
+    #     alive-guarded saver result; refreshSessions keeps a composition
+    #     scope.launch INSIDE the result (a load, correctly composition-scoped).
+    chat_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
+    chat = read_text(root, chat_rel)
+    if chat is None:
+        rpt.fail(f"{chat_rel} MISSING (deleteSession saver guard)")
+    else:
+        rpt.check("import com.sutliff.pocket.ui.rememberAppScopedSaver" in chat,
+                  f"{chat_rel}: imports rememberAppScopedSaver (task 115)",
+                  f"{chat_rel}: missing rememberAppScopedSaver import -- deleteSession cannot dispatch app-scoped (task 115)")
+        rpt.check("val saver = rememberAppScopedSaver()" in chat,
+                  f"{chat_rel}: holds a rememberAppScopedSaver (task 115)",
+                  f"{chat_rel}: missing `val saver = rememberAppScopedSaver()` (task 115)")
+        d = chat.find("fun deleteSession(session: ChatSession) {")
+        dseg = chat[d:d + 1400] if d >= 0 else ""
+        i_save = dseg.find("saver.save({")
+        i_del = dseg.find("sessionManager.deleteSession(sessionId)")
+        i_out = dseg.find("outbox.removeForSession(sessionId)")
+        i_true = dseg.find("true\n        }) { ok ->", i_del) if i_del >= 0 else -1
+        i_ok = dseg.find("if (ok) {", i_del) if i_del >= 0 else -1
+        i_launch = dseg.find("scope.launch {", i_del) if i_del >= 0 else -1
+        i_ref = dseg.find("refreshSessions()", i_launch) if i_launch >= 0 else -1
+        i_filt = dseg.find("queuedMessages = queuedMessages.filterNot { it.sessionId == sessionId }", i_del)
+        rpt.check(0 <= i_save < i_del < i_out < i_true < i_ok < i_launch < i_ref and i_ok < i_filt < i_launch,
+                  f"{chat_rel}: deleteSession writes run inside saver.save; UI follow-ups ride the alive-guarded result",
+                  f"{chat_rel}: deleteSession write/result ordering broken -- session delete is not app-scoped (task 115)")
+        rpt.check(dseg.find("scope.launch {") > i_del >= 0,
+                  f"{chat_rel}: no composition-scope launch before the saver writes in deleteSession (task 115)",
+                  f"{chat_rel}: a scope.launch precedes the saver writes in deleteSession -- disposing mid-delete would cancel them (task 115)")
+        rpt.check(chat_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {chat_rel} (task 115 guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {chat_rel} watch (task 115)")
+    for needle, label in [
+        ("Session delete survives navigation (115)", "names the task-115 shipped clause"),
+        ("deleteSession", "names deleteSession"),
+        ("removeForSession", "names removeForSession"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: session-delete bullet {label}",
+                  f"README.md: missing session-delete bullet needle {needle!r} ({label})")
 
 
 def check_bridge_session_admission(rpt, root):

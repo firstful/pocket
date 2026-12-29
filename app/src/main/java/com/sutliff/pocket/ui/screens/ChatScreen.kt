@@ -45,6 +45,7 @@ import com.sutliff.pocket.datastore.setCurrentSessionId
 import com.sutliff.pocket.network.NetworkMonitor
 import com.sutliff.pocket.network.isNetworkAvailable
 import com.sutliff.pocket.telemetry.Telemetry
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -153,6 +154,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
     val listState = rememberLazyListState()
     val sessionManager = remember { AgentSessionManager(context) }
     val outbox = remember { OutboxStore(context) }
+    val saver = rememberAppScopedSaver()
     val inputFocus = remember { FocusRequester() }
 
     val isBusy =
@@ -543,19 +545,29 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         val sessionId = session.id
         // Never delete the session that a live run is writing to.
         if (sessionId == currentSessionId && (isBusy || isFlushing)) return
-        // Session + outbox IO are suspend/IO-dispatched (110/111) -- run off the click handler.
-        scope.launch {
+        // Session-file delete + outbox purge are writes: route them through
+        // the app-lifetime saver (tasks 108/114 pattern) so disposing
+        // ChatScreen mid-delete cannot cancel them and resurrect the
+        // session / queued rows. UI follow-ups run only on the
+        // alive-guarded saver result, delivered on Main.
+        saver.save({
             sessionManager.deleteSession(sessionId)
             outbox.removeForSession(sessionId)
-            queuedMessages = queuedMessages.filterNot { it.sessionId == sessionId }
-            refreshSessions()
-            Telemetry.log(context, "session_delete")
-            if (sessionId == currentSessionId) {
-                val next = sessions.firstOrNull()
-                if (next != null) {
-                    loadSession(next.id)
-                } else {
-                    newSession()
+            true
+        }) { ok ->
+            if (ok) {
+                queuedMessages = queuedMessages.filterNot { it.sessionId == sessionId }
+                scope.launch {
+                    refreshSessions()
+                    Telemetry.log(context, "session_delete")
+                    if (sessionId == currentSessionId) {
+                        val next = sessions.firstOrNull()
+                        if (next != null) {
+                            loadSession(next.id)
+                        } else {
+                            newSession()
+                        }
+                    }
                 }
             }
         }
