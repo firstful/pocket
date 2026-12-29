@@ -52,11 +52,15 @@ fun RemoteAgentsSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val scope = rememberCoroutineScope()
     var remoteAgents by remember { mutableStateOf<List<RemoteAgent>>(emptyList()) }
+    var saveError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(context) { remoteAgents = getRemoteAgents(context) }
 
     fun persist(list: List<RemoteAgent>) {
         remoteAgents = list
-        scope.launch { saveRemoteAgents(context, list) }
+        scope.launch {
+            saveError = if (saveRemoteAgents(context, list)) null
+            else "Remote agent changes could not be saved — the list shows the intended state, but the DataStore write failed. Free device storage and edit a field again to retry."
+        }
     }
 
     Scaffold(
@@ -78,6 +82,9 @@ fun RemoteAgentsSettingsScreen(onNavigateBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            saveError?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             if (remoteAgents.isEmpty()) {
                 Text(
                     "No remotes configured. Add the built-in Hermes defaults below, or fill in your own backend. Built-in defaults: http://hermes-gateway.homelab.internal:8642, model hermes-agent (API key still must be entered).",

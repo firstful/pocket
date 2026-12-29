@@ -53,6 +53,7 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
     var smsGranted by remember(context) { mutableStateOf(SmsPermissions.isGranted(context)) }
     var smsNotice by remember { mutableStateOf<String?>(null) }
     var optIns by remember { mutableStateOf(PermissionOptIns()) }
+    var saveError by remember { mutableStateOf<String?>(null) }
     var notifNotice by remember { mutableStateOf<String?>(null) }
     var notifListenerGranted by remember(context) { mutableStateOf(NotificationOptIns.isListenerEnabled(context)) }
     var triggerLog by remember { mutableStateOf(TriggerLog.read(context)) }
@@ -61,7 +62,10 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
 
     fun saveOptIns(newOptIns: PermissionOptIns) {
         optIns = newOptIns
-        scope.launch { savePermissionOptIns(context, newOptIns) }
+        scope.launch {
+            saveError = if (savePermissionOptIns(context, newOptIns)) null
+            else "Opt-in changes could not be saved — the toggles show the intended state, but the DataStore write failed. Free device storage and toggle again to retry."
+        }
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -96,6 +100,10 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            saveError?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
 
             Text("SMS permissions", style = MaterialTheme.typography.titleMedium)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

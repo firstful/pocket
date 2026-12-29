@@ -6505,6 +6505,79 @@ def check_trigger_save_visible_feedback(rpt, root):
                   f"README.md: missing trigger save feedback bullet {label} (task 106)")
 
 
+def check_settings_save_visible_feedback(rpt, root):
+    """The 4 settings screens must consume the Boolean save results (task 107).
+
+    Task 105 made DataStoreHelper saveInferenceConfig/saveRemoteAgents/
+    saveTelemetryConfig/savePermissionOptIns return Boolean; task 106 wired
+    that discipline into the trigger screens. This guard pins the same shape
+    for the remaining four screens: a saveError state var, a result-consulting
+    `saveError = if (saveX(context, ...)) null` assignment, the old bare
+    fire-and-forget `scope.launch { saveX(...) }` single-line form forbidden,
+    and an inline banner rendered from saveError in the error color. Structural
+    code needles only -- no comment/KDoc strings. Workflow watches + README
+    needles pinned. The guard reads only the target files / workflow / README.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    screens = [
+        (f"{pkg}/ui/screens/InferenceSettingsScreen.kt",
+         "saveError = if (saveInferenceConfig(context, config)) null",
+         "scope.launch { saveInferenceConfig(context, config) }",
+         "Inference settings could not be saved"),
+        (f"{pkg}/ui/screens/RemoteAgentsSettingsScreen.kt",
+         "saveError = if (saveRemoteAgents(context, list)) null",
+         "scope.launch { saveRemoteAgents(context, list) }",
+         "Remote agent changes could not be saved"),
+        (f"{pkg}/ui/screens/TelemetrySettingsScreen.kt",
+         "saveError = if (saveTelemetryConfig(context, telemetryConfig)) null",
+         "scope.launch { saveTelemetryConfig(context, telemetryConfig) }",
+         "Telemetry settings could not be saved"),
+        (f"{pkg}/ui/screens/PermissionsSettingsScreen.kt",
+         "saveError = if (savePermissionOptIns(context, newOptIns)) null",
+         "scope.launch { savePermissionOptIns(context, newOptIns) }",
+         "Opt-in changes could not be saved"),
+    ]
+    for rel, consume_needle, bare_forbidden, msg_needle in screens:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (settings save feedback guard)")
+            continue
+        rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in text,
+                  f"{rel}: saveError state holds persistence failure",
+                  f"{rel}: missing saveError state -- DataStore write failures would be invisible")
+        rpt.check(consume_needle in text,
+                  f"{rel}: save consults the Boolean result (clears banner on success, sets it on failure)",
+                  f"{rel}: no longer inspects the save result via {consume_needle!r}")
+        rpt.check(bare_forbidden not in text,
+                  f"{rel}: old bare ignored `scope.launch {{ saveX(...) }}` form is absent",
+                  f"{rel}: fire-and-forget save restored ({bare_forbidden!r}) -- failures would be silent again")
+        rpt.check(f'{msg_needle} ' in text,
+                  f"{rel}: failure banner message present ({msg_needle!r})",
+                  f"{rel}: missing persistence-failure message {msg_needle!r}")
+        rpt.check("saveError?.let { msg ->" in text,
+                  f"{rel}: save banner renders when saveError is set",
+                  f"{rel}: saveError banner render block missing")
+        rpt.check("color = MaterialTheme.colorScheme.error)" in text,
+                  f"{rel}: save banner uses the error color",
+                  f"{rel}: save banner does not render in MaterialTheme.colorScheme.error")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (task 107 save feedback guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the settings save feedback guard would not run on changes there")
+    for needle, label in [
+        ("Settings-screen saves report persistence failures (107)", "names the task-107 shipped clause"),
+        ("InferenceSettingsScreen", "names the Inference screen"),
+        ("RemoteAgentsSettingsScreen", "names the RemoteAgents screen"),
+        ("TelemetrySettingsScreen", "names the Telemetry screen"),
+        ("PermissionsSettingsScreen", "names the Permissions screen"),
+        ("check_settings_save_visible_feedback", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: settings save feedback bullet {label}",
+                  f"README.md: missing settings save feedback bullet {label} (task 107)")
+
+
 def check_bridge_session_admission(rpt, root):
     """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
 
@@ -7634,6 +7707,7 @@ def main(argv=None):
     check_bridge_session_admission(rpt, root)
     check_trigger_store_fail_closed(rpt, root)
     check_trigger_save_visible_feedback(rpt, root)
+    check_settings_save_visible_feedback(rpt, root)
     check_datastore_inference_config_fail_soft(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_service_scope_lifecycle(rpt, root)

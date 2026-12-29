@@ -50,9 +50,15 @@ fun InferenceSettingsScreen(onNavigateBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var config by remember { mutableStateOf(InferenceConfig()) }
     var showApiKey by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(context) { config = readConfig(context) }
-    fun save() { scope.launch { saveInferenceConfig(context, config) } }
+    fun save() {
+        scope.launch {
+            saveError = if (saveInferenceConfig(context, config)) null
+            else "Inference settings could not be saved — the fields show the intended state, but the DataStore write failed. Free device storage and edit a field again to retry."
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -68,6 +74,9 @@ fun InferenceSettingsScreen(onNavigateBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            saveError?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             Text("Inference server", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = config.baseUrl,

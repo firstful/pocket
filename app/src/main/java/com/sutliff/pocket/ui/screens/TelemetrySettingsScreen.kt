@@ -39,7 +39,17 @@ fun TelemetrySettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val scope = rememberCoroutineScope()
     var telemetryConfig by remember { mutableStateOf(TelemetryConfig()) }
+    var saveError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(context) { telemetryConfig = getTelemetryConfig(context) }
+
+    // Saves fire per keystroke; each result is consumed so a failed DataStore
+    // write shows an inline banner instead of silently reverting on reload.
+    fun save() {
+        scope.launch {
+            saveError = if (saveTelemetryConfig(context, telemetryConfig)) null
+            else "Telemetry settings could not be saved — the endpoint field shows the intended value, but the DataStore write failed. Free device storage and edit it again to retry."
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -60,11 +70,14 @@ fun TelemetrySettingsScreen(onNavigateBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            saveError?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
             OutlinedTextField(
                 value = telemetryConfig.endpoint,
                 onValueChange = {
                     telemetryConfig = telemetryConfig.copy(endpoint = it)
-                    scope.launch { saveTelemetryConfig(context, telemetryConfig) }
+                    save()
                 },
                 label = { Text("OTEL ingest endpoint") },
                 placeholder = { Text("https://your-otel-collector:4318/v1/logs") },
