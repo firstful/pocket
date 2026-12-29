@@ -6480,6 +6480,98 @@ def check_no_runblocking_in_settings_screens(rpt, root):
                   f"README.md: missing no-runBlocking bullet {label} (task 65)")
 
 
+def check_runblocking_allowlist(rpt, root):
+    """Task 91: whole-source runBlocking allowlist.
+
+    runBlocking blocks the calling thread. It is only allowed in the
+    three files that legitimately bridge suspend work from a non-suspend
+    entry point (and that are NOT UI composition / callback-thread
+    paths): SeedConfig.kt (onCreate seeding, before UI), HeadlessAgentRuntime.kt
+    (lazy tool-registry init), and AndroidTools.kt (synchronous Tool.execute
+    bridge). Any other .kt file under app/src/ using a runBlocking
+    import/call form fails the build.
+
+    Match import/call forms (``import kotlinx.coroutines.runBlocking``,
+    ``runBlocking {``, ``runBlocking(``) -- NOT the bare word, so a prose
+    comment like ChatScreen's "no runBlocking in composition" does not
+    false-fire.
+
+    Mutations that must fail:
+    - add runBlocking to a non-allowlisted file -> non-allowlisted file has form
+    - remove an allowlist entry from this guard -> the real file's form is then
+      flagged as non-allowlisted
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    allow = {
+        "app/src/main/java/com/sutliff/pocket/datastore/SeedConfig.kt",
+        "app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt",
+        "app/src/main/java/com/sutliff/pocket/tools/AndroidTools.kt",
+    }
+    # Match real import/call forms only (not the bare word in comments/prose).
+    form_re = re.compile(
+        r'import\s+kotlinx\.coroutines\.runBlocking\b'
+        r'|(?<![A-Za-z_])runBlocking\s*\('
+        r'|(?<![A-Za-z_])runBlocking\s*\{'
+    )
+
+    # Scan all Kotlin sources under app/src (main + test) for runBlocking forms.
+    offenders = []
+    found_allowlisted = set()
+    app_src = root / "app/src"
+    if app_src.is_dir():
+        for p in sorted(app_src.rglob("*.kt")):
+            rel = p.relative_to(root).as_posix()
+            t = p.read_text(encoding="utf-8", errors="ignore")
+            if not form_re.search(t):
+                continue
+            if rel in allow:
+                found_allowlisted.add(rel)
+            else:
+                offenders.append(rel)
+    else:
+        rpt.fail("app/src MISSING (runBlocking allowlist guard)")
+
+    rpt.check(not offenders,
+              "app/src/**/*.kt: no runBlocking import/call outside allowlist (runBlocking allowlist guard)",
+              f"app/src/**/*.kt: runBlocking import/call in non-allowlisted file(s): {offenders} -- only {sorted(allow)} may use runBlocking")
+
+    # Every allowlisted file must actually contain a runBlocking form, so the
+    # allowlist cannot silently grow stale and so "removed allowlist entry" is a
+    # meaningful mutation (the real file would then be flagged above).
+    for rel in sorted(allow):
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (runBlocking allowlist guard)")
+            continue
+        rpt.check(form_re.search(text) is not None,
+                  f"{rel}: allowlisted runBlocking form present (runBlocking allowlist guard)",
+                  f"{rel}: allowlisted by runBlocking guard but contains no runBlocking import/call form -- stale allowlist entry or missing guard wiring")
+
+    # Workflow watches the guard's anchor files (and this script) so regressions run in CI.
+    for needle, label in [
+        ("scripts/static-checks.py", "static-checks script"),
+        ("app/src/main/java/com/sutliff/pocket/datastore/SeedConfig.kt", "SeedConfig.kt (allowlisted runBlocking)"),
+        ("app/src/main/java/com/sutliff/pocket/runtime/HeadlessAgentRuntime.kt", "HeadlessAgentRuntime.kt (allowlisted runBlocking)"),
+        ("app/src/main/java/com/sutliff/pocket/tools/AndroidTools.kt", "AndroidTools.kt (allowlisted runBlocking)"),
+    ]:
+        rpt.check(needle in wf,
+                  f"static-checks.yaml: watches {label} (runBlocking allowlist guard)",
+                  f"static-checks.yaml: missing {label!r} watch (runBlocking allowlist guard)")
+
+    for needle, label in [
+        ("runBlocking allowlist", "names the runBlocking allowlist guard"),
+        ("SeedConfig.kt", "names SeedConfig.kt allowlist entry"),
+        ("HeadlessAgentRuntime.kt", "names HeadlessAgentRuntime.kt allowlist entry"),
+        ("AndroidTools.kt", "names AndroidTools.kt allowlist entry"),
+        ("check_runblocking_allowlist", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: runBlocking allowlist bullet {label}",
+                  f"README.md: missing runBlocking allowlist bullet {label} (task 91)")
+
+
 def check_no_runblocking_notification_telemetry(rpt, root):
     """Task 66: no blocking DataStore reads on caller threads in the
     notification listener service or the telemetry logger.
@@ -6665,6 +6757,7 @@ def main(argv=None):
     check_debug_receiver_go_async_finally(rpt, root)
     check_cancellation_contract_call_sites(rpt, root)
     check_no_runblocking_in_settings_screens(rpt, root)
+    check_runblocking_allowlist(rpt, root)
     check_no_runblocking_notification_telemetry(rpt, root)
     check_bounded_tool_call_fragments(rpt, root)
     check_bounded_fs_list(rpt, root)
