@@ -122,18 +122,21 @@ object TriggerStore {
         }
     }
 
-    // Fail-soft (task 105): TriggersScreen/TriggerEditScreen call this from bare
-    // scope.launch with no catch, so a DataStore IO failure (disk full) must be
-    // logged, not crash the UI. The in-memory rule list still drives this
-    // session; persistence failure is observable via logcat. CancellationException
-    // still propagates (structured-concurrency contract).
-    suspend fun save(context: Context, rules: List<TriggerRule>) {
-        try {
+    // Fail-soft (tasks 105/106): TriggersScreen/TriggerEditScreen call this from
+    // scope.launch, so a DataStore IO failure (disk full) must be logged, not
+    // crash the UI. Returns false on failure so both screens can show visible
+    // persistence-failure feedback instead of silently reverting later (the
+    // editor navigates back only on success). CancellationException still
+    // propagates (structured-concurrency contract).
+    suspend fun save(context: Context, rules: List<TriggerRule>): Boolean {
+        return try {
             context.dataStore.edit { prefs -> prefs[KEY] = json.encodeToString(rules) }
+            true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "trigger rules save failed; rules not persisted", e)
+            false
         }
     }
 

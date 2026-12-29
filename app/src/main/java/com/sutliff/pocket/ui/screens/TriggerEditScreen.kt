@@ -47,7 +47,9 @@ import kotlinx.coroutines.launch
  * Add/edit one trigger rule.
  *
  * [ruleId] null = add a new rule of [newSource]; otherwise edit the saved rule.
- * Persists on Save (and on Delete), then navigates back.
+ * Persists on Save (and on Delete) and navigates back only when that write
+ * succeeded; a failed write keeps the editor open with a visible error so the
+ * user's input is not silently lost.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +62,7 @@ fun TriggerEditScreen(
     val scope = rememberCoroutineScope()
     var rule by remember { mutableStateOf<TriggerRule?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(ruleId) {
         val rules = TriggerStore.load(context)
@@ -163,14 +166,25 @@ fun TriggerEditScreen(
                 )
             }
 
+            saveError?.let { msg ->
+                Text(
+                    msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
             Button(
                 onClick = {
                     scope.launch {
                         val rules = TriggerStore.load(context)
                         val updated = if (ruleId == null) rules + current
                         else rules.map { if (it.id == current.id) current else it }
-                        TriggerStore.save(context, updated)
-                        onNavigateBack()
+                        if (TriggerStore.save(context, updated)) {
+                            onNavigateBack()
+                        } else {
+                            saveError = "Could not save the trigger rule — it is not persisted. Fix device storage and try again."
+                        }
                     }
                 },
                 enabled = errors.isEmpty(),
@@ -190,8 +204,11 @@ fun TriggerEditScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     scope.launch {
-                        TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id })
-                        onNavigateBack()
+                        if (TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id })) {
+                            onNavigateBack()
+                        } else {
+                            saveError = "Could not delete the trigger rule — it is still saved. Fix device storage and try again."
+                        }
                     }
                 }) { Text("Delete") }
             },

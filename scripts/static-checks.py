@@ -5019,15 +5019,17 @@ def check_datastore_inference_config_fail_soft(rpt, root):
               f"{rel}: exactly 5 dataStore.edit write sites, all inside guarded save fns",
               f"{rel}: expected 5 dataStore.edit sites but found {text.count('context.dataStore.edit')} -- a new/unguarded write site appeared (task 105)")
 
-    tsg_anchor = trig.find("    suspend fun save(context: Context, rules: List<TriggerRule>) {")
+    tsg_anchor = trig.find("    suspend fun save(context: Context, rules: List<TriggerRule>): Boolean {")
     tsg_seg = trig[tsg_anchor:tsg_anchor + 900] if tsg_anchor >= 0 else ""
     tsg_chain = [
-        "try {",
+        "return try {",
         "context.dataStore.edit { prefs -> prefs[KEY] = json.encodeToString(rules) }",
+        "true",
         "} catch (e: kotlinx.coroutines.CancellationException) {",
         "throw e",
         "} catch (e: Exception) {",
         'Log.w(TAG, "trigger rules save failed; rules not persisted", e)',
+        "false",
     ]
     idxs = []; pos = 0
     for needle in tsg_chain:
@@ -5035,8 +5037,8 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         if i < 0: break
         pos = i + len(needle)
     rpt.check(tsg_anchor >= 0 and len(idxs) == len(tsg_chain) and all(i >= 0 for i in idxs),
-              f"{trig_rel}: save() wraps its dataStore.edit in try < CE rethrow < Log.w (task 105 fail-soft write)",
-              f"{trig_rel}: save() guard broken {list(zip(tsg_chain, idxs))} -- TriggersScreen/TriggerEditScreen launch save without a catch")
+              f"{trig_rel}: save() returns Boolean via try < edit < true < CE rethrow < Log.w < false (tasks 105/106 fail-soft write)",
+              f"{trig_rel}: save() Boolean guard broken {list(zip(tsg_chain, idxs))} -- TriggersScreen/TriggerEditScreen check the result to show persistence errors")
     rpt.check(trig.count("context.dataStore.edit") == 1,
               f"{trig_rel}: exactly 1 dataStore.edit write site (the guarded save)",
               f"{trig_rel}: expected 1 context.dataStore.edit but found {trig.count('context.dataStore.edit')} -- unguarded write added?")
@@ -6405,6 +6407,104 @@ def check_trigger_store_fail_closed(rpt, root):
                   f"README.md: missing trigger-store fail-closed bullet {label} (task 82)")
 
 
+def check_trigger_save_visible_feedback(rpt, root):
+    """Trigger persistence failures must be visible in the UI (task 106).
+
+    TriggerStore.save returns Boolean (task-105 anchor repointed from the old
+    Unit signature), TriggersScreen shows an inline not-saved banner when the
+    write fails, and TriggerEditScreen stays on screen with an inline error for
+    BOTH Save and Delete when the write fails -- onNavigateBack() runs only in
+    the success branch. Structural needles pin the exact conditional call
+    forms and forbid the old unconditional navigate-after-save shapes; the
+    workflow must watch both screen files; README needles pin the messages.
+    The guard reads only the target files / workflow / README, never itself.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    trig_rel = f"{pkg}/triggers/TriggerStore.kt"
+    list_rel = f"{pkg}/ui/screens/TriggersScreen.kt"
+    edit_rel = f"{pkg}/ui/screens/TriggerEditScreen.kt"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    trig = read_text(root, trig_rel) or ""
+    rpt.check("suspend fun save(context: Context, rules: List<TriggerRule>): Boolean {" in trig,
+              f"{trig_rel}: save() returns Boolean so callers can surface persistence failures",
+              f"{trig_rel}: save() no longer returns Boolean -- screens cannot detect failed writes")
+    rpt.check("            true\n" in trig and "            false\n" in trig,
+              f"{trig_rel}: save() returns explicit true/false branch values",
+              f"{trig_rel}: save() missing true/false branch returns")
+
+    ts = read_text(root, list_rel)
+    if ts is None:
+        rpt.fail(f"{list_rel} MISSING (trigger save feedback guard)")
+    else:
+        rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in ts,
+                  f"{list_rel}: saveError state holds persistence failure",
+                  f"{list_rel}: missing saveError state -- write failures would be invisible")
+        rpt.check("saveError = if (TriggerStore.save(context, newRules)) null" in ts,
+                  f"{list_rel}: persist() consults the save() result (clears banner on success, sets it on failure)",
+                  f"{list_rel}: persist() no longer inspects the TriggerStore.save result")
+        rpt.check("scope.launch { TriggerStore.save(context, newRules) }" not in ts,
+                  f"{list_rel}: old fire-and-forget save shape is absent",
+                  f"{list_rel}: old unchecked `scope.launch {{ TriggerStore.save(context, newRules) }}` restored -- failures would be silent")
+        rpt.check("val saveMessage = saveError" in ts and "if (saveMessage != null) {" in ts,
+                  f"{list_rel}: save banner renders when saveError is set",
+                  f"{list_rel}: save banner render block missing")
+        rpt.check("color = MaterialTheme.colorScheme.error," in ts,
+                  f"{list_rel}: save banner uses the error color",
+                  f"{list_rel}: save banner does not use MaterialTheme.colorScheme.error")
+
+    te = read_text(root, edit_rel)
+    if te is None:
+        rpt.fail(f"{edit_rel} MISSING (trigger save feedback guard)")
+    else:
+        rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in te,
+                  f"{edit_rel}: saveError state holds persistence failure",
+                  f"{edit_rel}: missing saveError state -- write failures would be invisible")
+        rpt.check(te.count("if (TriggerStore.save(") == 2,
+                  f"{edit_rel}: both Save and Delete branch on the save() result (exactly 2)",
+                  f"{edit_rel}: `if (TriggerStore.save(` count {te.count('if (TriggerStore.save(')} != 2 -- navigation must be conditional on success")
+        i_save = te.find("if (TriggerStore.save(context, updated)) {")
+        i_nav = te.find("onNavigateBack()", i_save) if i_save >= 0 else -1
+        i_err = te.find('saveError = "Could not save the trigger rule', i_save) if i_save >= 0 else -1
+        rpt.check(0 <= i_save < i_nav < i_err,
+                  f"{edit_rel}: Save navigates back only on success, otherwise sets saveError",
+                  f"{edit_rel}: Save success/failure branches broken (save={i_save}, nav={i_nav}, err={i_err}) -- user input must not be silently discarded")
+        i_del = te.find("if (TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id })) {")
+        i_dnav = te.find("onNavigateBack()", i_del) if i_del >= 0 else -1
+        i_derr = te.find('saveError = "Could not delete the trigger rule', i_del) if i_del >= 0 else -1
+        rpt.check(0 <= i_del < i_dnav < i_derr,
+                  f"{edit_rel}: Delete navigates back only on success, otherwise sets saveError",
+                  f"{edit_rel}: Delete success/failure branches broken (save={i_del}, nav={i_dnav}, err={i_derr})")
+        rpt.check("saveError?.let { msg ->" in te,
+                  f"{edit_rel}: save banner renders when saveError is set",
+                  f"{edit_rel}: save banner render block missing")
+        rpt.check("TriggerStore.save(context, updated)\n                        onNavigateBack()" not in te,
+                  f"{edit_rel}: old unconditional navigate-after-save shape is absent",
+                  f"{edit_rel}: old unconditional Save -> navigate shape restored (screen would close despite failed write)")
+        rpt.check("it.id == current.id })\n                        onNavigateBack()" not in te,
+                  f"{edit_rel}: old unconditional navigate-after-delete shape is absent",
+                  f"{edit_rel}: old unconditional Delete -> navigate shape restored")
+
+    for rel in (list_rel, edit_rel):
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (task 106 save feedback guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the save feedback guard would not run on changes there")
+
+    for needle, label in [
+        ("(106) Trigger changes report persistence failures", "names the task-106 shipped clause"),
+        ("returns `Boolean`", "states save() returns Boolean"),
+        ("navigate back only on success", "states conditional navigation"),
+        ("Trigger changes could not be saved", "quotes the list-screen banner message"),
+        ("Could not save the trigger rule", "quotes the editor save-failure message"),
+        ("Could not delete the trigger rule", "quotes the editor delete-failure message"),
+        ("check_trigger_save_visible_feedback", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: trigger save feedback bullet {label}",
+                  f"README.md: missing trigger save feedback bullet {label} (task 106)")
+
+
 def check_bridge_session_admission(rpt, root):
     """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
 
@@ -7533,6 +7633,7 @@ def main(argv=None):
     check_notification_decision_gate(rpt, root)
     check_bridge_session_admission(rpt, root)
     check_trigger_store_fail_closed(rpt, root)
+    check_trigger_save_visible_feedback(rpt, root)
     check_datastore_inference_config_fail_soft(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_service_scope_lifecycle(rpt, root)

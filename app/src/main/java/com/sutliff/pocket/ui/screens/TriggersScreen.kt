@@ -45,7 +45,9 @@ import kotlinx.coroutines.launch
  *
  * Every rule is a row (tap to edit, switch to enable/disable, delete from the
  * editor). Rules are persisted immediately on change so a receiver reading
- * DataStore always sees the latest state, with no "save" to forget.
+ * DataStore always sees the latest state, with no "save" to forget; if that
+ * write fails the screen shows a visible not-persisted error instead of
+ * silently reverting later.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +61,7 @@ fun TriggersScreen(
     var rules by remember { mutableStateOf<List<TriggerRule>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var addMenuOpen by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
 
     fun reload() {
         scope.launch {
@@ -70,7 +73,10 @@ fun TriggersScreen(
 
     fun persist(newRules: List<TriggerRule>) {
         rules = newRules
-        scope.launch { TriggerStore.save(context, newRules) }
+        scope.launch {
+            saveError = if (TriggerStore.save(context, newRules)) null
+            else "Trigger changes could not be saved — the list shows the intended state, but DataStore write failed. Free device storage and toggle a rule again to retry."
+        }
     }
 
     Scaffold(
@@ -117,6 +123,17 @@ fun TriggersScreen(
                         "No rules. Nothing will fire until you add one.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            val saveMessage = saveError
+            if (saveMessage != null) {
+                item {
+                    Text(
+                        saveMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
             }
