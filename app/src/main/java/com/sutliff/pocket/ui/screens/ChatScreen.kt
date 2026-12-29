@@ -482,6 +482,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                         sessionManager.saveSession(updated)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) { /* ignore */ }
             Telemetry.log(context, "message_edit")
             // Re-send to agent

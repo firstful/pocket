@@ -7268,7 +7268,10 @@ def check_cancellation_contract_call_sites(rpt, root):
     LaunchedEffect (config + session resume incl. emergency-session fallback)
     rethrows before both generic catches so leaving composition mid-init does not
     log fake ChatScreen_config/ChatScreen_init telemetry or spuriously create
-    an emergency session on a cancelled effect. Task 87: unnamed best-effort
+    an emergency session on a cancelled effect. Task 112: ChatScreen.editMessage
+    rethrows before its generic ignore catch around the now-suspend (task 110)
+    loadSession/saveSession persist so leaving composition mid-edit does not
+    fall through to fake message_edit telemetry / a spurious relaunch. Task 87: unnamed best-effort
     cleanup catches inside suspend ProotManager.ensureReady() must also rethrow
     CancellationException (suspend context) — '_' catches are NOT safe there.
     """
@@ -7331,6 +7334,32 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check(rel in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract init guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract init guard would not run on relevant pushes")
+
+    # --- Task 112: ChatScreen.editMessage persist (now suspend since task 110) ---
+    rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract editMessage guard)")
+    else:
+        anchor = text.find("fun editMessage(original: ChatMessage, newText: String) {")
+        seg = text[anchor:anchor + 2500] if anchor >= 0 else ""
+        i_load = seg.find("sessionManager.loadSession(currentSessionId)")
+        i_save = seg.find("sessionManager.saveSession(updated)")
+        ce_block = "} catch (e: kotlinx.coroutines.CancellationException) {\n                throw e\n            } catch (e: Exception) { /* ignore */ }"
+        i_cancel = seg.find(ce_block)
+        i_rethrow = seg.find("throw e", i_cancel) if i_cancel >= 0 else -1
+        i_generic = seg.find("} catch (e: Exception) { /* ignore */ }", i_cancel) if i_cancel >= 0 else -1
+        i_tel = seg.find('Telemetry.log(context, "message_edit")', i_generic) if i_generic >= 0 else -1
+        i_relaunch = seg.find("streamJob = scope.launch { performSend(newText, null) }", i_tel) if i_tel >= 0 else -1
+        rpt.check(0 <= i_load < i_save < i_cancel < i_rethrow < i_generic < i_tel < i_relaunch,
+                  f"{rel}: editMessage rethrows CancellationException (FQCN) before generic ignore catch around suspend loadSession/saveSession persist (message_edit telemetry/relaunch only after non-CE)",
+                  f"{rel}: editMessage catches Exception without rethrowing CancellationException first -- leaving composition mid-edit swallows cancel and falls through to fake message_edit telemetry / spurious relaunch on dead scope")
+        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 1,
+                  f"{rel}: editMessage uses FQCN kotlinx.coroutines.CancellationException (no swallow)",
+                  f"{rel}: editMessage missing FQCN CancellationException rethrow")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract editMessage guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract editMessage guard would not run on relevant pushes")
 
     # --- Task 59: AgentBridgeService.runAgentSession ---
     rel = "app/src/main/java/com/sutliff/pocket/bridge/AgentBridgeService.kt"
@@ -7551,7 +7580,7 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract SeedConfig guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract SeedConfig guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99 layers) ---
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99/112 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -7567,6 +7596,9 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("90", "names task 90 layer"),
         ("98", "names task 98 layer"),
         ("99", "names task 99 layer"),
+        ("112", "names task 112 layer"),
+        ("editMessage", "names editMessage call site (112)"),
+        ("mid-edit", "describes editMessage cancellation contract (112)"),
         ("seedConfigIfPresent", "names seedConfigIfPresent call site (99)"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
