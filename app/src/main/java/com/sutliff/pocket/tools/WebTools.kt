@@ -584,7 +584,7 @@ object WebRenderManager {
         // WebRenderTool.execute.
         return when {
             !error.isNullOrBlank() -> "Error: $error"
-            !html.isNullOrBlank() -> html!!
+            !html.isNullOrBlank() -> html ?: ""
             else -> ""
         }
     }
@@ -705,8 +705,8 @@ class WebRenderTool : Tool {
         // Static fallback returns raw HTML and must be converted via htmlToText.
         val renderedText: String
         val fromWebView = activity != null
-        if (fromWebView) {
-            renderedText = WebRenderManager.render(activity!!, url, timeoutMs.toLong())
+        if (activity != null) {
+            renderedText = WebRenderManager.render(activity, url, timeoutMs.toLong())
         } else {
             Log.d(tag, "no foreground activity; falling back to static fetch")
             // Fallback: static fetch (no JS)

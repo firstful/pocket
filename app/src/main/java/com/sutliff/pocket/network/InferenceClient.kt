@@ -120,7 +120,9 @@ class InferenceClient(private val config: InferenceConfig) {
                 }?.text
                 val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
                 Log.e("PocketNet", "streamChat: $errMsg")
-                Telemetry.logError(com.sutliff.pocket.AgentApp.instance!!, "streamChat_http", IOException(errMsg))
+                com.sutliff.pocket.AgentApp.instance?.let {
+                    Telemetry.logError(it, "streamChat_http", IOException(errMsg))
+                }
                 throw IOException(errMsg)
             }
             onPhase?.invoke(AgentStatus.WAITING)

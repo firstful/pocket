@@ -6994,6 +6994,38 @@ def check_fs_read_raf_use(rpt, root):
               "README.md: missing fs_read RandomAccessFile .use{} note (task 95)")
 
 
+def check_no_double_bang(rpt, root):
+    """Forbid Kotlin non-null assertion operator (!!) in app/src/main/java.
+
+    `!!` masks real failures as NPEs (task 100: InferenceClient AgentApp.instance!!
+    hid an HTTP error; WebTools html!!/activity!! were safe-cast cleanups that
+    the compiler could not prove but should be expressed without !!).
+    Structural scan: any '!!' token in any .kt source under app/src/main/java fails.
+    """
+    src = root / "app/src/main/java"
+    if not src.is_dir():
+        rpt.fail(f"{src} MISSING (double-bang guard)")
+        return
+    offenders = []
+    for path in sorted(src.rglob("*.kt")):
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except Exception as exc:
+            rpt.fail(f"{path.relative_to(root)}: unreadable in double-bang guard: {exc}")
+            continue
+        for i, line in enumerate(lines, 1):
+            if "!!" in line:
+                offenders.append(f"{path.relative_to(root)}:{i}: {line.strip()}")
+    rpt.check(not offenders,
+              "app/src/main/java: no Kotlin `!!` non-null assertions",
+              "app/src/main/java: forbidden `!!` found (use safe call/let/explicit null handling):\n    "
+              + "\n    ".join(offenders[:20]) + ("" if len(offenders) <= 20 else f"\n    ... (+{len(offenders)-20} more)"))
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check("app/src/main/java/**" in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches app/src/main/java/** (double-bang guard)",
+              ".gitea/workflows/static-checks.yaml: missing app/src/main/java/** watch -- double-bang guard would not run on Kotlin source pushes")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -7058,6 +7090,7 @@ def main(argv=None):
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_fs_read_raf_use(rpt, root)
+    check_no_double_bang(rpt, root)
     check_atomic_store_writes(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
