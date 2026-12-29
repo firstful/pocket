@@ -6623,7 +6623,36 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (AgentSessionManager session-store cancellation guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- AgentSessionManager session-store cancellation guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90 layers) ---
+    # --- Task 99: SeedConfig.seedConfigIfPresent (suspend, DataStore/asset read) ---
+    rel = "app/src/main/java/com/sutliff/pocket/datastore/SeedConfig.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract SeedConfig.seedConfigIfPresent guard)")
+    else:
+        anchor = text.find("suspend fun seedConfigIfPresent(context: Context) {")
+        end = text.find("fun seedConfigBlocking(context: Context) {", anchor) if anchor >= 0 else -1
+        seg = text[anchor:end] if (anchor >= 0 and end > anchor) else ""
+        # Needle the exact rethrow line (indented) — not just the string "throw e"
+        # which can appear in comments.
+        ce_block = "} catch (e: kotlinx.coroutines.CancellationException) {\n        throw e\n    } catch (e: Exception) {"
+        c1 = seg.find(ce_block)
+        g1_note = seg.find("no seed asset (public build)", c1) if c1 >= 0 else -1
+        c2 = seg.find(ce_block, g1_note) if g1_note >= 0 else -1
+        g2_note = seg.find("malformed seed", c2) if c2 >= 0 else -1
+        rpt.check(anchor >= 0 and end > anchor,
+                  f"{rel}: seedConfigIfPresent() segment located (cancellation-contract guard)",
+                  f"{rel}: seedConfigIfPresent() segment missing -- cannot verify CancellationException rethrows")
+        rpt.check(0 <= c1 < g1_note < c2 < g2_note,
+                  f"{rel}: seedConfigIfPresent rethrows CancellationException before both generic catches (asset-read + decode) so coroutine cancellation is not swallowed",
+                  f"{rel}: seedConfigIfPresent catches Exception without rethrowing CancellationException first -- suspend seeding can swallow cancellation (task 99)")
+        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 2,
+                  f"{rel}: seedConfigIfPresent uses FQCN kotlinx.coroutines.CancellationException at both catches (no swallow)",
+                  f"{rel}: seedConfigIfPresent missing FQCN CancellationException rethrow at either catch")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract SeedConfig guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract SeedConfig guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -6638,6 +6667,8 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("88", "names task 88 layer"),
         ("90", "names task 90 layer"),
         ("98", "names task 98 layer"),
+        ("99", "names task 99 layer"),
+        ("seedConfigIfPresent", "names seedConfigIfPresent call site (99)"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
@@ -6656,7 +6687,7 @@ def check_cancellation_contract_call_sites(rpt, root):
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90/98/99)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):

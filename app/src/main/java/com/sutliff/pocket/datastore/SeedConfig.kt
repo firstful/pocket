@@ -71,6 +71,8 @@ suspend fun seedConfigIfPresent(context: Context) {
             if (read.truncated) return // bloated seed asset — treat as malformed, no-op
             read.text
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         return // no seed asset (public build) — nothing to do
     }
@@ -78,6 +80,8 @@ suspend fun seedConfigIfPresent(context: Context) {
 
     val seed = try {
         Json { ignoreUnknownKeys = true }.decodeFromString<SeedConfig>(jsonStr)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         return // malformed seed — leave defaults, retry next launch
     }
