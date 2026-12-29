@@ -4875,6 +4875,45 @@ def check_datastore_inference_config_fail_soft(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {trig_rel} (trigger-store first-read guard task 102)",
                   f".gitea/workflows/static-checks.yaml: missing {trig_rel} watch -- the first-read guard would not run on changes there")
 
+    # Task 104: MainActivity produceState reads getInferenceConfig().first()
+    # unguarded -- DataStore IO/corruption IOException crashes startup
+    # composition (the last unguarded .first() outside hardened helpers).
+    ma_rel = "app/src/main/java/com/sutliff/pocket/MainActivity.kt"
+    ma = read_text(root, ma_rel)
+    if ma is None:
+        rpt.fail(f"{ma_rel} MISSING (MainActivity DataStore first-read guard task 104)")
+    else:
+        ma_anchor = ma.find("val config by produceState(initialValue = com.sutliff.pocket.data.InferenceConfig()) {")
+        ma_seg = ma[ma_anchor:ma_anchor + 900] if ma_anchor >= 0 else ""
+        rpt.check(ma_anchor >= 0,
+                  f"{ma_rel}: produceState inference config read present (task 104 anchor)",
+                  f"{ma_rel}: produceState inference config read missing -- task 104 guard anchor not found")
+        ma_chain = [
+            "value = try {",
+            "com.sutliff.pocket.datastore.getInferenceConfig(this@MainActivity).first()",
+            "catch (e: kotlinx.coroutines.CancellationException)",
+            "throw e",
+            "catch (e: Exception)",
+            "android.util.Log.w(",
+            '"MainActivity"',
+            '"main activity produceState inference config read failed; falling back to defaults"',
+            "com.sutliff.pocket.data.InferenceConfig()",
+        ]
+        idxs = []; pos = 0
+        for needle in ma_chain:
+            i = ma_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(ma_seg) and len(idxs) == len(ma_chain) and all(i >= 0 for i in idxs),
+                  f"{ma_rel}: produceState wraps getInferenceConfig().first() in try < CE rethrow < Log.w/InferenceConfig() default (task 104)",
+                  f"{ma_rel}: produceState DataStore read guard broken {list(zip(ma_chain, idxs))} -- startup composition must not crash on DataStore IO (task 104)")
+        rpt.check(ma_seg.count("getInferenceConfig(this@MainActivity).first()") == 1,
+                  f"{ma_rel}: exactly one getInferenceConfig().first() read in produceState (guarded)",
+                  f"{ma_rel}: expected exactly 1 getInferenceConfig().first() in produceState segment -- unguarded/duplicate read?")
+        rpt.check(ma_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {ma_rel} (MainActivity first-read guard task 104)",
+                  f".gitea/workflows/static-checks.yaml: missing {ma_rel} watch -- the MainActivity read guard would not run on changes there")
+
     rpt.check(rel in wf,
               f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
               f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
@@ -4895,6 +4934,7 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("seed version DataStore read failed; skipping seed apply", "names the seed-version read Log.w message (task 102)"),
         ("imported version DataStore read failed; treating as unapplied", "names the imported-version read Log.w message (task 102)"),
         ("seed apply failed; leaving version unapplied for retry next launch", "names the seed-apply save/edit Log.w message (task 103)"),
+        ("main activity produceState inference config read failed; falling back to defaults", "names the MainActivity produceState read Log.w message (task 104)"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,

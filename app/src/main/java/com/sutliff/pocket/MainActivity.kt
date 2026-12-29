@@ -27,7 +27,21 @@ class MainActivity : ComponentActivity() {
         Telemetry.log(this, "main_activity_create")
         setContent {
             val config by produceState(initialValue = com.sutliff.pocket.data.InferenceConfig()) {
-                value = com.sutliff.pocket.datastore.getInferenceConfig(this@MainActivity).first()
+                // Task 104: DataStore IO/corruption from .first() escaped this
+                // startup read and crashed composition; guard it with the same
+                // CE-rethrow + log + default pattern as DataStoreHelper (101).
+                value = try {
+                    com.sutliff.pocket.datastore.getInferenceConfig(this@MainActivity).first()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w(
+                        "MainActivity",
+                        "main activity produceState inference config read failed; falling back to defaults",
+                        e
+                    )
+                    com.sutliff.pocket.data.InferenceConfig()
+                }
             }
             val darkTheme = when (config.darkMode) {
                 1 -> true
