@@ -6796,6 +6796,44 @@ def check_no_runblocking_notification_telemetry(rpt, root):
                   f"README.md: missing async-reads bullet {label} (task 66)")
 
 
+def check_fs_read_raf_use(rpt, root):
+    """fs_read must close RandomAccessFile via .use{} (no fd leak on seek/read exception).
+
+    AndroidTools.fs_read and ToolRegistry.FsReadTool opened RandomAccessFile
+    manually and closed only on the happy path; a seek/read exception leaked the
+    fd (task 95). ProcessLogPolicy.readTail already uses .use{} (correct
+    precedent). Forbid the bare manual-open pattern in the two fs_read files and
+    require the .use{} form. Structural needles only.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    cases = [
+        (f"{pkg}/tools/AndroidTools.kt", "AndroidTools.fs_read"),
+        (f"{pkg}/tools/ToolRegistry.kt", "ToolRegistry.FsReadTool"),
+    ]
+    bad = 'val raf = java.io.RandomAccessFile('
+    good = 'RandomAccessFile(file, "r").use { raf ->'
+    for rel, label in cases:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING ({label} RAF-use guard)")
+            continue
+        rpt.check(bad not in text,
+                  f"{rel}: no bare RandomAccessFile manual open ({label} uses .use{{}})",
+                  f"{rel}: bare `val raf = RandomAccessFile(...)` present -- fd leaks on seek/read exception; use .use{{}}")
+        rpt.check(good in text,
+                  f"{rel}: {label} closes RandomAccessFile via .use{{}}",
+                  f"{rel}: missing RandomAccessFile(...).use{{ raf -> }} -- {label} must close fd on all paths")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel in [c[0] for c in cases]:
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (RAF-use guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- RAF-use guard would not run on relevant pushes")
+    readme = read_text(root, "README.md") or ""
+    rpt.check("closes its `RandomAccessFile` via `.use{}`" in readme,
+              "README.md: documents fs_read RandomAccessFile .use{} (no fd leak)",
+              "README.md: missing fs_read RandomAccessFile .use{} note (task 95)")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -6858,6 +6896,7 @@ def main(argv=None):
     check_process_supervisor_reaper_race(rpt, root)
     check_jvm_unit_tests(rpt, root)
     check_bounded_file_reads(rpt, root)
+    check_fs_read_raf_use(rpt, root)
     check_atomic_store_writes(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)

@@ -124,14 +124,14 @@ class FsReadTool : Tool {
                 ?: return "Error: sandbox unavailable (app context missing)"
             val file = resolveSandboxPath(path, app)
             if (!file.exists()) return "File not found: $path"
-            val raf = java.io.RandomAccessFile(file, "r")
-            raf.seek(offset.toLong())
-            val buffer = ByteArray(limit)
-            val read = raf.read(buffer)
-            raf.close()
-            // EOF (and limit == 0): read is -1/0, not a length to pass
-            // to String(...) -- return empty instead of throwing.
-            if (read <= 0) "" else String(buffer, 0, read)
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                raf.seek(offset.toLong())
+                val buffer = ByteArray(limit)
+                val read = raf.read(buffer)
+                // EOF (and limit == 0): read is -1/0, not a length to pass
+                // to String(...) -- return empty instead of throwing.
+                if (read <= 0) "" else String(buffer, 0, read)
+            }
         } catch (e: Exception) {
             "Error: ${e.message}"
         }
