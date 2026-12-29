@@ -6240,6 +6240,56 @@ def check_proot_ensure_ready_mutex(rpt, root):
                   f"README.md: missing proot ensureReady mutex note {label} (task 92)")
 
 
+def check_proot_marker_atomic_writes(rpt, root):
+    """ProotManager marker/config writes must be atomic (no torn markers).
+
+    ProotManager writes /etc/resolv.conf and the bundled/proot/provision
+    markers directly with File.writeText(); a crash mid-write can tear a
+    marker so ensureReady() false-reports ready or skips provisioning.
+    Route these writes through AtomicFileWrite.writeTextAtomic (same
+    temp+rename helper as the JSON stores). (Task 96.)
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/runtime/ProotManager.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (proot marker atomic-write guard)")
+        return
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    rpt.check("import com.sutliff.pocket.tools.AtomicFileWrite" in text,
+              f"{rel}: imports AtomicFileWrite (proot marker atomic-write guard)",
+              f"{rel}: missing AtomicFileWrite import -- resolv.conf/marker writes can tear on crash")
+    rpt.check(".writeText(" not in text,
+              f"{rel}: no direct File.writeText() left (all marker/resolv writes atomic)",
+              f"{rel}: still contains direct .writeText() -- a torn marker can false-report ready or skip provisioning")
+    for needle, label in [
+        ('AtomicFileWrite.writeTextAtomic(File(etc, "resolv.conf"), lines)', "resolv.conf write is atomic"),
+        ('AtomicFileWrite.writeTextAtomic(bundledMarker, BUNDLE_VERSION)', "bundled marker write is atomic"),
+        ('AtomicFileWrite.writeTextAtomic(prootMarker, "1")', "proot marker write is atomic"),
+        ('AtomicFileWrite.writeTextAtomic(provisionMarker, "bundled-${BUNDLE_VERSION}")', "bundled provision marker write is atomic"),
+        ('AtomicFileWrite.writeTextAtomic(provisionMarker, "1")', "provision marker write is atomic"),
+    ]:
+        rpt.check(needle in text,
+                  f"{rel}: {label}",
+                  f"{rel}: missing atomic write ({needle!r}) -- marker/resolv write may be torn on crash")
+    rpt.check(text.count("AtomicFileWrite.writeTextAtomic(") >= 7,
+              f"{rel}: >=7 AtomicFileWrite.writeTextAtomic call sites (resolv + 2 bundled + 2 proot + 2 provision markers)",
+              f"{rel}: fewer than 7 AtomicFileWrite.writeTextAtomic calls -- a marker/resolv write regressed to direct writeText")
+
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (proot marker atomic-write guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- proot marker atomic-write guard would not run on relevant pushes")
+
+    for needle, label in [
+        ("ProotManager marker/resolv.conf writes", "names ProotManager marker/resolv.conf atomic writes"),
+        ("torn marker cannot false-report ready or skip provisioning", "documents torn-marker risk"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: proot marker atomic-write note {label}",
+                  f"README.md: missing proot marker atomic-write note {label} (task 96)")
+
+
 def check_cancellation_contract_call_sites(rpt, root):
     """UI/service call sites must not swallow CancellationException as a fake failure.
 
@@ -6876,6 +6926,7 @@ def main(argv=None):
     check_readme_next_steps(rpt, root)
     check_proot_tar_fallback(rpt, root)
     check_proot_ensure_ready_mutex(rpt, root)
+    check_proot_marker_atomic_writes(rpt, root)
     check_sandbox_path_confinement(rpt, root)
     check_disk_path_confinement(rpt, root)
     check_readme_bridge_protocol(rpt, root)

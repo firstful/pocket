@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedProcessOutput
 import java.io.BufferedInputStream
 import java.io.File
@@ -83,7 +84,7 @@ class ProotManager(private val context: Context) {
             }
             val etc = File(alpineRoot, "etc")
             etc.mkdirs()
-            File(etc, "resolv.conf").writeText(lines)
+            AtomicFileWrite.writeTextAtomic(File(etc, "resolv.conf"), lines)
             Log.d(TAG, "resolv.conf: ${servers.joinToString(",")}")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -126,7 +127,7 @@ class ProotManager(private val context: Context) {
             ensurePersistentDirs()
             if (!provisionMarker.exists()) provisionPackages()
             // Bundled image is pre-provisioned; mark it so we never re-provision.
-            if (bundled && !bundledMarker.exists()) bundledMarker.writeText(BUNDLE_VERSION)
+            if (bundled && !bundledMarker.exists()) AtomicFileWrite.writeTextAtomic(bundledMarker, BUNDLE_VERSION)
             return@withContext true
         }
 
@@ -144,7 +145,7 @@ class ProotManager(private val context: Context) {
                 ensurePersistentDirs()
                 writeResolvConf()
                 if (!provisionMarker.exists()) provisionPackages()
-                if (bundled && !bundledMarker.exists()) bundledMarker.writeText(BUNDLE_VERSION)
+                if (bundled && !bundledMarker.exists()) AtomicFileWrite.writeTextAtomic(bundledMarker, BUNDLE_VERSION)
             }
             isReady()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -168,7 +169,7 @@ class ProotManager(private val context: Context) {
         if (hasBundledProot()) {
             try {
                 extractBundledProot()
-                prootMarker.writeText("1")
+                AtomicFileWrite.writeTextAtomic(prootMarker, "1")
                 return
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -178,7 +179,7 @@ class ProotManager(private val context: Context) {
         }
         try {
             downloadProot()
-            prootMarker.writeText("1")
+            AtomicFileWrite.writeTextAtomic(prootMarker, "1")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -579,7 +580,7 @@ class ProotManager(private val context: Context) {
             File(alpineRoot, "workspace").mkdirs()
             File(alpineRoot, "disks").mkdirs()
             writeResolvConf()
-            provisionMarker.writeText("bundled-${BUNDLE_VERSION}")
+            AtomicFileWrite.writeTextAtomic(provisionMarker, "bundled-${BUNDLE_VERSION}")
             Log.d(TAG, "Bundled env ${BUNDLE_VERSION}; on-device provisioning skipped")
             return
         }
@@ -608,7 +609,7 @@ class ProotManager(private val context: Context) {
             File(alpineRoot, "disks").mkdirs()
             // Mark provisioned even if some packages failed (network may be unavailable).
             // Package manager (apk) is present either way; user can install later.
-            provisionMarker.writeText("1")
+            AtomicFileWrite.writeTextAtomic(provisionMarker, "1")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
