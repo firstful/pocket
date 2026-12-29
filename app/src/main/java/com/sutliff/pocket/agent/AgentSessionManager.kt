@@ -62,6 +62,8 @@ class AgentSessionManager(private val context: Context) {
         if (!file.exists()) return null
         return try {
             json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(file, MAX_SESSION_BYTES))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Quarantine corrupt/oversized session so it is preserved for inspection and
             // does not remain a dead file that future reads keep tripping over.
@@ -76,6 +78,8 @@ class AgentSessionManager(private val context: Context) {
             val capped = SessionPolicy.trimToFit(session, json, MAX_SESSION_BYTES)
             // Atomic tmp+rename: a crash mid-write keeps the previous complete file.
             AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Best effort: keep the previous file rather than throwing into UI paths.
             Log.w("AgentSessionManager", "saveSession failed for ${session.id}", e)
@@ -104,6 +108,8 @@ class AgentSessionManager(private val context: Context) {
             .mapNotNull { f ->
                 try {
                     json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     quarantineCorrupt(f)
                     null
@@ -129,6 +135,8 @@ class AgentSessionManager(private val context: Context) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 saveSession(session.copy(archived = true))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 quarantineCorrupt(f)
             }
@@ -141,6 +149,8 @@ class AgentSessionManager(private val context: Context) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 saveSession(session.copy(archived = false))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 quarantineCorrupt(f)
             }
@@ -153,6 +163,8 @@ class AgentSessionManager(private val context: Context) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 saveSession(session.copy(pinned = true))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 quarantineCorrupt(f)
             }
@@ -165,6 +177,8 @@ class AgentSessionManager(private val context: Context) {
             try {
                 val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
                 saveSession(session.copy(pinned = false))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 quarantineCorrupt(f)
             }

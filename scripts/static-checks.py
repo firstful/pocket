@@ -6326,7 +6326,58 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract ProotManager guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract ProotManager guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88 layers) ---
+    # --- Task 90: AgentSessionManager session-store catches (suspend/coroutine-call paths) ---
+    rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract AgentSessionManager session-store guard)")
+    else:
+        anchor = text.find("fun loadSession(sessionId: String): ChatSession? {")
+        end = text.find("fun deleteSession(sessionId: String) {", anchor) if anchor >= 0 else -1
+        seg = text[anchor:end] if (anchor >= 0 and end > anchor) else ""
+        named = list(re.finditer(r'catch \(e: Exception\) \{', seg))
+        bad = []
+        for m in named:
+            before = seg[max(0, m.start() - 160):m.start()]
+            preceded = "catch (e: kotlinx.coroutines.CancellationException)" in before and "throw e" in before
+            if not preceded:
+                line = text[:anchor + m.start()].count("\n") + 1
+                bad.append(f"line {line}")
+        rpt.check(anchor >= 0 and end > anchor,
+                  f"{rel}: session-store segment located (loadSession..deleteSession) for cancellation guard",
+                  f"{rel}: session-store segment missing -- cannot verify CancellationException rethrows in save/load/list/archive/unarchive/pin/unpin")
+        rpt.check(len(named) >= 7,
+                  f"{rel}: session-store segment has >=7 named catch(e: Exception) sites ({len(named)} found)",
+                  f"{rel}: session-store segment has too few named catch(e: Exception) sites ({len(named)}) -- expected load/save/list-decode/archive/unarchive/pin/unpin")
+        rpt.check(len(bad) == 0,
+                  f"{rel}: every session-store catch(e: Exception) rethrows CancellationException (FQCN) first; quarantine/best-effort kept for non-CE ({len(named)} catches checked)",
+                  f"{rel}: session-store catch(e: Exception) swallows CancellationException without FQCN rethrow at {', '.join(bad)}")
+        rpt.check(seg.count("catch (e: kotlinx.coroutines.CancellationException)") >= 7,
+                  f"{rel}: session-store CancellationException FQCN rethrow guards present (>=7)",
+                  f"{rel}: too few CancellationException FQCN rethrow guards in session-store segment -- coroutine cancellation may be swallowed")
+        # quarantineCorrupt remains best-effort non-suspend helper (unnamed catch) — do not require CE rethrow there.
+        qc_anchor = seg.find("private fun quarantineCorrupt(target: File) {")
+        qc_seg = seg[qc_anchor:qc_anchor + 500] if qc_anchor >= 0 else ""
+        rpt.check(qc_anchor >= 0 and "catch (_: Exception)" in qc_seg,
+                  f"{rel}: quarantineCorrupt remains best-effort non-suspend helper (unnamed catch) — not a CE-swallow site",
+                  f"{rel}: quarantineCorrupt missing/changed -- best-effort quarantine helper should remain non-suspend with unnamed catch")
+        for needle, label in [
+            ("fun loadSession(sessionId: String): ChatSession? {", "loadSession"),
+            ("fun saveSession(session: ChatSession", "saveSession"),
+            ("private fun decodeListedSessions(): List<ChatSession> {", "decodeListedSessions"),
+            ("fun archiveSession(sessionId: String) {", "archiveSession"),
+            ("fun unarchiveSession(sessionId: String) {", "unarchiveSession"),
+            ("fun pinSession(sessionId: String) {", "pinSession"),
+            ("fun unpinSession(sessionId: String) {", "unpinSession"),
+        ]:
+            rpt.check(needle in seg,
+                      f"{rel}: session-store cancellation guard anchor present ({label})",
+                      f"{rel}: session-store cancellation guard anchor missing ({label})")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (AgentSessionManager session-store cancellation guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- AgentSessionManager session-store cancellation guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -6339,6 +6390,7 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("86", "names task 86 layer"),
         ("87", "names task 87 layer"),
         ("88", "names task 88 layer"),
+        ("90", "names task 90 layer"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
@@ -6349,10 +6401,14 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("ensureReady", "names ensureReady suspend setup path"),
         ("cancelled first-launch setup cancels instead of reporting fake failure", "describes ProotManager cancellation contract (86)"),
         ("NOT safe in suspend code", "notes unnamed cleanup catches are not safe in suspend code (87)"),
+        ("loadSession", "names AgentSessionManager loadSession session-store call site (90)"),
+        ("saveSession", "names AgentSessionManager saveSession session-store call site (90)"),
+        ("decodeListedSessions", "names AgentSessionManager decodeListedSessions session-store call site (90)"),
+        ("session-store catches", "describes AgentSessionManager session-store cancellation contract (90)"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):
