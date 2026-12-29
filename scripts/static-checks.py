@@ -5551,6 +5551,112 @@ def check_max_rounds_limit_fallthrough(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing HeadlessAgentRuntime.kt watch -- max-rounds limit guard would not run on relevant pushes")
 
 
+def check_session_io_dispatch(rpt, root):
+    """AgentSessionManager session-store IO must run on Dispatchers.IO (task 110).
+
+    Session persistence used to run on the caller's dispatcher: ChatScreen
+    (Main) launches called saveSession after every streamed round --
+    trimToFit encode loop + AtomicFileWrite on Main -- and listSessions /
+    loadSession decoded up to 50 session files (<=4MiB each) on Main at
+    resume/auto-archive. The store functions are now suspend and dispatch
+    internally via withContext(Dispatchers.IO); ChatScreen's
+    refreshSessions/deleteSession became suspend/launch-based. Structural
+    needles (suspend signatures + withContext forms + bare-form absence),
+    not phrases that also live in comments, so reverting to sync IO fails.
+    CancellationException/quarantine/atomic semantics unchanged (90/71/72).
+    """
+    mgr_rel = "app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt"
+    chat_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
+    mgr = read_text(root, mgr_rel) or ""
+    chat = read_text(root, chat_rel) or ""
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    if not mgr:
+        rpt.fail(f"{mgr_rel} MISSING (session IO dispatch guard)")
+        return
+
+    def seg(marker, length):
+        i = mgr.find(marker)
+        return mgr[i:i + length] if i >= 0 else ""
+
+    for needle, label in [
+        ("suspend fun createSession(): ChatSession {", "createSession is suspend"),
+        ("suspend fun loadSession(sessionId: String): ChatSession? = withContext(Dispatchers.IO) {", "loadSession suspend + IO-dispatched"),
+        ("suspend fun saveSession(session: ChatSession", "saveSession is suspend"),
+        ("private suspend fun decodeListedSessions(): List<ChatSession> = withContext(Dispatchers.IO) {", "decodeListedSessions suspend + IO-dispatched"),
+        ("suspend fun listSessions(): List<ChatSession> {", "listSessions is suspend"),
+        ("suspend fun listArchivedSessions(): List<ChatSession> {", "listArchivedSessions is suspend"),
+        ("suspend fun archiveSession(sessionId: String) {", "archiveSession is suspend"),
+        ("suspend fun unarchiveSession(sessionId: String) {", "unarchiveSession is suspend"),
+        ("suspend fun pinSession(sessionId: String) {", "pinSession is suspend"),
+        ("suspend fun unpinSession(sessionId: String) {", "unpinSession is suspend"),
+        ("suspend fun deleteSession(sessionId: String) {", "deleteSession is suspend"),
+        ("private suspend fun saveCurrentSession() {", "saveCurrentSession is suspend"),
+    ]:
+        rpt.check(needle in mgr,
+                  f"{mgr_rel}: {label} (task 110)",
+                  f"{mgr_rel}: missing {label} (task 110) -- session IO may block the caller/Main dispatcher")
+
+    s = seg("suspend fun saveSession(", 900)
+    rpt.check(0 <= s.find("withContext(Dispatchers.IO)") < s.find("SessionPolicy.trimToFit(") < s.find("AtomicFileWrite.writeTextAtomic("),
+              f"{mgr_rel}: saveSession runs trimToFit encode + atomic write inside withContext(Dispatchers.IO)",
+              f"{mgr_rel}: saveSession trim/write not inside a Dispatchers.IO block (task 110)")
+    s = seg("suspend fun loadSession(", 700)
+    rpt.check(0 <= s.find("withContext(Dispatchers.IO)") < s.find("readTextBounded("),
+              f"{mgr_rel}: loadSession bounded decode inside withContext(Dispatchers.IO)",
+              f"{mgr_rel}: loadSession decode not inside Dispatchers.IO block (task 110)")
+    s = seg("private suspend fun decodeListedSessions", 700)
+    rpt.check(0 <= s.find("withContext(Dispatchers.IO)") < s.find("selectNewestByMtime(") < s.find("readTextBounded("),
+              f"{mgr_rel}: decodeListedSessions newest-N decode inside withContext(Dispatchers.IO)",
+              f"{mgr_rel}: decodeListedSessions not inside Dispatchers.IO block (task 110)")
+    for fn in ("archiveSession", "unarchiveSession", "pinSession", "unpinSession", "deleteSession"):
+        s = seg(f"suspend fun {fn}(sessionId: String)", 300)
+        rpt.check("withContext(Dispatchers.IO) {" in s,
+                  f"{mgr_rel}: {fn} body wrapped in withContext(Dispatchers.IO) (task 110)",
+                  f"{mgr_rel}: {fn} body not IO-dispatched (task 110)")
+    for bare in ("createSession", "loadSession", "saveSession", "listSessions", "listArchivedSessions", "archiveSession", "unarchiveSession", "pinSession", "unpinSession", "deleteSession"):
+        rpt.check(f"\n    fun {bare}(" not in mgr,
+                  f"{mgr_rel}: no bare non-suspend {bare}() signature (task 110)",
+                  f"{mgr_rel}: bare non-suspend {bare}() present -- session IO must be suspend IO-dispatched (task 110)")
+    for bare in ("decodeListedSessions", "saveCurrentSession"):
+        rpt.check(f"\n    private fun {bare}(" not in mgr,
+                  f"{mgr_rel}: no bare non-suspend private {bare}() signature (task 110)",
+                  f"{mgr_rel}: bare non-suspend private {bare}() present -- session IO must be suspend IO-dispatched (task 110)")
+
+    if not chat:
+        rpt.fail(f"{chat_rel} MISSING (session IO dispatch ChatScreen guard)")
+    else:
+        rpt.check("suspend fun refreshSessions() {" in chat,
+                  f"{chat_rel}: refreshSessions is suspend (calls IO-dispatched listSessions)",
+                  f"{chat_rel}: refreshSessions not suspend -- listSessions would block Main (task 110)")
+        d = chat.find("fun deleteSession(session: ChatSession) {")
+        dseg = chat[d:d + 1000] if d >= 0 else ""
+        rpt.check(0 <= dseg.find("scope.launch {") < dseg.find("sessionManager.deleteSession(sessionId)") and "refreshSessions()" in dseg,
+                  f"{chat_rel}: drawer deleteSession launches coroutine for suspend store IO (task 110)",
+                  f"{chat_rel}: deleteSession does not launch suspend session IO off the click handler (task 110)")
+        i_ign = chat.find("} catch (ignored: Exception) {")
+        before = chat[max(0, i_ign - 260):i_ign] if i_ign >= 0 else ""
+        i_ce = before.find("catch (e: kotlinx.coroutines.CancellationException)")
+        i_th = before.find("throw e", i_ce) if i_ce >= 0 else -1
+        i_em = chat.find("val emergency = sessionManager.createSession()")
+        rpt.check(0 <= i_em < i_ign and 0 <= i_ce < i_th,
+                  f"{chat_rel}: emergency createSession (now suspend) rethrows CancellationException before the ignored catch (task 110)",
+                  f"{chat_rel}: emergency createSession catch swallows CancellationException or createSession call missing (task 110)")
+    for rel in (mgr_rel, chat_rel):
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (session IO dispatch guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- session IO dispatch guard would not run on relevant pushes")
+    for needle, label in [
+        ("(110)", "names task 110"),
+        ("Session IO off the caller dispatcher", "describes the session IO dispatch shipped bullet"),
+        ("withContext(Dispatchers.IO)", "names the IO dispatch mechanism"),
+        ("AgentSessionManager", "names AgentSessionManager"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: session IO dispatch bullet {label}",
+                  f"README.md: missing session IO dispatch bullet {label} (task 110)")
+
+
 def check_agent_session_main_idle_finally(rpt, root):
     """AgentSessionManager.run() main (non-rook) path must always reset status to IDLE.
 
@@ -7241,7 +7347,7 @@ def check_cancellation_contract_call_sites(rpt, root):
     if text is None:
         rpt.fail(f"{rel} MISSING (cancellation-contract AgentSessionManager session-store guard)")
     else:
-        anchor = text.find("fun loadSession(sessionId: String): ChatSession? {")
+        anchor = text.find("fun loadSession(sessionId: String): ChatSession?")
         end = text.find("fun deleteSession(sessionId: String) {", anchor) if anchor >= 0 else -1
         seg = text[anchor:end] if (anchor >= 0 and end > anchor) else ""
         named = list(re.finditer(r'catch \(e: Exception\) \{', seg))
@@ -7271,9 +7377,9 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f"{rel}: quarantineCorrupt remains best-effort non-suspend helper (unnamed catch) — not a CE-swallow site",
                   f"{rel}: quarantineCorrupt missing/changed -- best-effort quarantine helper should remain non-suspend with unnamed catch")
         for needle, label in [
-            ("fun loadSession(sessionId: String): ChatSession? {", "loadSession"),
+            ("fun loadSession(sessionId: String): ChatSession?", "loadSession"),
             ("fun saveSession(session: ChatSession", "saveSession"),
-            ("private fun decodeListedSessions(): List<ChatSession> {", "decodeListedSessions"),
+            ("private suspend fun decodeListedSessions(): List<ChatSession>", "decodeListedSessions"),
             ("fun archiveSession(sessionId: String) {", "archiveSession"),
             ("fun unarchiveSession(sessionId: String) {", "unarchiveSession"),
             ("fun pinSession(sessionId: String) {", "pinSession"),
@@ -7763,6 +7869,7 @@ def main(argv=None):
     check_agent_session_stream_collect_guard(rpt, root)
     check_max_rounds_limit_fallthrough(rpt, root)
     check_agent_session_main_idle_finally(rpt, root)
+    check_session_io_dispatch(rpt, root)
     check_tool_execute_io_dispatch(rpt, root)
     check_streaming_sse_cancellation_rethrow(rpt, root)
     check_trigger_receiver_go_async(rpt, root)

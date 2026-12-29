@@ -158,7 +158,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         if (status == AgentStatus.IDLE && !isOnline) AgentStatus.WAITING_FOR_NETWORK else status
 
     // ── helpers (declared before first use) ──────────────────────────────────
-    fun refreshSessions() {
+    suspend fun refreshSessions() {
         sessions = sessionManager.listSessions()
     }
 
@@ -527,17 +527,20 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         val sessionId = session.id
         // Never delete the session that a live run is writing to.
         if (sessionId == currentSessionId && (isBusy || isFlushing)) return
-        sessionManager.deleteSession(sessionId)
-        outbox.removeForSession(sessionId)
-        queuedMessages = queuedMessages.filterNot { it.sessionId == sessionId }
-        refreshSessions()
-        Telemetry.log(context, "session_delete")
-        if (sessionId == currentSessionId) {
-            val next = sessions.firstOrNull()
-            if (next != null) {
-                loadSession(next.id)
-            } else {
-                newSession()
+        // Session-store IO is suspend/IO-dispatched (110) -- run it off the click handler.
+        scope.launch {
+            sessionManager.deleteSession(sessionId)
+            outbox.removeForSession(sessionId)
+            queuedMessages = queuedMessages.filterNot { it.sessionId == sessionId }
+            refreshSessions()
+            Telemetry.log(context, "session_delete")
+            if (sessionId == currentSessionId) {
+                val next = sessions.firstOrNull()
+                if (next != null) {
+                    loadSession(next.id)
+                } else {
+                    newSession()
+                }
             }
         }
     }
@@ -587,6 +590,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             try {
                 val emergency = sessionManager.createSession()
                 currentSessionId = emergency.id
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (ignored: Exception) {
             }
             isReady = true

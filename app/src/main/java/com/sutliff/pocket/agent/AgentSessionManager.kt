@@ -48,7 +48,10 @@ class AgentSessionManager(private val context: Context) {
     private var currentMessages: MutableList<ChatMessage> = mutableListOf()
     private var currentConfig: InferenceConfig = InferenceConfig()
 
-    fun createSession(): ChatSession {
+    // Session-store functions are suspend and run their file IO (bounded
+    // read, trim+encode, atomic write, newest-N decode) on Dispatchers.IO so
+    // Main/caller dispatchers never block on session persistence (110).
+    suspend fun createSession(): ChatSession {
         val session = ChatSession(
             id = "session_${System.currentTimeMillis()}",
             title = "New Session"
@@ -57,10 +60,10 @@ class AgentSessionManager(private val context: Context) {
         return session
     }
 
-    fun loadSession(sessionId: String): ChatSession? {
+    suspend fun loadSession(sessionId: String): ChatSession? = withContext(Dispatchers.IO) {
         val file = File(sessionsDir, "$sessionId.json")
-        if (!file.exists()) return null
-        return try {
+        if (!file.exists()) return@withContext null
+        try {
             json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(file, MAX_SESSION_BYTES))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -72,17 +75,19 @@ class AgentSessionManager(private val context: Context) {
         }
     }
 
-    fun saveSession(session: ChatSession = ChatSession(id = currentSessionId, title = "Session", messages = currentMessages)) {
-        val file = File(sessionsDir, "${session.id}.json")
-        try {
-            val capped = SessionPolicy.trimToFit(session, json, MAX_SESSION_BYTES)
-            // Atomic tmp+rename: a crash mid-write keeps the previous complete file.
-            AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Best effort: keep the previous file rather than throwing into UI paths.
-            Log.w("AgentSessionManager", "saveSession failed for ${session.id}", e)
+    suspend fun saveSession(session: ChatSession = ChatSession(id = currentSessionId, title = "Session", messages = currentMessages)) {
+        withContext(Dispatchers.IO) {
+            val file = File(sessionsDir, "${session.id}.json")
+            try {
+                val capped = SessionPolicy.trimToFit(session, json, MAX_SESSION_BYTES)
+                // Atomic tmp+rename: a crash mid-write keeps the previous complete file.
+                AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Best effort: keep the previous file rather than throwing into UI paths.
+                Log.w("AgentSessionManager", "saveSession failed for ${session.id}", e)
+            }
         }
     }
 
@@ -103,8 +108,8 @@ class AgentSessionManager(private val context: Context) {
     // per call (SessionPolicy.selectNewestByMtime), so resume/drawer cost
     // does not grow with the total number of retained sessions. Files
     // outside the window are never deleted and stay loadable by id.
-    private fun decodeListedSessions(): List<ChatSession> {
-        return SessionPolicy.selectNewestByMtime(sessionsDir.listFiles())
+    private suspend fun decodeListedSessions(): List<ChatSession> = withContext(Dispatchers.IO) {
+        SessionPolicy.selectNewestByMtime(sessionsDir.listFiles())
             .mapNotNull { f ->
                 try {
                     json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
@@ -117,76 +122,86 @@ class AgentSessionManager(private val context: Context) {
             }
     }
 
-    fun listSessions(): List<ChatSession> {
+    suspend fun listSessions(): List<ChatSession> {
         return decodeListedSessions()
             .filter { !it.archived }
             .sortedByDescending { it.updatedAt }
     }
 
-    fun listArchivedSessions(): List<ChatSession> {
+    suspend fun listArchivedSessions(): List<ChatSession> {
         return decodeListedSessions()
             .filter { it.archived }
             .sortedByDescending { it.updatedAt }
     }
 
-    fun archiveSession(sessionId: String) {
-        val f = File(sessionsDir, "$sessionId.json")
-        if (f.exists()) {
-            try {
-                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                saveSession(session.copy(archived = true))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                quarantineCorrupt(f)
+    suspend fun archiveSession(sessionId: String) {
+        withContext(Dispatchers.IO) {
+            val f = File(sessionsDir, "$sessionId.json")
+            if (f.exists()) {
+                try {
+                    val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                    saveSession(session.copy(archived = true))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                }
             }
         }
     }
 
-    fun unarchiveSession(sessionId: String) {
-        val f = File(sessionsDir, "$sessionId.json")
-        if (f.exists()) {
-            try {
-                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                saveSession(session.copy(archived = false))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                quarantineCorrupt(f)
+    suspend fun unarchiveSession(sessionId: String) {
+        withContext(Dispatchers.IO) {
+            val f = File(sessionsDir, "$sessionId.json")
+            if (f.exists()) {
+                try {
+                    val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                    saveSession(session.copy(archived = false))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                }
             }
         }
     }
 
-    fun pinSession(sessionId: String) {
-        val f = File(sessionsDir, "$sessionId.json")
-        if (f.exists()) {
-            try {
-                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                saveSession(session.copy(pinned = true))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                quarantineCorrupt(f)
+    suspend fun pinSession(sessionId: String) {
+        withContext(Dispatchers.IO) {
+            val f = File(sessionsDir, "$sessionId.json")
+            if (f.exists()) {
+                try {
+                    val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                    saveSession(session.copy(pinned = true))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                }
             }
         }
     }
 
-    fun unpinSession(sessionId: String) {
-        val f = File(sessionsDir, "$sessionId.json")
-        if (f.exists()) {
-            try {
-                val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
-                saveSession(session.copy(pinned = false))
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                quarantineCorrupt(f)
+    suspend fun unpinSession(sessionId: String) {
+        withContext(Dispatchers.IO) {
+            val f = File(sessionsDir, "$sessionId.json")
+            if (f.exists()) {
+                try {
+                    val session = json.decodeFromString<ChatSession>(BoundedFileRead.readTextBounded(f, MAX_SESSION_BYTES))
+                    saveSession(session.copy(pinned = false))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    quarantineCorrupt(f)
+                }
             }
         }
     }
 
-    fun deleteSession(sessionId: String) {
-        File(sessionsDir, "$sessionId.json").delete()
+    suspend fun deleteSession(sessionId: String) {
+        withContext(Dispatchers.IO) {
+            File(sessionsDir, "$sessionId.json").delete()
+        }
     }
 
     /**
@@ -434,7 +449,7 @@ class AgentSessionManager(private val context: Context) {
     }
 
     /** Persists the current turn without clobbering the session's title/createdAt. */
-    private fun saveCurrentSession() {
+    private suspend fun saveCurrentSession() {
         val meta = currentSessionMeta
             ?: ChatSession(id = currentSessionId, title = "Session")
         saveSession(
