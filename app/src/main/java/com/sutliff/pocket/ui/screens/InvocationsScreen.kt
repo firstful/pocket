@@ -39,6 +39,7 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.triggers.InvocationRecord
 import com.sutliff.pocket.triggers.InvocationStore
 import com.sutliff.pocket.triggers.TriggerSource
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,9 +59,12 @@ import java.util.Locale
 fun InvocationsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
     val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     // Store file IO runs on Dispatchers.IO, never on Main (111): the initial
     // read is an async load (composition-scoped, like other screen loads) and
-    // Refresh/Clear dispatch through the composition scope + IO hop.
+    // Refresh dispatches through the composition scope + IO hop. Clear is a
+    // WRITE, so it routes through the app-lifetime saver (114, task-108
+    // pattern): navigating away mid-clear cannot cancel it.
     var records by remember { mutableStateOf<List<InvocationRecord>>(emptyList()) }
     LaunchedEffect(context) {
         records = withContext(Dispatchers.IO) { InvocationStore.read(context) }.asReversed()
@@ -115,9 +119,11 @@ fun InvocationsScreen(onNavigateBack: () -> Unit) {
                         }
                     }) { Text("Refresh") }
                     TextButton(onClick = {
-                        scope.launch {
+                        saver.save({
                             withContext(Dispatchers.IO) { InvocationStore.clear(context) }
-                            records = emptyList()
+                            true
+                        }) { ok ->
+                            if (ok) records = emptyList()
                         }
                     }) { Text("Clear") }
                 }

@@ -6878,6 +6878,52 @@ def check_app_scoped_persistence(rpt, root):
                   f"README.md: missing app-scoped persistence bullet needle {needle!r} ({label})")
 
 
+    # --- Task 114: InvocationsScreen / PermissionsSettingsScreen Clear writes must
+    #     dispatch on the app-lifetime saver, never rememberCoroutineScope (a navigate-
+    #     away mid-clear cancelled the IO hop and silently reverted the clear). Refresh
+    #     loads stay composition-scoped (exactly one scope.launch per screen: Refresh).
+    inv_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/InvocationsScreen.kt"
+    perm_rel = "app/src/main/java/com/sutliff/pocket/ui/screens/PermissionsSettingsScreen.kt"
+    inv = read_text(root, inv_rel)
+    perm = read_text(root, perm_rel)
+    if inv is None or perm is None:
+        rpt.fail(f"missing {inv_rel} or {perm_rel} (clear-dispatch guard)")
+    else:
+        for rel, text, kind, state_var in (
+            (inv_rel, inv, "InvocationStore.clear(context)", "records = emptyList()"),
+            (perm_rel, perm, "TriggerLog.clear(context)", "triggerLog = emptyList()"),
+        ):
+            rpt.check("import com.sutliff.pocket.ui.rememberAppScopedSaver" in text,
+                      f"{rel}: imports rememberAppScopedSaver (task 114)",
+                      f"{rel}: missing rememberAppScopedSaver import -- Clear cannot dispatch app-scoped (task 114)")
+            rpt.check("val saver = rememberAppScopedSaver()" in text,
+                      f"{rel}: holds a rememberAppScopedSaver (task 114)",
+                      f"{rel}: missing `val saver = rememberAppScopedSaver()` (task 114)")
+            i_clear = text.find(kind)
+            i_save = text.rfind("saver.save({", 0, i_clear) if i_clear >= 0 else -1
+            i_state = text.find(state_var, i_clear) if i_clear >= 0 else -1
+            rpt.check(0 <= i_save < i_clear < i_state and i_clear - i_save < 200,
+                      f"{rel}: {kind} runs inside saver.save (app-lifetime dispatch)",
+                      f"{rel}: {kind} not inside saver.save{{...}} -- Clear is not app-scoped (task 114)")
+            rpt.check(f"if (ok) {state_var}" in text,
+                      f"{rel}: UI list emptied only on alive-guarded saver result",
+                      f"{rel}: missing `if (ok) {state_var}` -- clear result not delivered via saver callback (task 114)")
+            rpt.check(text.count("scope.launch {") == 1,
+                      f"{rel}: exactly one composition-scope launch remains (Refresh load only)",
+                      f"{rel}: scope.launch count {text.count('scope.launch {')} != 1 -- a write (Clear) is back on rememberCoroutineScope (task 114)")
+            rpt.check(rel in wf,
+                      f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (task 114 guard)",
+                      f".gitea/workflows/static-checks.yaml: missing {rel} watch (task 114)")
+    for needle, label in [
+        ("Clear survives navigation (114)", "names the task-114 shipped clause"),
+        ("InvocationStore.clear", "names InvocationStore.clear"),
+        ("TriggerLog.clear", "names TriggerLog.clear"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: clear-survives-navigation bullet {label}",
+                  f"README.md: missing clear-survives-navigation bullet needle {needle!r} ({label})")
+
+
 def check_bridge_session_admission(rpt, root):
     """AgentBridgeService.runAgentSession must be admission-bounded with terminal cleanup (task 81).
 

@@ -61,7 +61,8 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
     var notifNotice by remember { mutableStateOf<String?>(null) }
     var notifListenerGranted by remember(context) { mutableStateOf(NotificationOptIns.isListenerEnabled(context)) }
     // TriggerLog file IO runs on Dispatchers.IO, never on Main (111): initial
-    // read joins the async load effect; Refresh/Clear dispatch via scope + IO.
+    // read joins the async load effect; Refresh dispatches via scope + IO.
+    // Clear is a WRITE, so it routes through the saver below (114).
     var triggerLog by remember { mutableStateOf<List<TriggerLog.Entry>>(emptyList()) }
 
     LaunchedEffect(context) {
@@ -216,9 +217,11 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
                         }
                     }) { Text("Refresh") }
                     TextButton(onClick = {
-                        scope.launch {
+                        saver.save({
                             withContext(Dispatchers.IO) { TriggerLog.clear(context) }
-                            triggerLog = emptyList()
+                            true
+                        }) { ok ->
+                            if (ok) triggerLog = emptyList()
                         }
                     }) { Text("Clear") }
                 }
