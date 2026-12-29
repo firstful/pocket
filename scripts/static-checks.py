@@ -6029,7 +6029,9 @@ def check_cancellation_contract_call_sites(rpt, root):
     LaunchedEffect (config + session resume incl. emergency-session fallback)
     rethrows before both generic catches so leaving composition mid-init does not
     log fake ChatScreen_config/ChatScreen_init telemetry or spuriously create
-    an emergency session on a cancelled effect.
+    an emergency session on a cancelled effect. Task 87: unnamed best-effort
+    cleanup catches inside suspend ProotManager.ensureReady() must also rethrow
+    CancellationException (suspend context) — '_' catches are NOT safe there.
     """
     wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
     readme = read_text(root, "README.md") or ""
@@ -6161,7 +6163,8 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f"{rel}: ensureReady() suspend withContext(IO) anchor missing -- cancellation guard scope unclear")
         # Every named `catch (e: Exception)` must either be preceded by a FQCN
         # CancellationException rethrow OR itself rethrow the same exception (`throw e`).
-        # Cleanup `_` catches are intentionally exempt.
+        # Unnamed `_` catches are exempt from this named-catch scan but the
+        # ensureReady() suspend segment below forbids them explicitly (task 87).
         named = list(re.finditer(r'catch \(e: Exception\) \{', text))
         bad = []
         for m in named:
@@ -6181,6 +6184,22 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check(text.count("catch (e: kotlinx.coroutines.CancellationException)") >= 10,
                   f"{rel}: CancellationException FQCN rethrow guards present across setup paths (>=10)",
                   f"{rel}: too few CancellationException FQCN rethrow guards in setup paths -- cancelled first-launch setup may report fake failure/fall through fallbacks")
+        # Task 87: unnamed cleanup catches inside suspend ensureReady() must rethrow
+        # CancellationException. '_' swallow is NOT safe in suspend code (structured
+        # cancellation is lost). Scope to ensureReady segment only.
+        er_anchor = text.find("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {")
+        er_end = text.find("private fun ensurePersistentDirs()", er_anchor) if er_anchor >= 0 else -1
+        er_seg = text[er_anchor:er_end] if (er_anchor >= 0 and er_end > er_anchor) else ""
+        unnamed_in_er = list(re.finditer(r'catch \(_: Exception\)', er_seg))
+        rpt.check(er_anchor >= 0 and er_end > er_anchor,
+                  f"{rel}: ensureReady() segment located for unnamed-catch cancellation guard",
+                  f"{rel}: ensureReady() segment missing -- cannot verify unnamed cleanup catches rethrow CancellationException")
+        rpt.check(len(unnamed_in_er) == 0,
+                  f"{rel}: no unnamed catch(_: Exception) in ensureReady() suspend segment (cleanup catches rethrow CE)",
+                  f"{rel}: unnamed catch(_: Exception) in ensureReady() suspend segment swallows CancellationException ({len(unnamed_in_er)} found) -- use named catch + FQCN CE rethrow")
+        rpt.check(er_seg.count("if (e is kotlinx.coroutines.CancellationException) throw e") >= 4,
+                  f"{rel}: ensureReady() cleanup catches rethrow FQCN CancellationException (>=4 best-effort guards)",
+                  f"{rel}: ensureReady() cleanup catches missing FQCN CancellationException rethrow (need >=4)")
         # Key setup-path anchors (segment-scoped by function names).
         for needle, label in [
             ("suspend fun ensureReady(): Boolean = withContext(Dispatchers.IO) {", "ensureReady suspend entry"),
@@ -6210,6 +6229,7 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("61", "names task 61 layer"),
         ("76", "names task 76 layer"),
         ("86", "names task 86 layer"),
+        ("87", "names task 87 layer"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
@@ -6217,10 +6237,11 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("ProotManager", "names ProotManager setup path"),
         ("ensureReady", "names ensureReady suspend setup path"),
         ("cancelled first-launch setup cancels instead of reporting fake failure", "describes ProotManager cancellation contract (86)"),
+        ("NOT safe in suspend code", "notes unnamed cleanup catches are not safe in suspend code (87)"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):

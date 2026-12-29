@@ -107,13 +107,13 @@ class ProotManager(private val context: Context) {
         // Re-extract when a new bundled image ships (versioned marker).
         if (bundled && !bundledMarker.exists() && rootDir.exists()) {
             Log.i(TAG, "Bundled env ${BUNDLE_VERSION} present but not installed; refreshing rootfs")
-            try { alpineRoot.deleteRecursively() } catch (_: Exception) {}
+            try { alpineRoot.deleteRecursively() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
             // Clear stale markers so bundled proot/provision are re-applied.
-            try { prootMarker.delete() } catch (_: Exception) {}
-            try { provisionMarker.delete() } catch (_: Exception) {}
+            try { prootMarker.delete() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
+            try { provisionMarker.delete() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
             // Remove old proot binary so the bundled one is used.
             if (hasBundledProot()) {
-                try { prootBin.delete() } catch (_: Exception) {}
+                try { prootBin.delete() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e }
             }
         }
 
