@@ -4807,14 +4807,16 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         # final SEEDED_VERSION_KEY edit) is wrapped in try/CE-rethrow/generic-catch
         # that logs and returns without marking the version applied, so the seed is
         # retried next launch. Version key stays unapplied on any non-CE failure.
-        scp_apply_anchor = seed.find("try {\n        seed.inference?.let { saveInferenceConfig(context, it) }")
-        scp_apply_seg = seed[scp_apply_anchor:scp_apply_anchor + 900] if scp_apply_anchor >= 0 else ""
+        scp_apply_anchor = seed.find("try {\n        val saved = (seed.inference?.let { saveInferenceConfig(context, it) } ?: true)")
+        scp_apply_seg = seed[scp_apply_anchor:scp_apply_anchor + 1300] if scp_apply_anchor >= 0 else ""
         scp_apply_chain = [
             "try {",
-            "seed.inference?.let { saveInferenceConfig(context, it) }",
-            "seed.remoteAgents?.let { saveRemoteAgents(context, it) }",
-            "seed.telemetry?.let { saveTelemetryConfig(context, it) }",
-            "seed.permissions?.let { savePermissionOptIns(context, it) }",
+            "val saved = (seed.inference?.let { saveInferenceConfig(context, it) } ?: true) &&",
+            "(seed.remoteAgents?.let { saveRemoteAgents(context, it) } ?: true) &&",
+            "(seed.telemetry?.let { saveTelemetryConfig(context, it) } ?: true) &&",
+            "(seed.permissions?.let { savePermissionOptIns(context, it) } ?: true)",
+            'Log.w(TAG, "seed apply incomplete; leaving version unapplied for retry next launch")',
+            "return",
             "context.dataStore.edit { prefs ->",
             "prefs[SEEDED_VERSION_KEY] = version",
             "catch (e: kotlinx.coroutines.CancellationException)",
@@ -4831,6 +4833,33 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         rpt.check(bool(scp_apply_seg) and len(idxs) == len(scp_apply_chain) and all(i >= 0 for i in idxs),
                   f"{seed_rel}: seedConfigIfPresent wraps save*/edit apply in try < CE rethrow < Log.w/return (version unapplied for retry)",
                   f"{seed_rel}: seedConfigIfPresent save/edit apply guard broken {list(zip(scp_apply_chain, idxs))} -- startup must not crash on seed apply DataStore IO (task 103)")
+        # Task 105: save* became fail-soft (returns false instead of throwing),
+        # so both apply paths MUST consult the results before writing their
+        # version key -- otherwise a silently failed save would be marked
+        # applied and never retried (seed) or reported as success (import).
+        rpt.check("if (!saved) {" in scp_apply_seg and "if (!saved)" in seed,
+                  f"{seed_rel}: apply paths check the saved result before writing the version key (task 105)",
+                  f"{seed_rel}: saved-result gate missing -- fail-soft save* would let a failed write be marked applied")
+        # 4-space indent pins applyImportedConfig's copy (seedConfigIfPresent's
+        # is inside a try at 8-space indent, matched via scp_apply_seg above).
+        aic_save_anchor = seed.find("\n    val saved = (seed.inference?.let { saveInferenceConfig(context, it) } ?: true)")
+        aic_save_seg = seed[aic_save_anchor:aic_save_anchor + 700] if aic_save_anchor >= 0 else ""
+        aic_save_chain = [
+            "(seed.telemetry?.let { saveTelemetryConfig(context, it) } ?: true) &&",
+            "(seed.permissions?.let { savePermissionOptIns(context, it) } ?: true)",
+            'if (!saved) throw IllegalStateException("config persistence failed; import not marked applied")',
+            "context.dataStore.edit { prefs ->",
+            "prefs[IMPORTED_VERSION_KEY] = version",
+            "return true",
+        ]
+        idxs = []; pos = 0
+        for needle in aic_save_chain:
+            i = aic_save_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(bool(aic_save_seg) and len(idxs) == len(aic_save_chain) and all(i >= 0 for i in idxs),
+                  f"{seed_rel}: applyImportedConfig throws on a failed save* before marking IMPORTED_VERSION_KEY (task 105)",
+                  f"{seed_rel}: applyImportedConfig saved-result gate broken {list(zip(aic_save_chain, idxs))} -- an explicit import must not silently report success on persistence failure")
         rpt.check(seed.count("kotlinx.coroutines.CancellationException") >= 5,
                   f"{seed_rel}: CancellationException rethrow present for all DataStore .first() read guards + seed apply guard (+ existing catches)",
                   f"{seed_rel}: expected >=5 CancellationException mentions -- each read/apply guard must rethrow CE")
@@ -4914,6 +4943,104 @@ def check_datastore_inference_config_fail_soft(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {ma_rel} (MainActivity first-read guard task 104)",
                   f".gitea/workflows/static-checks.yaml: missing {ma_rel} watch -- the MainActivity read guard would not run on changes there")
 
+    # Task 105: every DataStore WRITE must be fail-soft too. DataStoreHelper's
+    # save*/setCurrentSessionId and TriggerStore.save ran context.dataStore.edit
+    # unguarded: a DataStore IO failure (disk full, torn journal) threw out of
+    # callers that launch inside bare scope.launch { ... } (settings screens,
+    # ChatScreen session pointer, TriggersScreen) -- uncaught coroutine
+    # exceptions crash the app, so one failing write could kill the UI. Fix:
+    # CE rethrow (FQCN) + generic catch + Log.w; save* return Boolean so
+    # SeedConfig still refuses to mark its version applied on failure, and
+    # applyImportedConfig turns a failed save into an explicit import error.
+    dh_save_sigs = [
+        ("saveInferenceConfig", "suspend fun saveInferenceConfig(context: Context, config: InferenceConfig): Boolean {",
+         "prefs[INFERENCE_CONFIG_KEY] = jsonString",
+         'Log.w(TAG, "inference config save failed; not persisted", e)',
+         "suspend fun saveInferenceConfig(context: Context, config: InferenceConfig) {"),
+        ("saveRemoteAgents", "suspend fun saveRemoteAgents(context: Context, agents: List<RemoteAgent>): Boolean {",
+         "prefs[REMOTE_AGENTS_KEY] = jsonString",
+         'Log.w(TAG, "remote agents save failed; registry not persisted", e)',
+         "suspend fun saveRemoteAgents(context: Context, agents: List<RemoteAgent>) {"),
+        ("saveTelemetryConfig", "suspend fun saveTelemetryConfig(context: Context, config: TelemetryConfig): Boolean {",
+         "prefs[TELEMETRY_CONFIG_KEY] = jsonString",
+         'Log.w(TAG, "telemetry config save failed; not persisted", e)',
+         "suspend fun saveTelemetryConfig(context: Context, config: TelemetryConfig) {"),
+        ("savePermissionOptIns", "suspend fun savePermissionOptIns(context: Context, optIns: PermissionOptIns): Boolean {",
+         "prefs[PERMISSION_OPT_INS_KEY] = jsonString",
+         'Log.w(TAG, "permission opt-ins save failed; not persisted", e)',
+         "suspend fun savePermissionOptIns(context: Context, optIns: PermissionOptIns) {"),
+    ]
+    for name, sig, edit_line, log_line, old_sig in dh_save_sigs:
+        sv_anchor = text.find(sig)
+        sv_seg = text[sv_anchor:sv_anchor + 1000] if sv_anchor >= 0 else ""
+        sv_chain = [
+            "return try {",
+            edit_line,
+            "}\n        true\n    } catch (e: kotlinx.coroutines.CancellationException) {",
+            "throw e",
+            "} catch (e: Exception) {",
+            log_line,
+            "false",
+        ]
+        idxs = []; pos = 0
+        for needle in sv_chain:
+            i = sv_seg.find(needle, pos); idxs.append(i)
+            if i < 0: break
+            pos = i + len(needle)
+        rpt.check(sv_anchor >= 0 and len(idxs) == len(sv_chain) and all(i >= 0 for i in idxs),
+                  f"{rel}: {name} wraps its dataStore.edit in return try < CE rethrow < Log.w/false (task 105 fail-soft write)",
+                  f"{rel}: {name} save guard broken {list(zip(sv_chain, idxs))} -- unguarded DataStore write crashes bare scope.launch callers")
+        rpt.check(old_sig not in text,
+                  f"{rel}: {name} keeps the guarded Boolean signature (no unguarded Unit form)",
+                  f"{rel}: {name} reverted to the unguarded Unit signature -- save failures would crash coroutine callers again")
+        rpt.check(sv_seg.count("context.dataStore.edit") == 1,
+                  f"{rel}: {name} segment holds exactly one dataStore.edit (guarded)",
+                  f"{rel}: {name} edit count != 1 -- duplicate/unguarded write site?")
+
+    csi_anchor = text.find("suspend fun setCurrentSessionId(context: Context, sessionId: String) {")
+    csi_seg = text[csi_anchor:csi_anchor + 700] if csi_anchor >= 0 else ""
+    csi_chain = [
+        "try {",
+        "prefs[CURRENT_SESSION_ID_KEY] = sessionId",
+        "}\n    } catch (e: kotlinx.coroutines.CancellationException) {",
+        "throw e",
+        "\n    } catch (e: Exception) {",
+        'Log.w(TAG, "current session id save failed; resume may pick another session", e)',
+    ]
+    idxs = []; pos = 0
+    for needle in csi_chain:
+        i = csi_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(csi_anchor >= 0 and len(idxs) == len(csi_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: setCurrentSessionId wraps its dataStore.edit in try < CE rethrow < Log.w (task 105 fail-soft write)",
+              f"{rel}: setCurrentSessionId save guard broken {list(zip(csi_chain, idxs))} -- ChatScreen launches this without a catch")
+    rpt.check(text.count("context.dataStore.edit") == 5,
+              f"{rel}: exactly 5 dataStore.edit write sites, all inside guarded save fns",
+              f"{rel}: expected 5 dataStore.edit sites but found {text.count('context.dataStore.edit')} -- a new/unguarded write site appeared (task 105)")
+
+    tsg_anchor = trig.find("    suspend fun save(context: Context, rules: List<TriggerRule>) {")
+    tsg_seg = trig[tsg_anchor:tsg_anchor + 900] if tsg_anchor >= 0 else ""
+    tsg_chain = [
+        "try {",
+        "context.dataStore.edit { prefs -> prefs[KEY] = json.encodeToString(rules) }",
+        "} catch (e: kotlinx.coroutines.CancellationException) {",
+        "throw e",
+        "} catch (e: Exception) {",
+        'Log.w(TAG, "trigger rules save failed; rules not persisted", e)',
+    ]
+    idxs = []; pos = 0
+    for needle in tsg_chain:
+        i = tsg_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(tsg_anchor >= 0 and len(idxs) == len(tsg_chain) and all(i >= 0 for i in idxs),
+              f"{trig_rel}: save() wraps its dataStore.edit in try < CE rethrow < Log.w (task 105 fail-soft write)",
+              f"{trig_rel}: save() guard broken {list(zip(tsg_chain, idxs))} -- TriggersScreen/TriggerEditScreen launch save without a catch")
+    rpt.check(trig.count("context.dataStore.edit") == 1,
+              f"{trig_rel}: exactly 1 dataStore.edit write site (the guarded save)",
+              f"{trig_rel}: expected 1 context.dataStore.edit but found {trig.count('context.dataStore.edit')} -- unguarded write added?")
+
     rpt.check(rel in wf,
               f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (datastore fail-soft guard)",
               f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the fail-soft guard would not run on changes there")
@@ -4935,6 +5062,12 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         ("imported version DataStore read failed; treating as unapplied", "names the imported-version read Log.w message (task 102)"),
         ("seed apply failed; leaving version unapplied for retry next launch", "names the seed-apply save/edit Log.w message (task 103)"),
         ("main activity produceState inference config read failed; falling back to defaults", "names the MainActivity produceState read Log.w message (task 104)"),
+        ("the fail-soft discipline extends to writes too", "documents that DataStore writes became fail-soft (task 105)"),
+        ("inference config save failed; not persisted", "names the inference save Log.w message (task 105)"),
+        ("current session id save failed; resume may pick another session", "names the session-pointer save Log.w message (task 105)"),
+        ("remote agents save failed; registry not persisted", "names the remote-agents save Log.w message (task 105)"),
+        ("seed apply incomplete; leaving version unapplied for retry next launch", "names the seed saved-result gate log (task 105)"),
+        ("config persistence failed; import not marked applied", "names the import saved-result throw (task 105)"),
         ("check_datastore_inference_config_fail_soft", "names this guard"),
     ]:
         rpt.check(needle in readme,

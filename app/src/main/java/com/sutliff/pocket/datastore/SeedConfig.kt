@@ -106,11 +106,19 @@ suspend fun seedConfigIfPresent(context: Context) {
     }
     if (applied == version) return // already applied this version
 
+    // save* is fail-soft (task 105): it logs + returns false instead of
+    // throwing, so the version key may only be written when every requested
+    // block actually persisted. Any false/exception leaves the version
+    // unapplied so the seed is retried next launch (no startup crash).
     try {
-        seed.inference?.let { saveInferenceConfig(context, it) }
-        seed.remoteAgents?.let { saveRemoteAgents(context, it) }
-        seed.telemetry?.let { saveTelemetryConfig(context, it) }
-        seed.permissions?.let { savePermissionOptIns(context, it) }
+        val saved = (seed.inference?.let { saveInferenceConfig(context, it) } ?: true) &&
+            (seed.remoteAgents?.let { saveRemoteAgents(context, it) } ?: true) &&
+            (seed.telemetry?.let { saveTelemetryConfig(context, it) } ?: true) &&
+            (seed.permissions?.let { savePermissionOptIns(context, it) } ?: true)
+        if (!saved) {
+            Log.w(TAG, "seed apply incomplete; leaving version unapplied for retry next launch")
+            return
+        }
 
         // Mark applied LAST — any exception above leaves the version unapplied so
         // the seed is retried next launch (no startup crash on DataStore IO).
@@ -139,7 +147,10 @@ fun seedConfigBlocking(context: Context) {
  *   anything. Validation failure throws [IllegalArgumentException] and never
  *   marks the version as applied.
  * - Applies each present block via the normal `save*` helpers, which wrap
- *   secrets through KeystoreWrap before persisting.
+ *   secrets through KeystoreWrap before persisting. Since the save* helpers
+ *   are fail-soft (task 105, they log instead of throwing), a save that
+ *   reports failure throws [IllegalStateException] here so the screen shows
+ *   an explicit import failure rather than a false success.
  * - Writes [IMPORTED_VERSION_KEY] LAST, so a partial failure (e.g. Keystore
  *   unavailable mid-way) leaves the previously applied version intact and
  *   the import can be retried.
@@ -175,10 +186,14 @@ suspend fun applyImportedConfig(
         return false // already applied this imported version — no-op
     }
 
-    seed.inference?.let { saveInferenceConfig(context, it) }
-    seed.remoteAgents?.let { saveRemoteAgents(context, it) }
-    seed.telemetry?.let { saveTelemetryConfig(context, it) }
-    seed.permissions?.let { savePermissionOptIns(context, it) }
+    // save* is fail-soft (task 105): surface a persistence failure to the
+    // import screen as an explicit error (its catch reports "Import failed")
+    // instead of silently marking the import applied.
+    val saved = (seed.inference?.let { saveInferenceConfig(context, it) } ?: true) &&
+        (seed.remoteAgents?.let { saveRemoteAgents(context, it) } ?: true) &&
+        (seed.telemetry?.let { saveTelemetryConfig(context, it) } ?: true) &&
+        (seed.permissions?.let { savePermissionOptIns(context, it) } ?: true)
+    if (!saved) throw IllegalStateException("config persistence failed; import not marked applied")
 
     // Mark applied LAST — any exception above leaves the old version intact.
     context.dataStore.edit { prefs ->

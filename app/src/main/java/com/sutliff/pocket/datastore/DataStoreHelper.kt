@@ -27,15 +27,32 @@ private val REMOTE_AGENTS_KEY = stringPreferencesKey("remote_agents")
 private val TELEMETRY_CONFIG_KEY = stringPreferencesKey("telemetry_config")
 private val PERMISSION_OPT_INS_KEY = stringPreferencesKey("permission_opt_ins")
 
-suspend fun saveInferenceConfig(context: Context, config: InferenceConfig) {
+/**
+ * Persist inference config. Fail-soft (task 105): DataStore/Keystore write
+ * failures (disk full, IO error, invalidated key on wrap) are logged and
+ * reported as false instead of crashing coroutine callers — settings screens
+ * launch these inside `scope.launch` with no catch, so a thrown exception
+ * would crash the app. [kotlinx.coroutines.CancellationException] still
+ * propagates (structured-concurrency contract). Callers that must not mark
+ * work complete on failure (seed apply / config import) check the result.
+ */
+suspend fun saveInferenceConfig(context: Context, config: InferenceConfig): Boolean {
     // Wrap the secret before it is serialized to DataStore. KeystoreWrap is
     // idempotent (already-wrapped values pass through) so a save of a value
     // that came from a read can never double-wrap it.
-    val toPersist = config.copy(apiKey = KeystoreWrap.wrap(config.apiKey))
-    val json = Json { ignoreUnknownKeys = true }
-    val jsonString = json.encodeToString(InferenceConfig.serializer(), toPersist)
-    context.dataStore.edit { prefs ->
-        prefs[INFERENCE_CONFIG_KEY] = jsonString
+    return try {
+        val toPersist = config.copy(apiKey = KeystoreWrap.wrap(config.apiKey))
+        val json = Json { ignoreUnknownKeys = true }
+        val jsonString = json.encodeToString(InferenceConfig.serializer(), toPersist)
+        context.dataStore.edit { prefs ->
+            prefs[INFERENCE_CONFIG_KEY] = jsonString
+        }
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "inference config save failed; not persisted", e)
+        false
     }
 }
 
@@ -96,9 +113,18 @@ suspend fun getCurrentSessionId(context: Context): String? {
     }
 }
 
+// Fail-soft (task 105): ChatScreen calls this from fire-and-forget launches;
+// a DataStore IO failure must not crash the UI. Worst case, session resume on
+// next start falls back to another session (logged). CE still propagates.
 suspend fun setCurrentSessionId(context: Context, sessionId: String) {
-    context.dataStore.edit { prefs ->
-        prefs[CURRENT_SESSION_ID_KEY] = sessionId
+    try {
+        context.dataStore.edit { prefs ->
+            prefs[CURRENT_SESSION_ID_KEY] = sessionId
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "current session id save failed; resume may pick another session", e)
     }
 }
 
@@ -164,14 +190,23 @@ suspend fun resolveRemoteAgent(context: Context, alias: String): RemoteAgent? {
         }
 }
 
-suspend fun saveRemoteAgents(context: Context, agents: List<RemoteAgent>) {
+/** Fail-soft like [saveInferenceConfig] (task 105): false + Log.w on write failure. */
+suspend fun saveRemoteAgents(context: Context, agents: List<RemoteAgent>): Boolean {
     // Wrap each agent secret before serialization. Idempotent for values that
     // are already wrapped (e.g. an agent read from a prior getRemoteAgents).
-    val toPersist = agents.map { it.copy(apiKey = KeystoreWrap.wrap(it.apiKey)) }
-    val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-        .encodeToString(toPersist)
-    context.dataStore.edit { prefs ->
-        prefs[REMOTE_AGENTS_KEY] = jsonString
+    return try {
+        val toPersist = agents.map { it.copy(apiKey = KeystoreWrap.wrap(it.apiKey)) }
+        val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            .encodeToString(toPersist)
+        context.dataStore.edit { prefs ->
+            prefs[REMOTE_AGENTS_KEY] = jsonString
+        }
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "remote agents save failed; registry not persisted", e)
+        false
     }
 }
 
@@ -197,11 +232,20 @@ suspend fun getTelemetryConfig(context: Context): TelemetryConfig {
     }
 }
 
-suspend fun saveTelemetryConfig(context: Context, config: TelemetryConfig) {
-    val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-        .encodeToString(config)
-    context.dataStore.edit { prefs ->
-        prefs[TELEMETRY_CONFIG_KEY] = jsonString
+/** Fail-soft like [saveInferenceConfig] (task 105): false + Log.w on write failure. */
+suspend fun saveTelemetryConfig(context: Context, config: TelemetryConfig): Boolean {
+    return try {
+        val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            .encodeToString(config)
+        context.dataStore.edit { prefs ->
+            prefs[TELEMETRY_CONFIG_KEY] = jsonString
+        }
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "telemetry config save failed; not persisted", e)
+        false
     }
 }
 
@@ -227,10 +271,19 @@ suspend fun getPermissionOptIns(context: Context): PermissionOptIns {
     }
 }
 
-suspend fun savePermissionOptIns(context: Context, optIns: PermissionOptIns) {
-    val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-        .encodeToString(optIns)
-    context.dataStore.edit { prefs ->
-        prefs[PERMISSION_OPT_INS_KEY] = jsonString
+/** Fail-soft like [saveInferenceConfig] (task 105): false + Log.w on write failure. */
+suspend fun savePermissionOptIns(context: Context, optIns: PermissionOptIns): Boolean {
+    return try {
+        val jsonString = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            .encodeToString(optIns)
+        context.dataStore.edit { prefs ->
+            prefs[PERMISSION_OPT_INS_KEY] = jsonString
+        }
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "permission opt-ins save failed; not persisted", e)
+        false
     }
 }
