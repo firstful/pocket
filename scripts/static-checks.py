@@ -6514,9 +6514,10 @@ def check_settings_save_visible_feedback(rpt, root):
     Task 105 made DataStoreHelper saveInferenceConfig/saveRemoteAgents/
     saveTelemetryConfig/savePermissionOptIns return Boolean; task 106 wired
     that discipline into the trigger screens. This guard pins the same shape
-    for the remaining four screens: a saveError state var, a result-consulting
-    `saveError = if (saveX(context, ...)) null` assignment, the old bare
-    fire-and-forget `scope.launch { saveX(...) }` single-line form forbidden,
+    for the remaining four screens: a saveError state var, the write routed
+    through AppScopedSaver (task 108, app-lifetime scope so navigation
+    cannot cancel it) with `saveError = if (ok) null` in the callback, the
+    old bare fire-and-forget `scope.launch { saveX(...) }` form forbidden,
     and an inline banner rendered from saveError in the error color. Structural
     code needles only -- no comment/KDoc strings. Workflow watches + README
     needles pinned. The guard reads only the target files / workflow / README.
@@ -6526,19 +6527,19 @@ def check_settings_save_visible_feedback(rpt, root):
     readme = read_text(root, "README.md") or ""
     screens = [
         (f"{pkg}/ui/screens/InferenceSettingsScreen.kt",
-         "saveError = if (saveInferenceConfig(context, config)) null",
+         "saver.save({ saveInferenceConfig(context, snapshot) }) { ok ->",
          "scope.launch { saveInferenceConfig(context, config) }",
          "Inference settings could not be saved"),
         (f"{pkg}/ui/screens/RemoteAgentsSettingsScreen.kt",
-         "saveError = if (saveRemoteAgents(context, list)) null",
+         "saver.save({ saveRemoteAgents(context, list) }) { ok ->",
          "scope.launch { saveRemoteAgents(context, list) }",
          "Remote agent changes could not be saved"),
         (f"{pkg}/ui/screens/TelemetrySettingsScreen.kt",
-         "saveError = if (saveTelemetryConfig(context, telemetryConfig)) null",
+         "saver.save({ saveTelemetryConfig(context, snapshot) }) { ok ->",
          "scope.launch { saveTelemetryConfig(context, telemetryConfig) }",
          "Telemetry settings could not be saved"),
         (f"{pkg}/ui/screens/PermissionsSettingsScreen.kt",
-         "saveError = if (savePermissionOptIns(context, newOptIns)) null",
+         "saver.save({ savePermissionOptIns(context, newOptIns) }) { ok ->",
          "scope.launch { savePermissionOptIns(context, newOptIns) }",
          "Opt-in changes could not be saved"),
     ]
@@ -6550,9 +6551,10 @@ def check_settings_save_visible_feedback(rpt, root):
         rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in text,
                   f"{rel}: saveError state holds persistence failure",
                   f"{rel}: missing saveError state -- DataStore write failures would be invisible")
-        rpt.check(consume_needle in text,
-                  f"{rel}: save consults the Boolean result (clears banner on success, sets it on failure)",
-                  f"{rel}: no longer inspects the save result via {consume_needle!r}")
+        rpt.check("val saver = rememberAppScopedSaver()" in text and consume_needle in text and
+                  "saveError = if (ok) null" in text,
+                  f"{rel}: save routes through AppScopedSaver and consults the Boolean result (clears banner on success, sets it on failure)",
+                  f"{rel}: no longer routes the save through AppScopedSaver via {consume_needle!r} with `saveError = if (ok) null`")
         rpt.check(bare_forbidden not in text,
                   f"{rel}: old bare ignored `scope.launch {{ saveX(...) }}` form is absent",
                   f"{rel}: fire-and-forget save restored ({bare_forbidden!r}) -- failures would be silent again")
@@ -6579,6 +6581,65 @@ def check_settings_save_visible_feedback(rpt, root):
         rpt.check(needle in readme,
                   f"README.md: settings save feedback bullet {label}",
                   f"README.md: missing settings save feedback bullet {label} (task 107)")
+
+
+def check_app_scoped_persistence(rpt, root):
+    """Settings/trigger saves must run on an app-lifetime scope (task 108).
+
+    rememberCoroutineScope launches are cancelled on navigate-away/rotate
+    mid-save, silently dropping the DataStore/TriggerStore write. This pins
+    ui/AppScopedPersistence.kt: the saver dispatches on AgentApp.appScope,
+    rethrows CancellationException, reports non-CE block failures as false,
+    and delivers the result on the injected main context only while the
+    composition is alive (checked before AND after the hop), with
+    rememberAppScopedSaver flipping alive=false in DisposableEffect.
+    Structural needles only. Workflow watch + README bullet + JUnit needles.
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/ui/AppScopedPersistence.kt"
+    test_rel = "app/src/test/java/com/sutliff/pocket/ui/AppScopedSaverTest.kt"
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (app-scoped persistence guard)")
+        return
+    needles = [
+        ("class AppScopedSaver internal constructor(", "saver class with injected scope/context/liveness"),
+        ("AgentApp.appScope, Dispatchers.Main", "rememberAppScopedSaver wires appScope + Main"),
+        ("onDispose { alive.value = false }", "disposal flips the alive flag"),
+        ("workScope.launch {", "write launches on the injected work scope"),
+        ("} catch (e: kotlinx.coroutines.CancellationException) {", "cancellation rethrown, never fake failure"),
+        ("withContext(mainContext) {", "result delivered on the injected main context"),
+    ]
+    for needle, label in needles:
+        rpt.check(needle in text,
+                  f"{rel}: {label}",
+                  f"{rel}: missing {needle!r} ({label})")
+    rpt.check(text.count("if (isAlive())") >= 2,
+              f"{rel}: liveness checked before and after the main hop",
+              f"{rel}: isAlive() guard count {text.count('if (isAlive())')} < 2 -- a late result could navigate a disposed screen")
+    rpt.check("DisposableEffect(Unit)" in text,
+              f"{rel}: DisposableEffect drives disposal",
+              f"{rel}: DisposableEffect(Unit) missing -- alive flag would never flip")
+    rpt.check(rel in wf,
+              ".gitea/workflows/static-checks.yaml: push trigger watches AppScopedPersistence.kt (task 108 guard)",
+              ".gitea/workflows/static-checks.yaml: missing AppScopedPersistence.kt watch -- the app-scoped persistence guard would not run on changes there")
+    test = read_text(root, test_rel) or ""
+    for needle in ("class AppScopedSaverTest", "successIsDeliveredWhileAlive",
+                   "deadCompositionNeverReceivesResult", "cancellationIsRethrownNotReportedAsFailure",
+                   "thrownExceptionReportsFailureNotFakeSuccess"):
+        rpt.check(needle in test,
+                  f"{test_rel}: contains {needle}",
+                  f"{test_rel}: missing {needle} -- AppScopedSaver would lose pure-JVM coverage")
+    for needle, label in [
+        ("Settings/trigger saves survive navigation (108)", "names the task-108 shipped clause"),
+        ("AppScopedSaver", "names the saver"),
+        ("AgentApp.appScope", "names the app-lifetime scope"),
+        ("check_app_scoped_persistence", "names this guard"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: app-scoped persistence bullet {label}",
+                  f"README.md: missing app-scoped persistence bullet needle {needle!r} ({label})")
 
 
 def check_bridge_session_admission(rpt, root):
@@ -7711,6 +7772,7 @@ def main(argv=None):
     check_trigger_store_fail_closed(rpt, root)
     check_trigger_save_visible_feedback(rpt, root)
     check_settings_save_visible_feedback(rpt, root)
+    check_app_scoped_persistence(rpt, root)
     check_datastore_inference_config_fail_soft(rpt, root)
     check_debug_receiver_go_async_finally(rpt, root)
     check_service_scope_lifecycle(rpt, root)
