@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +40,7 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.triggers.TriggerRule
 import com.sutliff.pocket.triggers.TriggerSource
 import com.sutliff.pocket.triggers.TriggerStore
-import kotlinx.coroutines.launch
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 
 /**
  * Add/edit one trigger rule.
@@ -59,7 +58,7 @@ fun TriggerEditScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var rule by remember { mutableStateOf<TriggerRule?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
@@ -176,15 +175,18 @@ fun TriggerEditScreen(
 
             Button(
                 onClick = {
-                    scope.launch {
+                    // App-lifetime scope (task 108): the write must survive
+                    // leaving this editor, and navigate-back only runs while
+                    // the composition is still alive so a late success cannot
+                    // pop a wrong backstack entry.
+                    saver.save({
                         val rules = TriggerStore.load(context)
                         val updated = if (ruleId == null) rules + current
                         else rules.map { if (it.id == current.id) current else it }
-                        if (TriggerStore.save(context, updated)) {
-                            onNavigateBack()
-                        } else {
-                            saveError = "Could not save the trigger rule — it is not persisted. Fix device storage and try again."
-                        }
+                        TriggerStore.save(context, updated)
+                    }) { ok ->
+                        if (ok) onNavigateBack()
+                        else saveError = "Could not save the trigger rule — it is not persisted. Fix device storage and try again."
                     }
                 },
                 enabled = errors.isEmpty(),
@@ -203,12 +205,10 @@ fun TriggerEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    scope.launch {
-                        if (TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id })) {
-                            onNavigateBack()
-                        } else {
-                            saveError = "Could not delete the trigger rule — it is still saved. Fix device storage and try again."
-                        }
+                    // App-lifetime scope (task 108), see the Save button note.
+                    saver.save({ TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id }) }) { ok ->
+                        if (ok) onNavigateBack()
+                        else saveError = "Could not delete the trigger rule — it is still saved. Fix device storage and try again."
                     }
                 }) { Text("Delete") }
             },

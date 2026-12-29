@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,14 +41,14 @@ import com.sutliff.pocket.permissions.NotificationOptIns
 import com.sutliff.pocket.permissions.SmsPermissions
 import com.sutliff.pocket.telemetry.Telemetry
 import com.sutliff.pocket.triggers.TriggerLog
-import kotlinx.coroutines.launch
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 
 /** Opt-in toggles for sensitive device access + the trigger activity log. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var smsGranted by remember(context) { mutableStateOf(SmsPermissions.isGranted(context)) }
     var smsNotice by remember { mutableStateOf<String?>(null) }
     var optIns by remember { mutableStateOf(PermissionOptIns()) }
@@ -62,8 +61,10 @@ fun PermissionsSettingsScreen(onNavigateBack: () -> Unit) {
 
     fun saveOptIns(newOptIns: PermissionOptIns) {
         optIns = newOptIns
-        scope.launch {
-            saveError = if (savePermissionOptIns(context, newOptIns)) null
+        // App-lifetime scope so navigating away mid-write cannot cancel
+        // persistence (task 108); result delivered on main only while alive.
+        saver.save({ savePermissionOptIns(context, newOptIns) }) { ok ->
+            saveError = if (ok) null
             else "Opt-in changes could not be saved — the toggles show the intended state, but the DataStore write failed. Free device storage and toggle again to retry."
         }
     }

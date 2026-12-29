@@ -38,6 +38,7 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.triggers.TriggerRule
 import com.sutliff.pocket.triggers.TriggerSource
 import com.sutliff.pocket.triggers.TriggerStore
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 import kotlinx.coroutines.launch
 
 /**
@@ -58,6 +59,7 @@ fun TriggersScreen(
 ) {
     val context = appContext()
     val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var rules by remember { mutableStateOf<List<TriggerRule>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var addMenuOpen by remember { mutableStateOf(false) }
@@ -73,8 +75,12 @@ fun TriggersScreen(
 
     fun persist(newRules: List<TriggerRule>) {
         rules = newRules
-        scope.launch {
-            saveError = if (TriggerStore.save(context, newRules)) null
+        // App-lifetime scope (task 108): the write survives leaving this
+        // screen (reload stays composition-scoped — cancelling a stale read
+        // is correct); the banner update is delivered on main only while
+        // this composition is alive.
+        saver.save({ TriggerStore.save(context, newRules) }) { ok ->
+            saveError = if (ok) null
             else "Trigger changes could not be saved — the list shows the intended state, but DataStore write failed. Free device storage and toggle a rule again to retry."
         }
     }

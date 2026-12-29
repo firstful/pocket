@@ -32,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,22 +42,24 @@ import com.sutliff.pocket.data.RemoteAgent
 import com.sutliff.pocket.datastore.BuiltinHermes
 import com.sutliff.pocket.datastore.getRemoteAgents
 import com.sutliff.pocket.datastore.saveRemoteAgents
-import kotlinx.coroutines.launch
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 
 /** Remote (OpenAI-shaped) agent backends exposed to the primary agent as tools. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RemoteAgentsSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var remoteAgents by remember { mutableStateOf<List<RemoteAgent>>(emptyList()) }
     var saveError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(context) { remoteAgents = getRemoteAgents(context) }
 
     fun persist(list: List<RemoteAgent>) {
         remoteAgents = list
-        scope.launch {
-            saveError = if (saveRemoteAgents(context, list)) null
+        // App-lifetime scope so navigating away mid-write cannot cancel
+        // persistence (task 108); result delivered on main only while alive.
+        saver.save({ saveRemoteAgents(context, list) }) { ok ->
+            saveError = if (ok) null
             else "Remote agent changes could not be saved — the list shows the intended state, but the DataStore write failed. Free device storage and edit a field again to retry."
         }
     }

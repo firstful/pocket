@@ -6441,9 +6441,11 @@ def check_trigger_save_visible_feedback(rpt, root):
         rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in ts,
                   f"{list_rel}: saveError state holds persistence failure",
                   f"{list_rel}: missing saveError state -- write failures would be invisible")
-        rpt.check("saveError = if (TriggerStore.save(context, newRules)) null" in ts,
-                  f"{list_rel}: persist() consults the save() result (clears banner on success, sets it on failure)",
-                  f"{list_rel}: persist() no longer inspects the TriggerStore.save result")
+        rpt.check("val saver = rememberAppScopedSaver()" in ts and
+                  "saver.save({ TriggerStore.save(context, newRules) }) { ok ->" in ts and
+                  "saveError = if (ok) null" in ts,
+                  f"{list_rel}: persist() routes the write through AppScopedSaver and consults the Boolean result (task 108)",
+                  f"{list_rel}: persist() no longer combines the app-lifetime saver with the save-result banner update")
         rpt.check("scope.launch { TriggerStore.save(context, newRules) }" not in ts,
                   f"{list_rel}: old fire-and-forget save shape is absent",
                   f"{list_rel}: old unchecked `scope.launch {{ TriggerStore.save(context, newRules) }}` restored -- failures would be silent")
@@ -6461,16 +6463,17 @@ def check_trigger_save_visible_feedback(rpt, root):
         rpt.check("var saveError by remember { mutableStateOf<String?>(null) }" in te,
                   f"{edit_rel}: saveError state holds persistence failure",
                   f"{edit_rel}: missing saveError state -- write failures would be invisible")
-        rpt.check(te.count("if (TriggerStore.save(") == 2,
-                  f"{edit_rel}: both Save and Delete branch on the save() result (exactly 2)",
-                  f"{edit_rel}: `if (TriggerStore.save(` count {te.count('if (TriggerStore.save(')} != 2 -- navigation must be conditional on success")
-        i_save = te.find("if (TriggerStore.save(context, updated)) {")
+        rpt.check("val saver = rememberAppScopedSaver()" in te and
+                  te.count("if (ok) onNavigateBack()") == 2,
+                  f"{edit_rel}: both Save and Delete write via AppScopedSaver and navigate back only on success (exactly 2, task 108)",
+                  f"{edit_rel}: `if (ok) onNavigateBack()` count {te.count('if (ok) onNavigateBack()')} != 2 -- navigation must stay conditional on the saver result")
+        i_save = te.find("TriggerStore.save(context, updated)\n                    }) { ok ->")
         i_nav = te.find("onNavigateBack()", i_save) if i_save >= 0 else -1
         i_err = te.find('saveError = "Could not save the trigger rule', i_save) if i_save >= 0 else -1
         rpt.check(0 <= i_save < i_nav < i_err,
                   f"{edit_rel}: Save navigates back only on success, otherwise sets saveError",
                   f"{edit_rel}: Save success/failure branches broken (save={i_save}, nav={i_nav}, err={i_err}) -- user input must not be silently discarded")
-        i_del = te.find("if (TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id })) {")
+        i_del = te.find("saver.save({ TriggerStore.save(context, TriggerStore.load(context).filterNot { it.id == current.id }) }) { ok ->")
         i_dnav = te.find("onNavigateBack()", i_del) if i_del >= 0 else -1
         i_derr = te.find('saveError = "Could not delete the trigger rule', i_del) if i_del >= 0 else -1
         rpt.check(0 <= i_del < i_dnav < i_derr,

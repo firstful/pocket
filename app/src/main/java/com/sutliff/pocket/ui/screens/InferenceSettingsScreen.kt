@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,22 +39,26 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.data.InferenceConfig
 import com.sutliff.pocket.datastore.readConfig
 import com.sutliff.pocket.datastore.saveInferenceConfig
-import kotlinx.coroutines.launch
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 
 /** Inference server, generation knobs, system prompt, appearance. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InferenceSettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var config by remember { mutableStateOf(InferenceConfig()) }
     var showApiKey by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(context) { config = readConfig(context) }
     fun save() {
-        scope.launch {
-            saveError = if (saveInferenceConfig(context, config)) null
+        val snapshot = config
+        // App-lifetime scope: leaving this screen mid-write must not cancel
+        // persistence (task 108); the banner update is delivered on main only
+        // while this composition is alive.
+        saver.save({ saveInferenceConfig(context, snapshot) }) { ok ->
+            saveError = if (ok) null
             else "Inference settings could not be saved — the fields show the intended state, but the DataStore write failed. Free device storage and edit a field again to retry."
         }
     }

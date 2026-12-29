@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,23 +29,27 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.data.TelemetryConfig
 import com.sutliff.pocket.datastore.getTelemetryConfig
 import com.sutliff.pocket.datastore.saveTelemetryConfig
-import kotlinx.coroutines.launch
+import com.sutliff.pocket.ui.rememberAppScopedSaver
 
 /** OTEL logs endpoint. Empty endpoint = off. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TelemetrySettingsScreen(onNavigateBack: () -> Unit) {
     val context = appContext()
-    val scope = rememberCoroutineScope()
+    val saver = rememberAppScopedSaver()
     var telemetryConfig by remember { mutableStateOf(TelemetryConfig()) }
     var saveError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(context) { telemetryConfig = getTelemetryConfig(context) }
 
     // Saves fire per keystroke; each result is consumed so a failed DataStore
     // write shows an inline banner instead of silently reverting on reload.
+    // App-lifetime scope (task 108): navigating away mid-write must not
+    // cancel the persistence; the banner update is delivered on main only
+    // while this composition is alive.
     fun save() {
-        scope.launch {
-            saveError = if (saveTelemetryConfig(context, telemetryConfig)) null
+        val snapshot = telemetryConfig
+        saver.save({ saveTelemetryConfig(context, snapshot) }) { ok ->
+            saveError = if (ok) null
             else "Telemetry settings could not be saved — the endpoint field shows the intended value, but the DataStore write failed. Free device storage and edit it again to retry."
         }
     }
