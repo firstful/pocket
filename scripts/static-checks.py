@@ -6504,26 +6504,29 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check("private suspend fun ensureReadyImpl(): Boolean = withContext(Dispatchers.IO) {" in text,
                   f"{rel}: ensureReadyImpl() is suspend withContext(IO) (cancellation-contract guard anchor)",
                   f"{rel}: ensureReadyImpl() suspend withContext(IO) anchor missing -- cancellation guard scope unclear")
-        # Every named `catch (e: Exception)` must either be preceded by a FQCN
-        # CancellationException rethrow OR itself rethrow the same exception (`throw e`).
-        # Unnamed `_` catches are exempt from this named-catch scan but the
-        # ensureReady() suspend segment below forbids them explicitly (task 87).
-        named = list(re.finditer(r'catch \(e: Exception\) \{', text))
+        # Every named `catch (<var>: Exception)` must either be preceded by a FQCN
+        # CancellationException rethrow OR itself rethrow the same exception (`throw <var>`).
+        # (Task 98 widened from `e`-only to any name so cleanup catches are also verified.)
+        # Unnamed `_` catches are forbidden file-wide below (task 98).
+        named = list(re.finditer(r'catch \((\w+): Exception\) \{', text))
         bad = []
         for m in named:
+            var = m.group(1)
             # Look back for a preceding CE rethrow catch within ~160 chars.
             before = text[max(0, m.start() - 160):m.start()]
-            preceded = "catch (e: kotlinx.coroutines.CancellationException)" in before and "throw e" in before
-            # Or the catch body itself rethrows the same exception (throw e) — CE propagates.
-            after = text[m.end():m.end() + 300]
+            preceded = f"catch ({var}: kotlinx.coroutines.CancellationException)" in before and f"throw {var}" in before
+            # Or the catch body itself rethrows the same exception — CE propagates.
+            after = text[m.end():m.end() + 600]
             body_to_next = after.split("\n        } catch")[0]
-            rethrows_same = bool(re.search(r'\bthrow e\b', body_to_next))
-            if not (preceded or rethrows_same):
+            rethrows_same = bool(re.search(rf'\bthrow {re.escape(var)}\b', body_to_next))
+            # Also accept explicit CE rethrow inside body (inline cleanup pattern).
+            rethrows_ce_inline = f"is kotlinx.coroutines.CancellationException) throw {var}" in body_to_next
+            if not (preceded or rethrows_same or rethrows_ce_inline):
                 line = text[:m.start()].count("\n") + 1
-                bad.append(f"line {line}")
+                bad.append(f"line {line} ({var})")
         rpt.check(len(bad) == 0,
-                  f"{rel}: every named catch(e: Exception) rethrows CancellationException or rethrows e (no swallow) ({len(named)} catches checked)",
-                  f"{rel}: named catch(e: Exception) swallows CancellationException without CE rethrow/rethrow-e at {', '.join(bad)}")
+                  f"{rel}: every named catch(var: Exception) rethrows CancellationException or rethrows var (no swallow) ({len(named)} catches checked)",
+                  f"{rel}: named catch(var: Exception) swallows CancellationException without CE rethrow/rethrow-var at {', '.join(bad)}")
         rpt.check(text.count("catch (e: kotlinx.coroutines.CancellationException)") >= 10,
                   f"{rel}: CancellationException FQCN rethrow guards present across setup paths (>=10)",
                   f"{rel}: too few CancellationException FQCN rethrow guards in setup paths -- cancelled first-launch setup may report fake failure/fall through fallbacks")
@@ -6543,6 +6546,13 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check(er_seg.count("if (e is kotlinx.coroutines.CancellationException) throw e") >= 4,
                   f"{rel}: ensureReadyImpl() cleanup catches rethrow FQCN CancellationException (>=4 best-effort guards)",
                   f"{rel}: ensureReadyImpl() cleanup catches missing FQCN CancellationException rethrow (need >=4)")
+        # Task 98: no unnamed catch(_: Exception) anywhere in ProotManager.kt (file-wide).
+        # All suspend-reachable/best-effort cleanup catches must name the exception and
+        # rethrow kotlinx.coroutines.CancellationException; keep non-CE best-effort behavior.
+        unnamed_all = list(re.finditer(r'catch \(_: Exception\)', text))
+        rpt.check(len(unnamed_all) == 0,
+                  f"{rel}: no unnamed catch(_: Exception) anywhere in ProotManager.kt (task 98 file-wide guard)",
+                  f"{rel}: unnamed catch(_: Exception) found in ProotManager.kt ({len(unnamed_all)}) -- name the exception and rethrow kotlinx.coroutines.CancellationException for non-CE best-effort")
         # Key setup-path anchors (segment-scoped by function names).
         for needle, label in [
             ("suspend fun ensureReady(): Boolean = ensureReadyMutex.withLock { ensureReadyImpl() }", "ensureReady mutex-guarded suspend entry (92)"),
@@ -6627,6 +6637,7 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("87", "names task 87 layer"),
         ("88", "names task 88 layer"),
         ("90", "names task 90 layer"),
+        ("98", "names task 98 layer"),
         ("ConfigImportSettingsScreen", "names ConfigImportSettingsScreen call site"),
         ("runConfigImport", "names runConfigImport call site"),
         ("ChatScreen", "names ChatScreen call site"),
@@ -6637,6 +6648,7 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("ensureReady", "names ensureReady suspend setup path"),
         ("cancelled first-launch setup cancels instead of reporting fake failure", "describes ProotManager cancellation contract (86)"),
         ("NOT safe in suspend code", "notes unnamed cleanup catches are not safe in suspend code (87)"),
+        ("87/98 file-wide", "names ProotManager unnamed-catch file-wide rule (98)"),
         ("loadSession", "names AgentSessionManager loadSession session-store call site (90)"),
         ("saveSession", "names AgentSessionManager saveSession session-store call site (90)"),
         ("decodeListedSessions", "names AgentSessionManager decodeListedSessions session-store call site (90)"),

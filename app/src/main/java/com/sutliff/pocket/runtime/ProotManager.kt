@@ -63,7 +63,8 @@ class ProotManager(private val context: Context) {
     private fun assetExists(name: String): Boolean = try {
         context.assets.open(name).close()
         true
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
         false
     }
 
@@ -199,7 +200,9 @@ class ProotManager(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            try { prootBin.delete() } catch (_: Exception) {}
+            try { prootBin.delete() } catch (cleanup: Exception) {
+                if (cleanup is kotlinx.coroutines.CancellationException) throw cleanup
+            }
             throw e
         }
         prootBin.setExecutable(true)
@@ -253,7 +256,9 @@ class ProotManager(private val context: Context) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                try { prootBin.delete() } catch (_: Exception) {}
+                try { prootBin.delete() } catch (cleanup: Exception) {
+                    if (cleanup is kotlinx.coroutines.CancellationException) throw cleanup
+                }
                 Log.w(TAG, "proot seed copy failed ${seed.absolutePath}: ${e.message}; falling back to download")
             }
         }
@@ -293,7 +298,9 @@ class ProotManager(private val context: Context) {
         val request = Request.Builder().url(url).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                try { dest.delete() } catch (_: Exception) {}
+                try { dest.delete() } catch (cleanup: Exception) {
+                    if (cleanup is kotlinx.coroutines.CancellationException) throw cleanup
+                }
                 throw Exception("Download failed: $url (${response.code})")
             }
             val body = response.body ?: throw Exception("Download empty body: $url")
@@ -306,7 +313,9 @@ class ProotManager(private val context: Context) {
             } catch (e: Exception) {
                 // Partial dest from an over-cap/failed copy must not survive:
                 // callers key readiness off file existence/markers.
-                try { dest.delete() } catch (_: Exception) {}
+                try { dest.delete() } catch (cleanup: Exception) {
+                    if (cleanup is kotlinx.coroutines.CancellationException) throw cleanup
+                }
                 throw e
             }
         }
@@ -480,7 +489,8 @@ class ProotManager(private val context: Context) {
             if (dst.exists()) dst.delete()
             try {
                 Files.createLink(dst.toPath(), src.toPath())
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 Files.copy(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }
