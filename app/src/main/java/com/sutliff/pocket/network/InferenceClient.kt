@@ -2,6 +2,8 @@ package com.sutliff.pocket.network
 
 import com.sutliff.pocket.data.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -111,56 +113,69 @@ class InferenceClient(private val config: InferenceConfig) {
 
         onPhase?.invoke(AgentStatus.SENDING)
         Log.d("PocketNet", "streamChat: executing request url=${config.baseUrl}/chat/completions")
-        client.newCall(request).execute().use { response ->
-            val contentType = response.header("Content-Type") ?: "(none)"
-            Log.d("PocketNet", "streamChat: response code=${response.code} content-type=$contentType")
-            if (!response.isSuccessful) {
-                val errBody = response.body?.byteStream()?.use {
-                    BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
-                }?.text
-                val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
-                Log.e("PocketNet", "streamChat: $errMsg")
-                com.sutliff.pocket.AgentApp.instance?.let {
-                    Telemetry.logError(it, "streamChat_http", IOException(errMsg))
+        val call = client.newCall(request)
+        // Cancel the blocking OkHttp call when the collector coroutine is cancelled (e.g. user
+        // Stop) so a blocked execute()/nextLine() read does not wait for the idle readTimeout
+        // or the overall callTimeout, holding the connection and IO thread meanwhile (118).
+        currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }
+        try {
+            call.execute().use { response ->
+                val contentType = response.header("Content-Type") ?: "(none)"
+                Log.d("PocketNet", "streamChat: response code=${response.code} content-type=$contentType")
+                if (!response.isSuccessful) {
+                    val errBody = response.body?.byteStream()?.use {
+                        BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
+                    }?.text
+                    val errMsg = "HTTP ${response.code} $contentType: ${errBody?.take(500)}"
+                    Log.e("PocketNet", "streamChat: $errMsg")
+                    com.sutliff.pocket.AgentApp.instance?.let {
+                        Telemetry.logError(it, "streamChat_http", IOException(errMsg))
+                    }
+                    throw IOException(errMsg)
                 }
-                throw IOException(errMsg)
-            }
-            onPhase?.invoke(AgentStatus.WAITING)
+                onPhase?.invoke(AgentStatus.WAITING)
 
-            val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
-            var lineCount = 0
-            var dataCount = 0
-            var firstDataLogged = false
-            while (true) {
-                val read = lineReader.nextLine() ?: break
-                lineCount++
-                if (read.truncated) {
-                    Log.w("PocketNet", "streamChat: skip oversized SSE line #$lineCount (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
-                    continue
-                }
-                val line = read.text
-                if (line.startsWith("data: ")) {
-                    val data = line.removePrefix("data: ").trim()
-                    if (data == "[DONE]") { Log.d("PocketNet", "streamChat: [DONE] after $lineCount lines ($dataCount data)"); break }
-                    dataCount++
-                    if (!firstDataLogged) {
-                        Log.d("PocketNet", "streamChat: first data (${data.length} bytes): ${data.take(500)}")
-                        firstDataLogged = true
+                val lineReader = BoundedLineReader(response.body?.byteStream() ?: throw IOException("Empty response body"))
+                var lineCount = 0
+                var dataCount = 0
+                var firstDataLogged = false
+                while (true) {
+                    val read = lineReader.nextLine() ?: break
+                    lineCount++
+                    if (read.truncated) {
+                        Log.w("PocketNet", "streamChat: skip oversized SSE line #$lineCount (> ${BoundedProcessOutput.MAX_SSE_LINE_BYTES} bytes)")
+                        continue
                     }
-                    try {
-                        val chunk = json.decodeFromString(StreamChunk.serializer(), data)
-                        emit(chunk)
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.w("PocketNet", "streamChat: skip malformed chunk: ${e.message} :: ${data.take(500)}")
+                    val line = read.text
+                    if (line.startsWith("data: ")) {
+                        val data = line.removePrefix("data: ").trim()
+                        if (data == "[DONE]") { Log.d("PocketNet", "streamChat: [DONE] after $lineCount lines ($dataCount data)"); break }
+                        dataCount++
+                        if (!firstDataLogged) {
+                            Log.d("PocketNet", "streamChat: first data (${data.length} bytes): ${data.take(500)}")
+                            firstDataLogged = true
+                        }
+                        try {
+                            val chunk = json.decodeFromString(StreamChunk.serializer(), data)
+                            emit(chunk)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w("PocketNet", "streamChat: skip malformed chunk: ${e.message} :: ${data.take(500)}")
+                        }
+                    } else if (line.isNotBlank()) {
+                        // Non-SSE line (e.g. a 200-with-error JSON body) — log it loud.
+                        Log.w("PocketNet", "streamChat: non-data line #$lineCount (${line.length}b): ${line.take(500)}")
                     }
-                } else if (line.isNotBlank()) {
-                    // Non-SSE line (e.g. a 200-with-error JSON body) — log it loud.
-                    Log.w("PocketNet", "streamChat: non-data line #$lineCount (${line.length}b): ${line.take(500)}")
                 }
+                Log.d("PocketNet", "streamChat: loop done, lines=$lineCount data=$dataCount")
             }
-            Log.d("PocketNet", "streamChat: loop done, lines=$lineCount data=$dataCount")
+        } catch (e: IOException) {
+            // A post-cancel call.cancel() surfaces as an IOException out of execute()/nextLine();
+            // translate it to CancellationException so the collect guards see cancellation, not a
+            // stream error (51/52/57). Genuine IO failures (active job) propagate unchanged.
+            currentCoroutineContext().ensureActive()
+            throw e
         }
     }.flowOn(Dispatchers.IO)
 

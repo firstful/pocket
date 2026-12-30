@@ -6062,6 +6062,83 @@ def check_network_execute_use_and_cancel(rpt, root):
               "README.md: missing ProotManager.downloadFile execute().use{} note (task 63)")
 
 
+def check_sse_call_cancellation(rpt, root):
+    """Streaming SSE flows must cancel the blocking OkHttp call on collector cancellation.
+
+    Task 118: InferenceClient.streamChat, RookClient.streamResponses, and
+    RemoteAgentClient.streamResponses are `flow { ... }.flowOn(Dispatchers.IO)` loops
+    blocked in OkHttp execute()/BoundedLineReader.nextLine(). Cancelling the collector
+    (ChatScreen Stop, trigger teardown) cannot interrupt a blocking read, so without
+    cancelling the Call the read waits for the idle readTimeout (120s/300s) or the 600s
+    callTimeout, holding the connection and the IO thread meanwhile -- Stop during a
+    long first-token wait appears dead. Each flow captures `val call = client.newCall(
+    request)`, registers `currentCoroutineContext()[Job]?.invokeOnCancellation {
+    call.cancel() }` before execute(), and translates the post-cancel IOException out
+    of execute()/nextLine() into CancellationException via ensureActive() (genuine IO
+    failures on an active job propagate unchanged), so the task 51/52/57 collect
+    guards see cancellation instead of a fake stream error. Structural needles only.
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    cases = [
+        (f"{pkg}/network/InferenceClient.kt", "InferenceClient.streamChat"),
+        (f"{pkg}/network/RookClient.kt", "RookClient.streamResponses"),
+        (f"{pkg}/network/RemoteAgentClient.kt", "RemoteAgentClient.streamResponses"),
+    ]
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    for rel, label in cases:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (SSE call-cancellation guard)")
+            continue
+        # imports
+        rpt.check("import kotlinx.coroutines.Job" in text,
+                  f"{rel}: {label} imports kotlinx.coroutines.Job (cancel hook)",
+                  f"{rel}: {label} missing kotlinx.coroutines.Job import -- invokeOnCancellation hook would not compile/run")
+        rpt.check("import kotlinx.coroutines.currentCoroutineContext" in text,
+                  f"{rel}: {label} imports currentCoroutineContext (cancel hook + ensureActive)",
+                  f"{rel}: {label} missing currentCoroutineContext import -- cancellation hook/ensureActive unavailable")
+        # segment from the captured call to the post-cancel translation catch
+        i_call = text.find("val call = client.newCall(request)")
+        rpt.check(i_call >= 0,
+                  f"{rel}: {label} captures `val call = client.newCall(request)` for cancellation",
+                  f"{rel}: {label} missing captured Call -- nothing to cancel on collector cancellation")
+        if i_call < 0:
+            continue
+        seg = text[i_call:i_call + 9000]
+        i_invoke = seg.find("currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }")
+        i_execute = seg.find("call.execute().use { response ->")
+        i_catch = seg.find("} catch (e: IOException) {")
+        rpt.check(i_invoke >= 0,
+                  f"{rel}: {label} registers invokeOnCancellation {{ call.cancel() }} on the collector Job",
+                  f"{rel}: {label} missing invokeOnCancellation/call.cancel hook -- a blocked SSE read cannot be interrupted by collector cancellation")
+        rpt.check(0 <= i_invoke < i_execute,
+                  f"{rel}: {label} registers the cancel hook before execute() (hook armed before the blocking read)",
+                  f"{rel}: {label} must register invokeOnCancellation before call.execute() -- registering after execute() leaves the first blocking read uncancellable")
+        rpt.check(i_catch >= 0,
+                  f"{rel}: {label} wraps the execute()/nextLine() body in catch (IOException) for post-cancel translation",
+                  f"{rel}: {label} missing catch (IOException) around execute()/nextLine() -- post-cancel IOException would surface as a fake stream error")
+        catch_seg = seg[i_catch:i_catch + 700] if i_catch >= 0 else ""
+        rpt.check("currentCoroutineContext().ensureActive()" in catch_seg and "throw e" in catch_seg,
+                  f"{rel}: {label} post-cancel IOException rethrows CancellationException via ensureActive() (genuine IO propagates)",
+                  f"{rel}: {label} IOException catch must call ensureActive() before throw e -- post-cancel failures must become CancellationException, not stream errors")
+        rpt.check(i_execute < i_catch,
+                  f"{rel}: {label} execute() sits inside the try whose IOException catch translates post-cancel failures",
+                  f"{rel}: {label} must execute inside the try (execute before catch) -- otherwise cancel-induced IOExceptions bypass the translation")
+        rpt.check(text.count("invokeOnCancellation { call.cancel() }") >= 1,
+                  f"{rel}: {label} has at least one invokeOnCancellation/call.cancel site",
+                  f"{rel}: {label} has no invokeOnCancellation/call.cancel site -- SSE flow cannot be cancelled promptly")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (SSE call-cancellation guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- SSE call-cancellation guard would not run on relevant pushes")
+    readme = read_text(root, "README.md") or ""
+    rpt.check("invokeOnCancellation { call.cancel() }" in readme,
+              "README.md: documents invokeOnCancellation/call.cancel prompt SSE cancellation (task 118)",
+              "README.md: missing invokeOnCancellation/call.cancel note (task 118)")
+    rpt.check("(118)" in readme and "first-token" in readme,
+              "README.md: documents the first-token-wait prompt-cancellation behaviour (task 118)",
+              "README.md: missing first-token prompt-cancellation note (task 118)")
+
+
 def check_okhttp_call_timeouts(rpt, root):
     """Every OkHttpClient must set an overall call timeout (task 80).
 
@@ -8279,6 +8356,7 @@ def main(argv=None):
     check_trigger_log_field_caps(rpt, root)
     check_bounded_network_bodies(rpt, root)
     check_network_execute_use_and_cancel(rpt, root)
+    check_sse_call_cancellation(rpt, root)
     check_bounded_download_copy(rpt, root)
     check_okhttp_call_timeouts(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
