@@ -8480,6 +8480,72 @@ def check_no_double_bang(rpt, root):
               ".gitea/workflows/static-checks.yaml: missing app/src/main/java/** watch -- double-bang guard would not run on Kotlin source pushes")
 
 
+def check_boot_receiver_bridge_start_guard(rpt, root):
+    """Task 125: BootReceiver start of AgentBridgeService must be guarded.
+
+    AgentApp.onCreate and MainActivity.onResume both try/catch a rejected
+    background bridge start (Android 12+ BackgroundServiceStartNotAllowedException
+    class), log via Telemetry.logError, and set AgentApp.bridgeStartPending
+    for a MainActivity foreground retry. BootReceiver.onReceive was the only
+    unguarded start site: a rejected boot-time start threw out of onReceive
+    and crashed the process at boot with no retry. Pin the guarded shape so
+    any refactor back to a bare startService fails CI.
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/triggers/BootReceiver.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (boot receiver bridge start guard)")
+        return
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    readme = read_text(root, "README.md") or ""
+
+    rpt.check("import com.sutliff.pocket.AgentApp" in text,
+              f"{rel}: imports AgentApp (boot bridge start guard)",
+              f"{rel}: missing AgentApp import -- cannot set bridgeStartPending on a rejected boot start")
+    rpt.check("AgentApp.bridgeStartPending" in text,
+              f"{rel}: references AgentApp.bridgeStartPending (boot bridge start guard)",
+              f"{rel}: no AgentApp.bridgeStartPending reference -- a rejected boot start would never be retried from foreground")
+
+    seg_start = text.find("override fun onReceive")
+    seg = text[seg_start:] if seg_start >= 0 else ""
+    i_try = seg.find("try {")
+    i_start = seg.find("startService(Intent(context, AgentBridgeService::class.java))")
+    i_catch = seg.find("} catch (e: Exception) {")
+    i_log = seg.find("Telemetry.logError(context,")
+    i_pend = seg.find("AgentApp.bridgeStartPending = true")
+    has_all = seg_start >= 0 and i_start >= 0 and text.count("startService(Intent(context, AgentBridgeService::class.java))") == 1
+    rpt.check(has_all,
+              f"{rel}: onReceive segment present with exactly one bridge startService (boot bridge start guard)",
+              f"{rel}: onReceive bridge start missing or duplicated -- boot bridge start guard cannot verify the guarded shape")
+    rpt.check(0 <= i_try < i_start,
+              f"{rel}: try {{ appears before startService (boot bridge start guard)",
+              f"{rel}: startService not inside a try block -- a rejected boot start throws out of onReceive and crashes the process at boot")
+    rpt.check(0 <= i_start < i_catch,
+              f"{rel}: catch (e: Exception) follows the guarded startService (boot bridge start guard)",
+              f"{rel}: no catch (e: Exception) after the guarded startService -- a rejected boot start still crashes the process")
+    rpt.check(0 <= i_catch < i_log,
+              f"{rel}: catch block logs via Telemetry.logError(context, ...) (boot bridge start guard)",
+              f"{rel}: catch block does not log via Telemetry.logError -- a rejected boot start leaves no evidence")
+    rpt.check(0 <= i_log < i_pend,
+              f"{rel}: bridgeStartPending = true set after the logError in the catch (boot bridge start guard)",
+              f"{rel}: AgentApp.bridgeStartPending = true missing from the catch ordering -- a rejected boot start would never be retried from foreground")
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (boot bridge start guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- boot bridge start guard would not run on relevant pushes")
+
+    for needle, label in [
+        ("BootReceiver guarded bridge start (125)", "names the task-125 bullet"),
+        ("bridge_start_blocked", "names the bridge_start_blocked rejection"),
+        ("AgentApp.bridgeStartPending = true", "documents the retry flag being set"),
+        ("MainActivity.onResume", "names the foreground retry site"),
+        ("threw out of `onReceive`", "documents the crash-out-of-onReceive failure mode"),
+    ]:
+        rpt.check(needle in readme,
+                  f"README.md: boot receiver bridge start note {label}",
+                  f"README.md: missing boot receiver bridge start note {label} (task 125)")
+
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -8593,6 +8659,7 @@ def main(argv=None):
     check_bounded_download_copy(rpt, root)
     check_okhttp_call_timeouts(rpt, root)
     check_sandbox_path_unit_tests(rpt, root)
+    check_boot_receiver_bridge_start_guard(rpt, root)
     check_secrets_and_readme(rpt, root)
 
     print(f"\nstatic-checks: {rpt.passed} passed, {len(rpt.failed)} failed, "
