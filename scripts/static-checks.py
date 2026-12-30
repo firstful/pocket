@@ -6097,6 +6097,12 @@ def check_sse_call_cancellation(rpt, root):
         rpt.check("import kotlinx.coroutines.currentCoroutineContext" in text,
                   f"{rel}: {label} imports currentCoroutineContext (cancel hook + ensureActive)",
                   f"{rel}: {label} missing currentCoroutineContext import -- cancellation hook/ensureActive unavailable")
+        rpt.check("import kotlinx.coroutines.invokeOnCancellation" in text,
+                  f"{rel}: {label} imports kotlinx.coroutines.invokeOnCancellation (extension used by cancel hook)",
+                  f"{rel}: {label} missing kotlinx.coroutines.invokeOnCancellation import -- invokeOnCancellation is an extension and will not compile without its import")
+        rpt.check("import kotlinx.coroutines.ensureActive" in text,
+                  f"{rel}: {label} imports kotlinx.coroutines.ensureActive (extension used for post-cancel IO translation)",
+                  f"{rel}: {label} missing kotlinx.coroutines.ensureActive import -- ensureActive is an extension and will not compile without its import")
         # segment from the captured call to the post-cancel translation catch
         i_call = text.find("val call = client.newCall(request)")
         rpt.check(i_call >= 0,
