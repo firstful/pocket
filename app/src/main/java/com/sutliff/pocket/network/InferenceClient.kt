@@ -118,7 +118,7 @@ class InferenceClient(private val config: InferenceConfig) {
         // Cancel the blocking OkHttp call when the collector coroutine is cancelled (e.g. user
         // Stop) so a blocked execute()/nextLine() read does not wait for the idle readTimeout
         // or the overall callTimeout, holding the connection and IO thread meanwhile (118).
-        currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
         try {
             call.execute().use { response ->
                 val contentType = response.header("Content-Type") ?: "(none)"

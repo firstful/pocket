@@ -6072,18 +6072,19 @@ def check_sse_call_cancellation(rpt, root):
     cancelling the Call the read waits for the idle readTimeout (120s/300s) or the 600s
     callTimeout, holding the connection and the IO thread meanwhile -- Stop during a
     long first-token wait appears dead. Each flow captures `val call = client.newCall(
-    request)`, registers `currentCoroutineContext()[Job]?.invokeOnCancellation {
+    request)`, registers `currentCoroutineContext()[Job]?.invokeOnCompletion {
     call.cancel() }` before execute(), and translates the post-cancel IOException out
     of execute()/nextLine() into CancellationException via ensureActive() (genuine IO
     failures on an active job propagate unchanged), so the task 51/52/57 collect
     guards see cancellation instead of a fake stream error. Structural needles only.
 
-    Task 120: Job.invokeOnCancellation(handler) is a Job interface method -- NO import
-    needed. The kotlinx.coroutines.invokeOnCancellation extension resolves to the
-    internal CancellableContinuation.invokeOnCancellation, fails to compile (cannot
-    access internal) and poisons type inference in the flow builders (cascade
-    "Argument type mismatch K" / suspension errors). ensureActive() IS a
-    kotlinx.coroutines extension on CoroutineContext and must stay imported.
+    Task 120: use Job.invokeOnCompletion { call.cancel() } (Job member, no import) to
+    interrupt the blocking read on any completion. Do NOT import/use
+    kotlinx.coroutines.invokeOnCancellation -- that extension resolves to internal
+    CancellableContinuation.invokeOnCancellation, fails to compile (cannot access
+    internal) and poisons type inference in the flow builders (cascade "Argument type
+    mismatch K" / suspension errors). ensureActive() IS a kotlinx.coroutines extension
+    on CoroutineContext and must stay imported.
     """
     pkg = "app/src/main/java/com/sutliff/pocket"
     cases = [
@@ -6104,9 +6105,9 @@ def check_sse_call_cancellation(rpt, root):
         rpt.check("import kotlinx.coroutines.currentCoroutineContext" in text,
                   f"{rel}: {label} imports currentCoroutineContext (cancel hook + ensureActive)",
                   f"{rel}: {label} missing currentCoroutineContext import -- cancellation hook/ensureActive unavailable")
-        rpt.check("import kotlinx.coroutines.invokeOnCancellation" not in text,
-                  f"{rel}: {label} has no kotlinx.coroutines.invokeOnCancellation import (Job.invokeOnCancellation is an interface method; extension import is internal/poisoning)",
-                  f"{rel}: {label} must NOT import kotlinx.coroutines.invokeOnCancellation -- it resolves to internal CancellableContinuation.invokeOnCancellation and breaks compile/type inference (task 120)")
+        rpt.check("invokeOnCancellation" not in text,
+                  f"{rel}: {label} contains no invokeOnCancellation (wrong API/import; use Job.invokeOnCompletion member, task 120)",
+                  f"{rel}: {label} must NOT contain invokeOnCancellation -- wrong extension import breaks compile/type inference and the call name is unresolved on Job in this coroutines version; use invokeOnCompletion (task 120)")
         rpt.check("import kotlinx.coroutines.ensureActive" in text,
                   f"{rel}: {label} imports kotlinx.coroutines.ensureActive (extension used for post-cancel IO translation)",
                   f"{rel}: {label} missing kotlinx.coroutines.ensureActive import -- ensureActive is an extension and will not compile without its import")
@@ -6118,15 +6119,15 @@ def check_sse_call_cancellation(rpt, root):
         if i_call < 0:
             continue
         seg = text[i_call:i_call + 9000]
-        i_invoke = seg.find("currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }")
+        i_invoke = seg.find("currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }")
         i_execute = seg.find("call.execute().use { response ->")
         i_catch = seg.find("} catch (e: IOException) {")
         rpt.check(i_invoke >= 0,
-                  f"{rel}: {label} registers invokeOnCancellation {{ call.cancel() }} on the collector Job",
-                  f"{rel}: {label} missing invokeOnCancellation/call.cancel hook -- a blocked SSE read cannot be interrupted by collector cancellation")
+                  f"{rel}: {label} registers invokeOnCompletion {{ call.cancel() }} on the collector Job",
+                  f"{rel}: {label} missing invokeOnCompletion/call.cancel hook -- a blocked SSE read cannot be interrupted by collector cancellation")
         rpt.check(0 <= i_invoke < i_execute,
                   f"{rel}: {label} registers the cancel hook before execute() (hook armed before the blocking read)",
-                  f"{rel}: {label} must register invokeOnCancellation before call.execute() -- registering after execute() leaves the first blocking read uncancellable")
+                  f"{rel}: {label} must register invokeOnCompletion before call.execute() -- registering after execute() leaves the first blocking read uncancellable")
         rpt.check(i_catch >= 0,
                   f"{rel}: {label} wraps the execute()/nextLine() body in catch (IOException) for post-cancel translation",
                   f"{rel}: {label} missing catch (IOException) around execute()/nextLine() -- post-cancel IOException would surface as a fake stream error")
@@ -6137,16 +6138,16 @@ def check_sse_call_cancellation(rpt, root):
         rpt.check(i_execute < i_catch,
                   f"{rel}: {label} execute() sits inside the try whose IOException catch translates post-cancel failures",
                   f"{rel}: {label} must execute inside the try (execute before catch) -- otherwise cancel-induced IOExceptions bypass the translation")
-        rpt.check(text.count("invokeOnCancellation { call.cancel() }") >= 1,
-                  f"{rel}: {label} has at least one invokeOnCancellation/call.cancel site",
-                  f"{rel}: {label} has no invokeOnCancellation/call.cancel site -- SSE flow cannot be cancelled promptly")
+        rpt.check(text.count("invokeOnCompletion { call.cancel() }") >= 1,
+                  f"{rel}: {label} has at least one invokeOnCompletion/call.cancel site",
+                  f"{rel}: {label} has no invokeOnCompletion/call.cancel site -- SSE flow cannot be cancelled promptly")
         rpt.check(rel in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (SSE call-cancellation guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- SSE call-cancellation guard would not run on relevant pushes")
     readme = read_text(root, "README.md") or ""
-    rpt.check("invokeOnCancellation { call.cancel() }" in readme,
-              "README.md: documents invokeOnCancellation/call.cancel prompt SSE cancellation (task 118)",
-              "README.md: missing invokeOnCancellation/call.cancel note (task 118)")
+    rpt.check("invokeOnCompletion { call.cancel() }" in readme,
+              "README.md: documents invokeOnCompletion/call.cancel prompt SSE cancellation (task 118)",
+              "README.md: missing invokeOnCompletion/call.cancel note (task 118)")
     rpt.check("(118)" in readme and "first-token" in readme,
               "README.md: documents the first-token-wait prompt-cancellation behaviour (task 118)",
               "README.md: missing first-token prompt-cancellation note (task 118)")

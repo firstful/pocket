@@ -96,7 +96,7 @@ class RemoteAgentClient(private val agent: RemoteAgent) {
         // Cancel the blocking OkHttp call when the collector coroutine is cancelled (e.g. user
         // Stop / trigger teardown) so a blocked execute()/nextLine() read does not wait for the idle
         // readTimeout or the overall callTimeout, holding the connection and IO thread meanwhile (118).
-        currentCoroutineContext()[Job]?.invokeOnCancellation { call.cancel() }
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
         try {
             call.execute().use { response ->
                 Log.d("RemoteAgentClient", "streamResponses: code=${response.code}")
