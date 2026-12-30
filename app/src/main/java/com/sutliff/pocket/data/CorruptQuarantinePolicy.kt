@@ -31,7 +31,9 @@ object CorruptQuarantinePolicy {
     /** True when [fileName] is a corrupt-quarantine sibling of [baseName]. */
     fun isCorruptQuarantine(fileName: String, baseName: String): Boolean {
         val prefix = corruptPrefix(baseName)
-        return fileName.startsWith(prefix) && fileName.length > prefix.length
+        if (!fileName.startsWith(prefix) || fileName.length <= prefix.length) return false
+        val suffix = fileName.substring(prefix.length)
+        return suffix.all { it.isDigit() }
     }
 
     /**

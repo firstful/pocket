@@ -2515,7 +2515,9 @@ def check_corrupt_quarantine_logging_retention(rpt, root):
         for needle, label in [
             ("const val MAX_CORRUPT_KEEP: Int = 5\n", "MAX_CORRUPT_KEEP pinned at 5"),
             ("fun corruptPrefix(baseName: String): String", "corruptPrefix builder"),
-            ("return fileName.startsWith(prefix) && fileName.length > prefix.length", "sibling match requires non-empty suffix"),
+            ("if (!fileName.startsWith(prefix) || fileName.length <= prefix.length) return false", "sibling match rejects non-prefix and empty suffix"),
+            ("val suffix = fileName.substring(prefix.length)", "sibling match extracts suffix"),
+            ("return suffix.all { it.isDigit() }", "sibling match requires digits-only suffix (rejects .corrupt.123.bak)"),
             ("fun planPrune(files: Collection<File>, baseName: String", "pure planPrune decision"),
             ("sorted.drop(keep).sortedBy { it.name }", "plan drops oldest beyond keep, name-sorted"),
             ("fun pruneCorruptSiblings(target: File", "pruneCorruptSiblings helper"),
