@@ -19,7 +19,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -35,7 +39,11 @@ import com.sutliff.pocket.data.allChangelogEntries
 @Composable
 fun WhatsNewScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
-    val entries = remember { allChangelogEntries(context) }
+    // Task 127: changelog asset reads are file IO (suspend + Dispatchers.IO
+    // inside loadChangelog) — load in a LaunchedEffect instead of `remember {}`
+    // so composition never blocks the main thread (ChatScreen task-61 precedent).
+    var entries by remember { mutableStateOf<List<ChangelogEntry>>(emptyList()) }
+    LaunchedEffect(Unit) { entries = allChangelogEntries(context) }
 
     Scaffold(
         topBar = {

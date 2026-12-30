@@ -682,7 +682,9 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 val lastSeen = getLastSeenVersionCode(context)
                 val current = BuildConfig.VERSION_CODE
                 if (lastSeen == 0) {
-                    setLastSeenVersionCode(context, current)
+                    // Ack via the app-lifetime saver (task 127): leaving composition
+                    // mid-init must not cancel the write and re-prompt later.
+                    saver.save({ setLastSeenVersionCode(context, current); true }, {})
                 } else if (current > lastSeen) {
                     val unseen = unseenChangelogEntries(context, lastSeen)
                     if (unseen.isNotEmpty()) {
@@ -690,7 +692,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                         showWhatsNew = true
                     } else {
                         // No entries to show (e.g. changelog missing) but still mark seen.
-                        setLastSeenVersionCode(context, current)
+                        saver.save({ setLastSeenVersionCode(context, current); true }, {})
                     }
                 }
             } catch (e: Exception) {
@@ -1040,7 +1042,10 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
         AlertDialog(
             onDismissRequest = {
                 // Persist on dismiss too (back press / outside tap) so we don't re-show forever.
-                scope.launch { setLastSeenVersionCode(context, BuildConfig.VERSION_CODE) }
+                // Task 127: ack goes through the app-lifetime saver (task-108 pattern) —
+                // dismissing the dialog often coincides with navigating away, which
+                // cancels a rememberCoroutineScope launch and silently loses the ack.
+                saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE); true }, {})
                 showWhatsNew = false
             },
             title = {
@@ -1081,9 +1086,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch {
-                        setLastSeenVersionCode(context, BuildConfig.VERSION_CODE)
-                    }
+                    saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE); true }, {})
                     showWhatsNew = false
                 }) {
                     Text("Got it")
