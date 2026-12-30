@@ -8058,7 +8058,45 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (TriggerLog/InvocationStore cancellation guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- TriggerLog/InvocationStore cancellation guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99/112 layers) ---
+    # --- Task 124: SmsTriggerReceiver/NotificationTriggerService onComplete callbacks (suspend-called) CE rethrows ---
+    for rel, min_ce, anchors in [
+        ("app/src/main/java/com/sutliff/pocket/triggers/SmsTriggerReceiver.kt",
+         4, ["onComplete = { result ->", "sendMultipartTextMessage", "sms_reply_sent", "startAgentSession("]),
+        ("app/src/main/java/com/sutliff/pocket/triggers/NotificationTriggerService.kt",
+         4, ["onComplete = { agentResult ->", "NotificationChannel", "onDestroy()", "sessionRunning.set(false)"]),
+    ]:
+        t = read_text(root, rel)
+        if t is None:
+            rpt.fail(f"{rel} MISSING (cancellation-contract trigger onComplete guard)")
+            continue
+        generic = list(re.finditer(r'catch \((?:\w+|_): Exception\) \{', t))
+        bad = []
+        for m in generic:
+            before = t[max(0, m.start() - 220):m.start()]
+            preceded = (("catch (e: kotlinx.coroutines.CancellationException)" in before and "throw e" in before) or
+                        ("catch (ignored: kotlinx.coroutines.CancellationException)" in before and "throw ignored" in before))
+            if not preceded:
+                line = t[:m.start()].count("\n") + 1
+                bad.append(f"line {line}")
+        ce_count = t.count("catch (e: kotlinx.coroutines.CancellationException)") + t.count("catch (ignored: kotlinx.coroutines.CancellationException)")
+        rpt.check(len(generic) >= min_ce,
+                  f"{rel}: trigger onComplete/callback cancellation guard sees >= {min_ce} generic catch sites ({len(generic)} found)",
+                  f"{rel}: too few generic catch sites ({len(generic)}, expected >= {min_ce}) -- CE-guard anchor drift or catches removed")
+        rpt.check(len(bad) == 0,
+                  f"{rel}: every generic catch (including onComplete callbacks) rethrows CancellationException (FQCN) first; best-effort/notification kept for non-CE ({len(generic)} catches checked)",
+                  f"{rel}: generic catch swallows CancellationException without FQCN rethrow at {', '.join(bad)} (task 124)")
+        rpt.check(ce_count >= min_ce,
+                  f"{rel}: CancellationException FQCN rethrow guards present (>= {min_ce}, found {ce_count})",
+                  f"{rel}: too few CancellationException FQCN rethrow guards ({ce_count}, expected >= {min_ce}) -- onComplete/callback cancellation may be swallowed")
+        for needle in anchors:
+            rpt.check(needle in t,
+                      f"{rel}: trigger onComplete cancellation guard anchor present ({needle})",
+                      f"{rel}: trigger onComplete cancellation guard anchor missing ({needle})")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (trigger onComplete cancellation guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- trigger onComplete cancellation guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99/112/123/124 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -8098,10 +8136,12 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("session-store catches", "describes AgentSessionManager session-store cancellation contract (90)"),
         ("123", "names task 123 layer"),
         ("trigger/log/history bookkeeping never swallows coroutine cancellation", "describes TriggerLog/InvocationStore cancellation contract (123)"),
+        ("124", "names task 124 layer"),
+        ("onComplete callbacks", "describes trigger onComplete cancellation contract (124)"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90/98/99/112/113/123)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90/98/99/112/113/123/124)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):
