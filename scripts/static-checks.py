@@ -8115,7 +8115,39 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (trigger onComplete cancellation guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- trigger onComplete cancellation guard would not run on relevant pushes")
 
-    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99/112/123/124 layers) ---
+    # --- Task 126: Telemetry.drain() post coroutine must not swallow CancellationException ---
+    rel = "app/src/main/java/com/sutliff/pocket/telemetry/Telemetry.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (cancellation-contract Telemetry.drain guard)")
+    else:
+        anchor = text.find("private fun drain() {")
+        seg = text[anchor:anchor + 2000] if anchor >= 0 else ""
+        i_launch = seg.find("scope.launch {")
+        i_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", i_launch) if i_launch >= 0 else -1
+        # Indentation-pinned standalone rethrow line directly before the Throwable catch
+        # (comment-trap hardening: a `// throw e` comment alone must not satisfy the needle).
+        i_rethrow = seg.find("\n                throw e\n            } catch (e: Throwable) {", i_cancel) if i_cancel >= 0 else -1
+        i_log = seg.find('"telemetry post failed: ${e.message}"', i_rethrow) if i_rethrow >= 0 else -1
+        i_finally = seg.find("} finally {", i_log) if i_log >= 0 else -1
+        i_release = seg.find("inFlight.set(false)", i_finally) if i_finally >= 0 else -1
+        rpt.check(anchor >= 0,
+                  f"{rel}: drain() present (cancellation-contract Telemetry.drain guard anchor)",
+                  f"{rel}: private fun drain() missing -- cancellation-contract Telemetry.drain guard anchor not found")
+        rpt.check(0 <= i_launch < i_cancel < i_rethrow < i_log < i_finally < i_release,
+                  f"{rel}: drain() launch rethrows CancellationException (FQCN, standalone throw e) before the Throwable post-failure catch, with in-flight release in finally after it",
+                  f"{rel}: drain() post coroutine catches Throwable without rethrowing CancellationException first -- scope cancellation would be swallowed as a fake telemetry post failure, or the in-flight guard released before the rethrow chain")
+        rpt.check(seg.count("} catch (e: Throwable) {") == 1,
+                  f"{rel}: drain() keeps exactly one Throwable catch (the post-failure catch)",
+                  f"{rel}: drain() Throwable catch count is not 1 -- guard segment/shape drifted")
+        rpt.check(text.count("kotlinx.coroutines.CancellationException") >= 2,
+                  f"{rel}: file rethrows CancellationException at both refreshConfig and drain (>= 2 FQCN catches, found {text.count('kotlinx.coroutines.CancellationException')})",
+                  f"{rel}: fewer than 2 FQCN CancellationException catches in Telemetry.kt -- refreshConfig/drain cancellation contract broken")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract Telemetry.drain guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract Telemetry.drain guard would not run on relevant pushes")
+
+    # --- README contract bullet (names 51/52/57/58/59/61/76/86/87/88/90/98/99/112/113/123/124/126 layers) ---
     for needle, label in [
         ("CancellationException", "names CancellationException"),
         ("51", "names task 51 layer"),
@@ -8157,10 +8189,13 @@ def check_cancellation_contract_call_sites(rpt, root):
         ("trigger/log/history bookkeeping never swallows coroutine cancellation", "describes TriggerLog/InvocationStore cancellation contract (123)"),
         ("124", "names task 124 layer"),
         ("onComplete callbacks", "describes trigger onComplete cancellation contract (124)"),
+        ("126", "names task 126 layer"),
+        ("drain()", "names Telemetry drain() call site (126)"),
+        ("never reported as a fake telemetry post failure", "describes Telemetry.drain cancellation contract (126)"),
     ]:
         rpt.check(needle in readme,
                   f"README.md: cancellation-contract bullet {label}",
-                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90/98/99/112/113/123/124)")
+                  f"README.md: missing cancellation-contract bullet {label} (tasks 51/52/57/58/59/61/76/86/87/88/90/98/99/112/113/123/124/126)")
 
 
 def check_no_runblocking_in_settings_screens(rpt, root):

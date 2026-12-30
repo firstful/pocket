@@ -199,6 +199,12 @@ object Telemetry {
                         BoundedProcessOutput.readBounded(it, BoundedProcessOutput.DEFAULT_MAX_ERROR_BODY_BYTES)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Never swallow coroutine cancellation as a fake "post failed"
+                // debug line (126) — same contract as refreshConfig above and
+                // layers 51/52/57/.../124; the finally still releases the
+                // in-flight flag and re-drains.
+                throw e
             } catch (e: Throwable) {
                 Log.d(TAG, "telemetry post failed: ${e.message}")
             } finally {
