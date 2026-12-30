@@ -2470,6 +2470,87 @@ def check_outbox_write_cap(rpt, root):
               ".gitea/workflows/static-checks.yaml: push paths do not watch app/src/test/** -- the outbox write-cap guard would not run on test changes")
 
 
+def check_corrupt_quarantine_logging_retention(rpt, root):
+    """Task 122: corrupt-store quarantine is logged and corrupt siblings are pruned.
+
+    OutboxStore/TriggerLog/InvocationStore/AgentSessionManager move a
+    corrupt/oversized store to *.corrupt.<ts>; that used to be silent, and
+    the siblings accumulated forever. Pin Log.w evidence at each site,
+    the CorruptQuarantinePolicy wiring, the pure retention helper, and
+    CorruptQuarantinePolicyTest needles.
+    """
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    sites = [
+        ("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt",
+         'Log.w("AgentSessionManager", "quarantined corrupt session '),
+        ("app/src/main/java/com/sutliff/pocket/data/OutboxStore.kt",
+         'Log.w(tag, "quarantined corrupt outbox '),
+        ("app/src/main/java/com/sutliff/pocket/triggers/TriggerLog.kt",
+         'Log.w(TAG, "quarantined corrupt trigger log '),
+        ("app/src/main/java/com/sutliff/pocket/triggers/InvocationStore.kt",
+         'Log.w(TAG, "quarantined corrupt invocation store '),
+    ]
+    for rel, needle in sites:
+        text = read_text(root, rel)
+        if text is None:
+            rpt.fail(f"{rel} MISSING (corrupt-quarantine logging/retention guard)")
+            continue
+        rpt.check(needle in text,
+                  f"{rel}: quarantineCorrupt logs Log.w evidence on corrupt/oversized store ({needle!r})",
+                  f"{rel}: quarantineCorrupt missing Log.w evidence needle {needle!r} -- quarantined data loss is invisible")
+        rpt.check(text.count("CorruptQuarantinePolicy.pruneCorruptSiblings(target)") == 1,
+                  f"{rel}: wires CorruptQuarantinePolicy.pruneCorruptSiblings(target) into quarantineCorrupt",
+                  f"{rel}: missing/duplicate CorruptQuarantinePolicy.pruneCorruptSiblings(target) -- corrupt siblings not pruned")
+        rpt.check("import com.sutliff.pocket.data.CorruptQuarantinePolicy" in text or "import com.sutliff.pocket.data.*" in text or "package com.sutliff.pocket.data" in text[:200],
+                  f"{rel}: imports CorruptQuarantinePolicy (explicit import, data.* wildcard, or same-package)",
+                  f"{rel}: missing CorruptQuarantinePolicy import -- quarantine retention unwired")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (corrupt-quarantine logging/retention guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {rel} -- the corrupt-quarantine guard would not run on changes there")
+    rel = "app/src/main/java/com/sutliff/pocket/data/CorruptQuarantinePolicy.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (corrupt-quarantine retention helper)")
+    else:
+        for needle, label in [
+            ("const val MAX_CORRUPT_KEEP: Int = 5\n", "MAX_CORRUPT_KEEP pinned at 5"),
+            ("fun corruptPrefix(baseName: String): String", "corruptPrefix builder"),
+            ("return fileName.startsWith(prefix) && fileName.length > prefix.length", "sibling match requires non-empty suffix"),
+            ("fun planPrune(files: Collection<File>, baseName: String", "pure planPrune decision"),
+            ("sorted.drop(keep).sortedBy { it.name }", "plan drops oldest beyond keep, name-sorted"),
+            ("fun pruneCorruptSiblings(target: File", "pruneCorruptSiblings helper"),
+            ("c.isAtOrUnder(canonicalDir) && c.parentFile?.path == canonicalDir.path", "canonical direct-child confinement"),
+        ]:
+            rpt.check(needle in text,
+                      f"{rel}: contains {label} ({needle!r})",
+                      f"{rel}: missing {label} needle {needle!r} -- quarantine retention weakened")
+        rpt.check("import android" not in text,
+                  f"{rel}: pure JVM (no android imports) so host tests load it Android-free",
+                  f"{rel}: references android imports -- CorruptQuarantinePolicy must stay pure JVM")
+        rpt.check(rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (corrupt-quarantine retention guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {rel} watch -- the retention guard would not run on changes there")
+    test_rel = "app/src/test/java/com/sutliff/pocket/data/CorruptQuarantinePolicyTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (corrupt-quarantine retention tests)")
+    else:
+        for needle, label in [
+            ("class CorruptQuarantinePolicyTest", "test class"),
+            ("planPruneKeepsNewestByMtime", "planPrune newest-kept case"),
+            ("planPruneIgnoresNonMatchingFiles", "planPrune non-matching ignored case"),
+            ("pruneCorruptSiblingsDeletesOnlyOldMatches", "filesystem prune case"),
+        ]:
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: missing {label} needle {needle!r} -- retention cases not covered")
+    readme = read_text(root, "README.md") or ""
+    for needle in ("CorruptQuarantinePolicy.kt", "check_corrupt_quarantine_logging_retention", "(122)"):
+        rpt.check(needle in readme,
+                  f"README.md: documents corrupt-quarantine logging/retention ({needle!r})",
+                  f"README.md: missing corrupt-quarantine logging/retention needle {needle!r}")
+
+
 def check_atomic_store_writes(rpt, root):
     """On-disk JSON store writes must be atomic (tmp+rename via helper).
 
@@ -7887,7 +7968,8 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f"{rel}: too few CancellationException FQCN rethrow guards in session-store segment -- coroutine cancellation may be swallowed")
         # quarantineCorrupt remains best-effort non-suspend helper (unnamed catch) — do not require CE rethrow there.
         qc_anchor = seg.find("private fun quarantineCorrupt(target: File) {")
-        qc_seg = seg[qc_anchor:qc_anchor + 500] if qc_anchor >= 0 else ""
+        qc_next = seg.find("\n    private fun ", qc_anchor + 1) if qc_anchor >= 0 else -1
+        qc_seg = seg[qc_anchor:(qc_next if qc_next > qc_anchor else qc_anchor + 1200)] if qc_anchor >= 0 else ""
         rpt.check(qc_anchor >= 0 and "catch (_: Exception)" in qc_seg,
                   f"{rel}: quarantineCorrupt remains best-effort non-suspend helper (unnamed catch) — not a CE-swallow site",
                   f"{rel}: quarantineCorrupt missing/changed -- best-effort quarantine helper should remain non-suspend with unnamed catch")
@@ -8382,6 +8464,7 @@ def main(argv=None):
     check_fs_read_raf_use(rpt, root)
     check_no_double_bang(rpt, root)
     check_atomic_store_writes(rpt, root)
+    check_corrupt_quarantine_logging_retention(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
     check_session_list_bound(rpt, root)
