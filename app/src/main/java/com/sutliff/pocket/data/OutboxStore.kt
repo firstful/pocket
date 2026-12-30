@@ -1,6 +1,7 @@
 package com.sutliff.pocket.data
 
 import android.content.Context
+import android.util.Log
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ class OutboxStore(context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val file = File(context.filesDir, "outbox.json")
+    private val tag = "OutboxStore"
 
     suspend fun load(): List<QueuedMessage> = withContext(Dispatchers.IO) { loadSync() }
 
@@ -60,13 +62,13 @@ class OutboxStore(context: Context) {
     private fun entriesForSync(sessionId: String): List<QueuedMessage> =
         loadSync().filter { it.sessionId == sessionId }.sortedBy { it.timestamp }
 
-    suspend fun add(message: QueuedMessage) {
-        withContext(Dispatchers.IO) { addSync(message) }
+    suspend fun add(message: QueuedMessage): Boolean {
+        return withContext(Dispatchers.IO) { addSync(message) }
     }
 
     @Synchronized
-    private fun addSync(message: QueuedMessage) {
-        write(loadSync() + message)
+    private fun addSync(message: QueuedMessage): Boolean {
+        return write(loadSync() + message)
     }
 
     suspend fun remove(message: QueuedMessage) {
@@ -91,12 +93,17 @@ class OutboxStore(context: Context) {
         write(loadSync().filterNot { it.sessionId == sessionId })
     }
 
-    private fun write(messages: List<QueuedMessage>) {
-        try {
+    private fun write(messages: List<QueuedMessage>): Boolean {
+        return try {
             val capped = OutboxPolicy.trim(messages)
             AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))
+            true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
+            Log.w(tag, "outbox write failed; keeping previous file", e)
             // Best effort: keep the previous file rather than throwing into UI paths.
+            false
         }
     }
 

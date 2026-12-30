@@ -450,9 +450,26 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             // navigating away cannot cancel the queued write before it lands
             // (the task-108 cancellation class). Flush starts only after the
             // add has completed, on Main, so it can never race an empty store.
+            // add() returns Boolean (task 121): on failure keep the in-memory
+            // timeline entry but surface the persistence loss and log failure
+            // telemetry; on success start flush only after the durable write.
             AgentApp.appScope.launch {
-                outbox.add(qm)
-                withContext(Dispatchers.Main) { if (isOnline) flushQueue() }
+                val persisted = outbox.add(qm)
+                withContext(Dispatchers.Main) {
+                    if (!persisted) {
+                        queuedMessages = queuedMessages.filterNot {
+                            it.timestamp == qm.timestamp && it.sessionId == qm.sessionId && it.text == qm.text
+                        }
+                        updateQueuedFlag(qm, queued = false)
+                        errorMessage = "Message queued but not persisted to outbox; it may be lost on restart."
+                        Telemetry.log(
+                            context, "message_queued_failed",
+                            mapOf("reason" to (if (!isOnline) "offline" else "backlog"))
+                        )
+                    } else if (isOnline) {
+                        flushQueue()
+                    }
+                }
             }
             return
         }

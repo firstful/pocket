@@ -5730,12 +5730,12 @@ def check_outbox_trigger_store_io_dispatch(rpt, root):
     for needle, label in [
         ("suspend fun load(): List<QueuedMessage> = withContext(Dispatchers.IO) { loadSync() }", "load() suspend+IO wrapper"),
         ("suspend fun entriesFor(sessionId: String): List<QueuedMessage> =", "entriesFor() suspend wrapper"),
-        ("suspend fun add(message: QueuedMessage) {", "add() suspend wrapper"),
+        ("suspend fun add(message: QueuedMessage): Boolean {", "add() suspend wrapper returns Boolean (task 121)"),
         ("suspend fun remove(message: QueuedMessage) {", "remove() suspend wrapper"),
         ("suspend fun removeForSession(sessionId: String) {", "removeForSession() suspend wrapper"),
         ("private fun loadSync(): List<QueuedMessage> {", "loadSync() private impl"),
         ("private fun entriesForSync(sessionId: String): List<QueuedMessage> =", "entriesForSync() private impl"),
-        ("private fun addSync(message: QueuedMessage) {", "addSync() private impl"),
+        ("private fun addSync(message: QueuedMessage): Boolean {", "addSync() private impl returns Boolean (task 121)"),
         ("private fun removeSync(message: QueuedMessage) {", "removeSync() private impl"),
         ("private fun removeForSessionSync(sessionId: String) {", "removeForSessionSync() private impl"),
         ("import kotlinx.coroutines.Dispatchers", "Dispatchers import"),
@@ -5748,7 +5748,7 @@ def check_outbox_trigger_store_io_dispatch(rpt, root):
     rpt.check(outbox.count("@Synchronized") >= 6,
               f"{outbox_rel}: @Synchronized guards the sync impls (>=6)",
               f"{outbox_rel}: @Synchronized count {outbox.count('@Synchronized')} < 6 -- sync impls lost their monitor (task 111)")
-    for bare in ("\n    fun load():", "\n    fun entriesFor(", "\n    fun add(message: QueuedMessage) {",
+    for bare in ("\n    fun load():", "\n    fun entriesFor(", "\n    fun add(message: QueuedMessage)",
                  "\n    fun remove(message: QueuedMessage) {", "\n    fun removeForSession("):
         rpt.check(bare not in outbox,
                   f"{outbox_rel}: no bare synchronous public API {bare.strip()}",
@@ -5757,6 +5757,32 @@ def check_outbox_trigger_store_io_dispatch(rpt, root):
     rpt.check(outbox.count("loadSync()") >= 5,
               f"{outbox_rel}: sync impls route through loadSync()",
               f"{outbox_rel}: loadSync() calls {outbox.count('loadSync()')} < 5 (task 111)")
+
+    # --- Task 121: write() rethrows CE + Log.w, add() returns Boolean, ChatScreen surfaces failure.
+    for needle, label in [
+        ("private fun write(messages: List<QueuedMessage>): Boolean {", "write() returns Boolean (task 121)"),
+        ('Log.w(tag, "outbox write failed; keeping previous file", e)', "write() logs failure (task 121)"),
+        ("return withContext(Dispatchers.IO) { addSync(message) }", "add() returns write result (task 121)"),
+        ("return write(loadSync() + message)", "addSync() returns write result (task 121)"),
+        ("import android.util.Log", "Log import (task 121)"),
+    ]:
+        rpt.check(needle in outbox,
+                  f"{outbox_rel}: {label}",
+                  f"{outbox_rel}: missing {label} (task 121)")
+    # write() must rethrow CancellationException (not just loadSync) and return false on generic failure.
+    rpt.check(outbox.count("catch (e: kotlinx.coroutines.CancellationException)") >= 2,
+              f"{outbox_rel}: CE rethrow present in both loadSync and write (task 121)",
+              f"{outbox_rel}: only {outbox.count('catch (e: kotlinx.coroutines.CancellationException)')} CE-rethrow catch(es) -- write() must rethrow CancellationException (task 121)")
+    # ordering inside write(): trim -> atomic write -> true -> CE rethrow -> Log.w -> false
+    i_trim = outbox.find("val capped = OutboxPolicy.trim(messages)")
+    i_atomic = outbox.find("AtomicFileWrite.writeTextAtomic(file, json.encodeToString(capped))")
+    i_true = outbox.find("true", i_atomic)
+    i_ce_write = outbox.find("catch (e: kotlinx.coroutines.CancellationException)", i_atomic)
+    i_log = outbox.find('Log.w(tag, "outbox write failed; keeping previous file", e)')
+    i_false = outbox.find("false", i_log)
+    rpt.check(0 <= i_trim < i_atomic < i_true < i_ce_write < i_log < i_false,
+              f"{outbox_rel}: write() ordering trim<atomic<true<CE-rethrow<Log.w<false (task 121)",
+              f"{outbox_rel}: write() ordering broken -- expected trim->atomic write->true->CE rethrow->Log.w->false (task 121)")
 
     # --- ChatScreen wiring: suspend refreshQueued, NonCancellable finally removal,
     #     appScope queue-add that flushes only after the add landed.
@@ -5778,10 +5804,38 @@ def check_outbox_trigger_store_io_dispatch(rpt, root):
     rpt.check(i_add >= 0 and i_scope >= 0 and i_add - i_scope < 400,
               f"{chat_rel}: outbox.add(qm) sits inside the appScope launch (off Main, uncancellable by navigation)",
               f"{chat_rel}: outbox.add(qm) not inside AgentApp.appScope.launch (task 111)")
-    i_flush = chat.find("withContext(Dispatchers.Main) { if (isOnline) flushQueue() }", i_add) if i_add >= 0 else -1
-    rpt.check(0 <= i_add < i_flush < i_add + 400,
+    # Task 121 rewrote the hop to `withContext(Main){ if(!persisted){...} else if(isOnline){ flushQueue() } }`;
+    # still require the Main hop right after the add and the online flush in the else branch.
+    i_flush = chat.find("withContext(Dispatchers.Main) {", i_add) if i_add >= 0 else -1
+    i_flush_ok = chat.find("} else if (isOnline) {", i_flush) if i_flush >= 0 else -1
+    i_flush_call = chat.find("flushQueue()", i_flush_ok) if i_flush_ok >= 0 else -1
+    rpt.check(0 <= i_add < i_flush < i_add + 400 and 0 <= i_flush_ok < i_flush_call < i_add + 1500,
               f"{chat_rel}: flush starts on Main only after the queued add landed",
-              f"{chat_rel}: missing post-add Main flush hop after outbox.add(qm) (task 111)")
+              f"{chat_rel}: missing post-add Main flush hop after outbox.add(qm) (tasks 111/121)")
+
+    # --- Task 121: ChatScreen consumes add() Boolean; surfaces not-persisted + failure telemetry.
+    rpt.check("val persisted = outbox.add(qm)" in chat,
+              f"{chat_rel}: consumes outbox.add() Boolean result (task 121)",
+              f"{chat_rel}: missing `val persisted = outbox.add(qm)` -- queued-write failure is invisible (task 121)")
+    rpt.check("message_queued_failed" in chat,
+              f"{chat_rel}: logs message_queued_failed telemetry on add() failure (task 121)",
+              f"{chat_rel}: missing message_queued_failed telemetry -- add() failure not observable (task 121)")
+    rpt.check("Message queued but not persisted to outbox; it may be lost on restart." in chat,
+              f"{chat_rel}: shows not-persisted error message on add() failure (task 121)",
+              f"{chat_rel}: missing not-persisted user-facing error message (task 121)")
+    rpt.check('"message_queued"' in chat and '"message_queued_failed"' in chat,
+              f"{chat_rel}: original message_queued telemetry still present (success path unchanged, task 121)",
+              f"{chat_rel}: original message_queued telemetry missing -- success path regressed (task 121)")
+    i_persisted = chat.find("val persisted = outbox.add(qm)")
+    i_not_persisted = chat.find("if (!persisted) {", i_persisted)
+    i_failed_tel = chat.find('"message_queued_failed"', i_not_persisted)
+    i_flush_ok = chat.find("} else if (isOnline) {", i_not_persisted)
+    rpt.check(0 <= i_persisted < i_not_persisted < i_failed_tel < i_flush_ok,
+              f"{chat_rel}: ordering persisted->!persisted branch->failure telemetry->else flush (task 121)",
+              f"{chat_rel}: ChatScreen add() result handling ordering broken (task 121)")
+    rpt.check("Outbox durable-write failure is visible (121)" in readme,
+              "README: documents outbox durable-write failure visibility (task 121)",
+              "README: missing task 121 outbox durable-write failure visibility note")
 
     # --- Screens: every TriggerLog/InvocationStore read/clear call is inside withContext(IO).
     for rel, text, kind in ((inv_rel, inv, "InvocationStore"), (perm_rel, perm, "TriggerLog")):
