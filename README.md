@@ -28,6 +28,7 @@ pocket/
 │   │   └── KeystoreWrap.kt      # AndroidKeyStore AES-GCM wrapping for on-device secrets
 │   ├── data/
 │   │   ├── Models.kt            # InferenceConfig, ChatMessage, remote agents, telemetry, opt-ins
+│   │   ├── Changelog.kt         # Changelog entry model + asset loader for "What's New" (fail-soft)
 │   │   ├── OutboxPolicy.kt      # Pure-JVM outbox cap/trim (max messages + per-message text)
 │   │   ├── CorruptQuarantinePolicy.kt # Pure-JVM retention for quarantined *.corrupt.<ts> store siblings (keep newest N, canonical-confined prune)
 │   │   ├── OutboxStore.kt       # Durable outbox for messages composed while offline (capped, quarantines corrupt/oversized)
@@ -91,7 +92,8 @@ pocket/
 │       │   ├── SettingsScreen.kt              # Settings hub (categories)
 │       │   ├── TelemetrySettingsScreen.kt     # Telemetry exporter settings
 │       │   ├── TriggerEditScreen.kt           # Add/edit one trigger rule
-│       │   └── TriggersScreen.kt              # Trigger rules list
+│       │   ├── TriggersScreen.kt              # Trigger rules list
+│       │   └── WhatsNewScreen.kt             # "What's New" changelog screen (release notes)
 │       └── theme/
 │           └── Theme.kt             # PocketTheme (dark/light)
 ```

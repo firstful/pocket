@@ -5129,9 +5129,28 @@ def check_datastore_inference_config_fail_soft(rpt, root):
     rpt.check(csi_anchor >= 0 and len(idxs) == len(csi_chain) and all(i >= 0 for i in idxs),
               f"{rel}: setCurrentSessionId wraps its dataStore.edit in try < CE rethrow < Log.w (task 105 fail-soft write)",
               f"{rel}: setCurrentSessionId save guard broken {list(zip(csi_chain, idxs))} -- ChatScreen launches this without a catch")
-    rpt.check(text.count("context.dataStore.edit") == 5,
-              f"{rel}: exactly 5 dataStore.edit write sites, all inside guarded save fns",
-              f"{rel}: expected 5 dataStore.edit sites but found {text.count('context.dataStore.edit')} -- a new/unguarded write site appeared (task 105)")
+
+    lsv_anchor = text.find("suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {")
+    lsv_seg = text[lsv_anchor:lsv_anchor + 700] if lsv_anchor >= 0 else ""
+    lsv_chain = [
+        "try {",
+        "prefs[LAST_SEEN_VERSION_CODE_KEY] = versionCode",
+        "}\n    } catch (e: kotlinx.coroutines.CancellationException) {",
+        "throw e",
+        "\n    } catch (e: Exception) {",
+        'Log.w(TAG, "last_seen_version_code save failed; dialog may reappear", e)',
+    ]
+    idxs = []; pos = 0
+    for needle in lsv_chain:
+        i = lsv_seg.find(needle, pos); idxs.append(i)
+        if i < 0: break
+        pos = i + len(needle)
+    rpt.check(lsv_anchor >= 0 and len(idxs) == len(lsv_chain) and all(i >= 0 for i in idxs),
+              f"{rel}: setLastSeenVersionCode wraps its dataStore.edit in try < CE rethrow < Log.w (fail-soft write)",
+              f"{rel}: setLastSeenVersionCode save guard broken {list(zip(lsv_chain, idxs))} -- What's New dialog must never crash callers")
+    rpt.check(text.count("context.dataStore.edit") == 6,
+              f"{rel}: exactly 6 dataStore.edit write sites, all inside guarded save fns",
+              f"{rel}: expected 6 dataStore.edit sites but found {text.count('context.dataStore.edit')} -- a new/unguarded write site appeared (task 105)")
 
     tsg_anchor = trig.find("    suspend fun save(context: Context, rules: List<TriggerRule>): Boolean {")
     tsg_seg = trig[tsg_anchor:tsg_anchor + 900] if tsg_anchor >= 0 else ""
