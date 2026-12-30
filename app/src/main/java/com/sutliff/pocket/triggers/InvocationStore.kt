@@ -98,6 +98,8 @@ object InvocationStore {
                 }
                 writeUnlocked(f, list)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // The trigger path must never crash because of bookkeeping.
         }
@@ -105,12 +107,16 @@ object InvocationStore {
 
     fun read(context: Context): List<InvocationRecord> = try {
         synchronized(lock) { readUnlocked(file(context)) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (_: Exception) {
         emptyList()
     }
 
     fun clear(context: Context) {
-        try { synchronized(lock) { file(context).delete() } } catch (_: Exception) {}
+        try { synchronized(lock) { file(context).delete() } } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {}
     }
 
     private fun append(context: Context, record: InvocationRecord) {
@@ -121,6 +127,8 @@ object InvocationStore {
                 list.add(record)
                 writeUnlocked(f, if (list.size > MAX) list.takeLast(MAX) else list)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
         }
     }
@@ -135,6 +143,8 @@ object InvocationStore {
         if (!f.exists()) return emptyList()
         return try {
             json.decodeFromString<List<InvocationRecord>>(BoundedFileRead.readTextBounded(f))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Quarantine the unreadable/oversized store so it is preserved for inspection and
             // cannot be silently overwritten by the next append()/finish().
@@ -155,6 +165,8 @@ object InvocationStore {
                 Log.w(TAG, "deleted corrupt invocation store ${target.name} (quarantine rename failed)")
             }
             CorruptQuarantinePolicy.pruneCorruptSiblings(target)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Best effort: never throw into trigger paths.
         }

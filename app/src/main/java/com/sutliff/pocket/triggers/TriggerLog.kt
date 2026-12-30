@@ -42,6 +42,8 @@ object TriggerLog {
                 val trimmed = if (list.size > MAX) list.takeLast(MAX) else list
                 AtomicFileWrite.writeTextAtomic(f, json.encodeToString(trimmed))
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // never crash the trigger path because of logging
         }
@@ -49,10 +51,14 @@ object TriggerLog {
 
     fun read(context: Context): List<Entry> = try {
         synchronized(lock) { readUnlocked(file(context)) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (_: Exception) { emptyList() }
 
     fun clear(context: Context) {
-        try { synchronized(lock) { file(context).delete() } } catch (_: Exception) {}
+        try { synchronized(lock) { file(context).delete() } } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {}
     }
 
     private fun file(context: Context): File = File(context.filesDir, FILE)
@@ -61,6 +67,8 @@ object TriggerLog {
         if (!f.exists()) return emptyList()
         return try {
             json.decodeFromString<List<Entry>>(BoundedFileRead.readTextBounded(f))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Quarantine the unreadable/oversized log so it is preserved for inspection and
             // cannot be silently overwritten by the next append().
@@ -81,6 +89,8 @@ object TriggerLog {
                 Log.w(TAG, "deleted corrupt trigger log ${target.name} (quarantine rename failed)")
             }
             CorruptQuarantinePolicy.pruneCorruptSiblings(target)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Best effort: never throw into trigger/logging paths.
         }
