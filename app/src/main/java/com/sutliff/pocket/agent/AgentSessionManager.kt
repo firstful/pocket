@@ -95,10 +95,14 @@ class AgentSessionManager(private val context: Context) {
         try {
             if (!target.exists()) return
             val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
-            if (!target.renameTo(quarantined)) {
+            if (target.renameTo(quarantined)) {
+                Log.w("AgentSessionManager", "quarantined corrupt session ${target.name} -> ${quarantined.name}")
+            } else {
                 // Best effort: remove the corrupt/oversized file so future reads can recover.
                 target.delete()
+                Log.w("AgentSessionManager", "deleted corrupt session ${target.name} (quarantine rename failed)")
             }
+            CorruptQuarantinePolicy.pruneCorruptSiblings(target)
         } catch (_: Exception) {
             // Best effort: never throw into UI/call paths.
         }

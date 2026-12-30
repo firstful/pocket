@@ -1,6 +1,8 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import android.util.Log
+import com.sutliff.pocket.data.CorruptQuarantinePolicy
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.Serializable
@@ -58,6 +60,7 @@ object InvocationStore {
     private const val MAX_PROMPT = 2000
     private const val MAX_RESULT = 4000
     private const val MAX_PREVIEW = 200
+    private const val TAG = "InvocationStore"
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val lock = Any()
@@ -144,10 +147,14 @@ object InvocationStore {
         try {
             if (!target.exists()) return
             val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
-            if (!target.renameTo(quarantined)) {
+            if (target.renameTo(quarantined)) {
+                Log.w(TAG, "quarantined corrupt invocation store ${target.name} -> ${quarantined.name}")
+            } else {
                 // Best effort: remove the corrupt/oversized file so future reads/writes can recover.
                 target.delete()
+                Log.w(TAG, "deleted corrupt invocation store ${target.name} (quarantine rename failed)")
             }
+            CorruptQuarantinePolicy.pruneCorruptSiblings(target)
         } catch (_: Exception) {
             // Best effort: never throw into trigger paths.
         }

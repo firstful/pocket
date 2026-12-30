@@ -1,6 +1,8 @@
 package com.sutliff.pocket.triggers
 
 import android.content.Context
+import android.util.Log
+import com.sutliff.pocket.data.CorruptQuarantinePolicy
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import kotlinx.serialization.Serializable
@@ -18,6 +20,7 @@ import java.io.File
 object TriggerLog {
     private const val MAX = 100
     private const val FILE = "trigger_log.json"
+    private const val TAG = "TriggerLog"
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Any()
 
@@ -70,10 +73,14 @@ object TriggerLog {
         try {
             if (!target.exists()) return
             val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
-            if (!target.renameTo(quarantined)) {
+            if (target.renameTo(quarantined)) {
+                Log.w(TAG, "quarantined corrupt trigger log ${target.name} -> ${quarantined.name}")
+            } else {
                 // Best effort: remove the corrupt/oversized file so future reads/appends can recover.
                 target.delete()
+                Log.w(TAG, "deleted corrupt trigger log ${target.name} (quarantine rename failed)")
             }
+            CorruptQuarantinePolicy.pruneCorruptSiblings(target)
         } catch (_: Exception) {
             // Best effort: never throw into trigger/logging paths.
         }

@@ -111,10 +111,14 @@ class OutboxStore(context: Context) {
         try {
             if (!target.exists()) return
             val quarantined = File(target.parentFile, target.name + ".corrupt." + System.currentTimeMillis())
-            if (!target.renameTo(quarantined)) {
+            if (target.renameTo(quarantined)) {
+                Log.w(tag, "quarantined corrupt outbox ${target.name} -> ${quarantined.name}")
+            } else {
                 // Best effort: remove the corrupt/oversized file so future loads/adds can recover.
                 target.delete()
+                Log.w(tag, "deleted corrupt outbox ${target.name} (quarantine rename failed)")
             }
+            CorruptQuarantinePolicy.pruneCorruptSiblings(target)
         } catch (_: Exception) {
             // Best effort: never throw into UI/call paths.
         }
