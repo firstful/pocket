@@ -4,6 +4,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -40,8 +43,12 @@ import com.sutliff.pocket.appContext
 import com.sutliff.pocket.BuildConfig
 import com.sutliff.pocket.data.*
 import com.sutliff.pocket.datastore.getCurrentSessionId
+import com.sutliff.pocket.datastore.getLastSeenVersionCode
 import com.sutliff.pocket.datastore.readConfig
 import com.sutliff.pocket.datastore.setCurrentSessionId
+import com.sutliff.pocket.datastore.setLastSeenVersionCode
+import com.sutliff.pocket.data.ChangelogEntry
+import com.sutliff.pocket.data.unseenChangelogEntries
 import com.sutliff.pocket.network.NetworkMonitor
 import com.sutliff.pocket.network.isNetworkAvailable
 import com.sutliff.pocket.telemetry.Telemetry
@@ -150,6 +157,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
     var isFlushing by remember { mutableStateOf(false) }
     var flushJob by remember { mutableStateOf<Job?>(null) }
     var streamJob by remember { mutableStateOf<Job?>(null) }
+    var showWhatsNew by remember { mutableStateOf(false) }
+    var whatsNewEntries by remember { mutableStateOf<List<ChangelogEntry>>(emptyList()) }
 
     val listState = rememberLazyListState()
     val sessionManager = remember { AgentSessionManager(context) }
@@ -667,6 +676,26 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                     "messages" to session.messages.size.toString()
                 )
             )
+            // What's New: show once per version upgrade. Fresh installs (lastSeen==0)
+            // silently mark current version as seen to avoid spamming new users.
+            try {
+                val lastSeen = getLastSeenVersionCode(context)
+                val current = BuildConfig.VERSION_CODE
+                if (lastSeen == 0) {
+                    setLastSeenVersionCode(context, current)
+                } else if (current > lastSeen) {
+                    val unseen = unseenChangelogEntries(context, lastSeen)
+                    if (unseen.isNotEmpty()) {
+                        whatsNewEntries = unseen
+                        showWhatsNew = true
+                    } else {
+                        // No entries to show (e.g. changelog missing) but still mark seen.
+                        setLastSeenVersionCode(context, current)
+                    }
+                }
+            } catch (e: Exception) {
+                Telemetry.logError(context, "ChatScreen_whatsNew", e)
+            }
             if (isOnline && queuedMessages.isNotEmpty()) flushQueue()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -1006,6 +1035,61 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 }
             }
         }
+    }
+    if (showWhatsNew && whatsNewEntries.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = {
+                // Persist on dismiss too (back press / outside tap) so we don't re-show forever.
+                scope.launch { setLastSeenVersionCode(context, BuildConfig.VERSION_CODE) }
+                showWhatsNew = false
+            },
+            title = {
+                Column {
+                    Text("What's new in Pocket")
+                    Text(
+                        "Version ${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    whatsNewEntries.forEach { entry ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            val header = buildString {
+                                append("v${entry.versionName.ifBlank { entry.versionCode.toString() }}")
+                                if (entry.date.isNotBlank()) append(" — ${entry.date}")
+                            }
+                            Text(header, style = MaterialTheme.typography.titleSmall)
+                            entry.changes.forEach { change ->
+                                Text(
+                                    "• $change",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        setLastSeenVersionCode(context, BuildConfig.VERSION_CODE)
+                    }
+                    showWhatsNew = false
+                }) {
+                    Text("Got it")
+                }
+            }
+        )
     }
     if (showShortcuts) {
         AlertDialog(

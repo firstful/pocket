@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,7 @@ private val INFERENCE_CONFIG_KEY = stringPreferencesKey("inference_config")
 private val REMOTE_AGENTS_KEY = stringPreferencesKey("remote_agents")
 private val TELEMETRY_CONFIG_KEY = stringPreferencesKey("telemetry_config")
 private val PERMISSION_OPT_INS_KEY = stringPreferencesKey("permission_opt_ins")
+private val LAST_SEEN_VERSION_CODE_KEY = intPreferencesKey("last_seen_version_code")
 
 /**
  * Persist inference config. Fail-soft (task 105): DataStore/Keystore write
@@ -285,5 +287,36 @@ suspend fun savePermissionOptIns(context: Context, optIns: PermissionOptIns): Bo
     } catch (e: Exception) {
         Log.w(TAG, "permission opt-ins save failed; not persisted", e)
         false
+    }
+}
+
+// ── Changelog "What's New" tracking ──────────────────────────────────────────
+
+/**
+ * Last app versionCode whose changelog the user has acknowledged.
+ * Default 0 = fresh install (caller should silently mark current version seen
+ * without showing the dialog).
+ */
+suspend fun getLastSeenVersionCode(context: Context): Int {
+    return try {
+        context.dataStore.data.first()[LAST_SEEN_VERSION_CODE_KEY] ?: 0
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "last_seen_version_code read failed; defaulting to 0", e)
+        0
+    }
+}
+
+/** Persist the last-seen versionCode. Fail-soft: never crash callers. */
+suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {
+    try {
+        context.dataStore.edit { prefs ->
+            prefs[LAST_SEEN_VERSION_CODE_KEY] = versionCode
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "last_seen_version_code save failed; dialog may reappear", e)
     }
 }

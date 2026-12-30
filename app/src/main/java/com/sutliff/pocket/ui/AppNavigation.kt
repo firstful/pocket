@@ -18,6 +18,7 @@ import com.sutliff.pocket.ui.screens.SettingsScreen
 import com.sutliff.pocket.ui.screens.TelemetrySettingsScreen
 import com.sutliff.pocket.ui.screens.TriggerEditScreen
 import com.sutliff.pocket.ui.screens.TriggersScreen
+import com.sutliff.pocket.ui.screens.WhatsNewScreen
 
 sealed class Screen(val route: String) {
     object Chat : Screen("chat")
@@ -29,6 +30,7 @@ sealed class Screen(val route: String) {
     object SettingsImport : Screen("settings/import")
     object Triggers : Screen("settings/triggers")
     object Invocations : Screen("settings/invocations")
+    object WhatsNew : Screen("settings/whatsnew")
 
     /**
      * Add/edit one rule. [ruleId] empty = add a new rule of [source].
@@ -56,7 +58,8 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                 onNavigateToTriggers = { navController.navigate(Screen.Triggers.route) },
                 onNavigateToInvocations = { navController.navigate(Screen.Invocations.route) },
                 onNavigateToTelemetry = { navController.navigate(Screen.SettingsTelemetry.route) },
-                onNavigateToImport = { navController.navigate(Screen.SettingsImport.route) }
+                onNavigateToImport = { navController.navigate(Screen.SettingsImport.route) },
+                onNavigateToWhatsNew = { navController.navigate(Screen.WhatsNew.route) }
             )
         }
 
@@ -75,6 +78,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Screen.Invocations.route) { InvocationsScreen(onNavigateBack = { navController.popBackStack() }) }
+        composable(Screen.WhatsNew.route) { WhatsNewScreen(onNavigateBack = { navController.popBackStack() }) }
 
         composable(
             route = Screen.TriggerEdit.route,

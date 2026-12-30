@@ -50,7 +50,8 @@ fun SettingsScreen(
     onNavigateToTriggers: () -> Unit,
     onNavigateToInvocations: () -> Unit,
     onNavigateToTelemetry: () -> Unit,
-    onNavigateToImport: () -> Unit
+    onNavigateToImport: () -> Unit,
+    onNavigateToWhatsNew: () -> Unit
 ) {
     val entries = listOf(
         SettingsEntry("Inference", "Server URL, API key, model, generation, system prompt, appearance", onNavigateToInference),
@@ -59,7 +60,8 @@ fun SettingsScreen(
         SettingsEntry("Triggers", "What Pocket reacts to: rules for notifications, SMS and calls", onNavigateToTriggers),
         SettingsEntry("Invocations", "Every agent run a trigger started, with its prompt and result", onNavigateToInvocations),
         SettingsEntry("Telemetry", "OTEL logs endpoint", onNavigateToTelemetry),
-        SettingsEntry("Config import", "Fetch configuration from a passphrase-protected HTTPS endpoint", onNavigateToImport)
+        SettingsEntry("Config import", "Fetch configuration from a passphrase-protected HTTPS endpoint", onNavigateToImport),
+        SettingsEntry("What's new", "Release notes for recent Pocket versions", onNavigateToWhatsNew)
     )
 
     Scaffold(
