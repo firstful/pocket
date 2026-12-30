@@ -198,6 +198,8 @@ class NotificationTriggerService : NotificationListenerService() {
                                 .setAutoCancel(true)
                                 .build()
                             nm.notify(System.currentTimeMillis().toInt(), notification)
+                        } catch (ignored: kotlinx.coroutines.CancellationException) {
+                            throw ignored
                         } catch (ignored: Exception) { }
                     }
                 )

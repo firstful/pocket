@@ -99,6 +99,8 @@ class SmsTriggerReceiver : BroadcastReceiver() {
                         }
                         Log.d(TAG, "SMS reply sent to $sender")
                         Telemetry.log(context, "sms_reply_sent", mapOf("to" to sender))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to send SMS reply", e)
                         // Fall back to a notification
@@ -111,6 +113,8 @@ class SmsTriggerReceiver : BroadcastReceiver() {
                                 .setAutoCancel(true)
                                 .build()
                             nm.notify(System.currentTimeMillis().toInt(), notification)
+                        } catch (ignored: kotlinx.coroutines.CancellationException) {
+                            throw ignored
                         } catch (ignored: Exception) { }
                     }
                 }
