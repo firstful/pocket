@@ -2470,6 +2470,74 @@ def check_bounded_file_reads(rpt, root):
 
 
 
+def check_no_readtext_calls(rpt, root):
+    """Repo-wide: no raw .readText( code calls in app/src/main/java (OOM / whole-file risk).
+
+    Tasks 24/50/127 eliminated every raw readText() call (File.readText(),
+    stream readText()) in favor of bounded readers
+    (BoundedFileRead.readTextBounded, BoundedProcessOutput.readBounded).
+    This guard prevents regressions in ANY main Kotlin/Java file — including
+    newly added ones not covered by file-scoped guards. It scans code (not
+    // or /* */ block comments / KDoc) so doc mentions of the forbidden
+    pattern do not false-fire. (Task 130.)
+    """
+    base = root / "app/src/main/java"
+    if not base.is_dir():
+        rpt.fail("app/src/main/java MISSING (repo-wide readText guard)")
+        return
+    offenders = []
+    for path in sorted(base.rglob("*")):
+        if path.suffix not in (".kt", ".java"):
+            continue
+        in_block = False
+        for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            code = line
+            if in_block:
+                end = code.find("*/")
+                if end == -1:
+                    continue
+                code = code[end + 2:]
+                in_block = False
+            # left-to-right scan: respect // comments and /* */ blocks
+            out = []
+            i = 0
+            while i < len(code):
+                if in_block:
+                    end = code.find("*/", i)
+                    if end == -1:
+                        i = len(code)
+                        break
+                    i = end + 2
+                    in_block = False
+                    continue
+                two = code[i:i + 2]
+                if two == "//":
+                    break
+                if two == "/*":
+                    end = code.find("*/", i + 2)
+                    if end == -1:
+                        in_block = True
+                        break
+                    i = end + 2
+                    continue
+                out.append(code[i])
+                i += 1
+            code_out = "".join(out)
+            if ".readText(" in code_out:
+                rel = path.relative_to(root).as_posix()
+                offenders.append(f"{rel}:{lineno}: {line.strip()}")
+    rpt.check(
+        not offenders,
+        "app/src/main/java: no raw .readText( code calls repo-wide (bounded readers only)",
+        "app/src/main/java: raw .readText( code call(s) found (use BoundedFileRead.readTextBounded / "
+        "BoundedProcessOutput.readBounded instead):\n    " + "\n    ".join(offenders))
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check(
+        "app/src/main/java/**" in wf,
+        ".gitea/workflows/static-checks.yaml: watches app/src/main/java/** (repo-wide readText guard runs on main source)",
+        ".gitea/workflows/static-checks.yaml: missing app/src/main/java/** watch -- repo-wide readText guard would not run on new main source files")
+
+
 def check_outbox_write_cap(rpt, root):
     """Outbox writes must be capped and corrupt/oversized loads quarantined.
 
@@ -8753,6 +8821,7 @@ def main(argv=None):
     check_jvm_unit_tests(rpt, root)
     check_changelog_bounded_and_wired(rpt, root)
     check_bounded_file_reads(rpt, root)
+    check_no_readtext_calls(rpt, root)
     check_fs_read_raf_use(rpt, root)
     check_no_double_bang(rpt, root)
     check_atomic_store_writes(rpt, root)
