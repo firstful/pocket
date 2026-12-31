@@ -2272,6 +2272,87 @@ def check_process_supervisor_reaper_race(rpt, root):
               "README.md: missing ProcessSupervisor reaper/register race documentation -- ghost-process-cap race could regress undocumented")
 
 
+def check_changelog_bounded_and_wired(rpt, root):
+    """Changelog (task 127) must not regress to raw/OOM/blocked-main/lose-ack.
+
+    72a36ac added the What's New feature; 127 hardened it: the bundled asset
+    is read via BoundedProcessOutput.readBounded (1 MiB cap, SeedConfig task-50
+    pattern) on Dispatchers.IO (not composition/main), and the user-visible
+    "seen" ack is app-scoped via AppScopedSaver (task-108 pattern) so disposing
+    ChatScreen mid-dismiss cannot cancel it and resurface the dialog. This
+    guard pins the structural wiring (no raw readText, cap value + truncated
+    handling, IO dispatch, app-scoped ack, workflow watches). (Task 127.)
+    """
+    pkg = "app/src/main/java/com/sutliff/pocket"
+    cl_rel = f"{pkg}/data/Changelog.kt"
+    wn_rel = f"{pkg}/ui/screens/WhatsNewScreen.kt"
+    cs_rel = f"{pkg}/ui/screens/ChatScreen.kt"
+    cl = read_text(root, cl_rel)
+    wn = read_text(root, wn_rel)
+    cs = read_text(root, cs_rel)
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+
+    if cl is None:
+        rpt.fail(f"{cl_rel} MISSING (changelog bounded-read/IO guard)")
+    else:
+        rpt.check(".readText()" not in cl,
+                  f"{cl_rel}: no unbounded readText() on changelog asset (bounded read)",
+                  f"{cl_rel}: still contains .readText() -- a bloated bundled changelog asset can OOM first launch")
+        rpt.check("BoundedProcessOutput.readBounded(" in cl,
+                  f"{cl_rel}: changelog asset read wired to BoundedProcessOutput.readBounded(...)",
+                  f"{cl_rel}: missing BoundedProcessOutput.readBounded(...) wiring -- changelog asset read is not size-capped")
+        rpt.check("MAX_CHANGELOG_BYTES = 1024 * 1024\n" in cl,
+                  f"{cl_rel}: pins MAX_CHANGELOG_BYTES = 1 MiB changelog cap",
+                  f"{cl_rel}: missing MAX_CHANGELOG_BYTES = 1024 * 1024 declaration -- changelog read cap changed or unwired")
+        rpt.check("maxBytes = MAX_CHANGELOG_BYTES" in cl,
+                  f"{cl_rel}: readBounded uses MAX_CHANGELOG_BYTES cap",
+                  f"{cl_rel}: readBounded is not wired to MAX_CHANGELOG_BYTES -- cap constant exists but is not applied")
+        rpt.check("if (read.truncated)" in cl and "emptyList()" in cl,
+                  f"{cl_rel}: truncated/oversized changelog fails soft (truncated -> emptyList)",
+                  f"{cl_rel}: missing truncated->emptyList handling -- an over-cap changelog could be partially parsed")
+        rpt.check("withContext(Dispatchers.IO)" in cl,
+                  f"{cl_rel}: changelog asset/JSON load runs on Dispatchers.IO (off main)",
+                  f"{cl_rel}: missing withContext(Dispatchers.IO) -- changelog load can block composition/main thread")
+        rpt.check("suspend fun loadChangelog(" in cl,
+                  f"{cl_rel}: loadChangelog is suspend (IO-dispatchable)",
+                  f"{cl_rel}: loadChangelog is not suspend -- callers cannot dispatch it off main cleanly")
+        rpt.check("catch (e: kotlinx.coroutines.CancellationException)" in cl and "throw e" in cl,
+                  f"{cl_rel}: rethrows CancellationException (no swallowed cancel on IO load)",
+                  f"{cl_rel}: missing CancellationException rethrow -- cancelled changelog load may be mis-reported as a failure")
+
+    if wn is None:
+        rpt.fail(f"{wn_rel} MISSING (changelog screen off-main guard)")
+    else:
+        rpt.check("LaunchedEffect(Unit)" in wn and "allChangelogEntries(context)" in wn,
+                  f"{wn_rel}: loads changelog in LaunchedEffect (off main composition)",
+                  f"{wn_rel}: missing LaunchedEffect+allChangelogEntries load -- WhatsNewScreen may read/decode asset on main thread")
+        rpt.check("remember { allChangelogEntries" not in wn and "remember { unseenChangelogEntries" not in wn,
+                  f"{wn_rel}: no synchronous remember-block changelog load on main thread",
+                  f"{wn_rel}: synchronous remember {{ allChangelogEntries(...) }} blocks composition on main")
+
+    if cs is None:
+        rpt.fail(f"{cs_rel} MISSING (changelog ack wiring guard)")
+    else:
+        rpt.check("saver.save({ setLastSeenVersionCode(" in cs,
+                  f"{cs_rel}: What's New ack persisted via AppScopedSaver (dispose-safe)",
+                  f"{cs_rel}: missing saver.save setLastSeenVersionCode ack -- dismiss ack is not app-scoped")
+        rpt.check("scope.launch { setLastSeenVersionCode(" not in cs and "scope.launch{setLastSeenVersionCode(" not in cs,
+                  f"{cs_rel}: What's New ack not on composition scope.launch (no cancel-on-dispose ack loss)",
+                  f"{cs_rel}: setLastSeenVersionCode is launched on composition scope -- disposing ChatScreen can cancel the ack and resurface the dialog")
+
+    for watched in (cl_rel, wn_rel):
+        rpt.check(watched in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {watched} (changelog guard)",
+                  f".gitea/workflows/static-checks.yaml: push paths do not watch {watched} -- the changelog guard would not run on changes there")
+
+    readme = read_text(root, "README.md") or ""
+    rpt.check("What's New changelog reads are bounded (127)" in readme
+              and "MAX_CHANGELOG_BYTES" in readme
+              and "check_changelog_bounded_and_wired" in readme,
+              "README.md: documents bounded/off-main changelog wiring (127)",
+              "README.md: missing task-127 changelog hardening note (What's New changelog reads are bounded (127))")
+
+
 def check_bounded_file_reads(rpt, root):
     """On-disk JSON/session reads must be length-capped (no OOM on huge/corrupt stores).
 
@@ -8662,6 +8743,7 @@ def main(argv=None):
     check_process_supervisor_name_resolution(rpt, root)
     check_process_supervisor_reaper_race(rpt, root)
     check_jvm_unit_tests(rpt, root)
+    check_changelog_bounded_and_wired(rpt, root)
     check_bounded_file_reads(rpt, root)
     check_fs_read_raf_use(rpt, root)
     check_no_double_bang(rpt, root)
