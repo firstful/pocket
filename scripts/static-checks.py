@@ -2796,7 +2796,10 @@ def check_stale_temp_prune(rpt, root):
                   f"{test_rel}: pure JVM (no android imports) -- runs under testDebugUnitTest without Robolectric",
                   f"{test_rel}: references android imports -- StaleTempPolicyTest must stay pure JVM")
     readme = read_text(root, "README.md") or ""
-    for needle in ("StaleTempPolicy.kt", "check_stale_temp_prune", "(131)"):
+    # Tree-drawing prefix pins the architecture-tree line itself: the shipped
+    # bullet also mentions `tools/StaleTempPolicy.kt`, so a filename-only
+    # needle false-passes when the tree line is deleted (task 42 lesson).
+    for needle in ("├── StaleTempPolicy.kt", "check_stale_temp_prune", "(131)"):
         rpt.check(needle in readme,
                   f"README.md: documents orphaned temp-file retention ({needle!r})",
                   f"README.md: missing stale-temp retention needle {needle!r}")
