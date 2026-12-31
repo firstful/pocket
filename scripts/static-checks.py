@@ -2336,6 +2336,10 @@ def check_changelog_bounded_and_wired(rpt, root):
         rpt.check("saver.save({ setLastSeenVersionCode(" in cs,
                   f"{cs_rel}: What's New ack persisted via AppScopedSaver (dispose-safe)",
                   f"{cs_rel}: missing saver.save setLastSeenVersionCode ack -- dismiss ack is not app-scoped")
+        rpt.check("setLastSeenVersionCode(context, current); true" not in cs
+                  and "setLastSeenVersionCode(context, BuildConfig.VERSION_CODE); true" not in cs,
+                  f"{cs_rel}: What's New ack consumes setLastSeenVersionCode Boolean result (no hardcoded true wrapper, task 128)",
+                  f"{cs_rel}: hardcoded '; true' wrapper discards setLastSeenVersionCode Boolean result -- ack failure becomes silent (task 128)")
         rpt.check("scope.launch { setLastSeenVersionCode(" not in cs and "scope.launch{setLastSeenVersionCode(" not in cs,
                   f"{cs_rel}: What's New ack not on composition scope.launch (no cancel-on-dispose ack loss)",
                   f"{cs_rel}: setLastSeenVersionCode is launched on composition scope -- disposing ChatScreen can cancel the ack and resurface the dialog")
@@ -2348,9 +2352,11 @@ def check_changelog_bounded_and_wired(rpt, root):
     readme = read_text(root, "README.md") or ""
     rpt.check("What's New changelog reads are bounded (127)" in readme
               and "MAX_CHANGELOG_BYTES" in readme
-              and "check_changelog_bounded_and_wired" in readme,
-              "README.md: documents bounded/off-main changelog wiring (127)",
-              "README.md: missing task-127 changelog hardening note (What's New changelog reads are bounded (127))")
+              and "check_changelog_bounded_and_wired" in readme
+              and "setLastSeenVersionCode` returns Boolean (CE rethrow + Log.w + false on failure, true on success)" in readme
+              and "no hardcoded `true` wrapper) (128)" in readme,
+              "README.md: documents bounded/off-main changelog wiring (127) + Boolean ack (128)",
+              "README.md: missing task-127/128 changelog hardening note (What's New changelog reads are bounded (127) / setLastSeenVersionCode returns Boolean (128))")
 
 
 def check_bounded_file_reads(rpt, root):
@@ -5211,15 +5217,17 @@ def check_datastore_inference_config_fail_soft(rpt, root):
               f"{rel}: setCurrentSessionId wraps its dataStore.edit in try < CE rethrow < Log.w (task 105 fail-soft write)",
               f"{rel}: setCurrentSessionId save guard broken {list(zip(csi_chain, idxs))} -- ChatScreen launches this without a catch")
 
-    lsv_anchor = text.find("suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {")
+    lsv_anchor = text.find("suspend fun setLastSeenVersionCode(context: Context, versionCode: Int): Boolean {")
     lsv_seg = text[lsv_anchor:lsv_anchor + 700] if lsv_anchor >= 0 else ""
     lsv_chain = [
-        "try {",
+        "return try {",
         "prefs[LAST_SEEN_VERSION_CODE_KEY] = versionCode",
-        "}\n    } catch (e: kotlinx.coroutines.CancellationException) {",
+        "true",
+        "} catch (e: kotlinx.coroutines.CancellationException) {",
         "throw e",
-        "\n    } catch (e: Exception) {",
+        "} catch (e: Exception) {",
         'Log.w(TAG, "last_seen_version_code save failed; dialog may reappear", e)',
+        "false",
     ]
     idxs = []; pos = 0
     for needle in lsv_chain:
@@ -5227,8 +5235,8 @@ def check_datastore_inference_config_fail_soft(rpt, root):
         if i < 0: break
         pos = i + len(needle)
     rpt.check(lsv_anchor >= 0 and len(idxs) == len(lsv_chain) and all(i >= 0 for i in idxs),
-              f"{rel}: setLastSeenVersionCode wraps its dataStore.edit in try < CE rethrow < Log.w (fail-soft write)",
-              f"{rel}: setLastSeenVersionCode save guard broken {list(zip(lsv_chain, idxs))} -- What's New dialog must never crash callers")
+              f"{rel}: setLastSeenVersionCode returns Boolean via try < edit < true < CE rethrow < Log.w < false (tasks 105/128 fail-soft write)",
+              f"{rel}: setLastSeenVersionCode Boolean save guard broken {list(zip(lsv_chain, idxs))} -- What's New ack must surface persistence failure, not crash callers")
     rpt.check(text.count("context.dataStore.edit") == 6,
               f"{rel}: exactly 6 dataStore.edit write sites, all inside guarded save fns",
               f"{rel}: expected 6 dataStore.edit sites but found {text.count('context.dataStore.edit')} -- a new/unguarded write site appeared (task 105)")

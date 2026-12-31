@@ -684,7 +684,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 if (lastSeen == 0) {
                     // Ack via the app-lifetime saver (task 127): leaving composition
                     // mid-init must not cancel the write and re-prompt later.
-                    saver.save({ setLastSeenVersionCode(context, current); true }, {})
+                    saver.save({ setLastSeenVersionCode(context, current) }, {})
                 } else if (current > lastSeen) {
                     val unseen = unseenChangelogEntries(context, lastSeen)
                     if (unseen.isNotEmpty()) {
@@ -692,7 +692,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                         showWhatsNew = true
                     } else {
                         // No entries to show (e.g. changelog missing) but still mark seen.
-                        saver.save({ setLastSeenVersionCode(context, current); true }, {})
+                        saver.save({ setLastSeenVersionCode(context, current) }, {})
                     }
                 }
             } catch (e: Exception) {
@@ -1045,7 +1045,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                 // Task 127: ack goes through the app-lifetime saver (task-108 pattern) —
                 // dismissing the dialog often coincides with navigating away, which
                 // cancels a rememberCoroutineScope launch and silently loses the ack.
-                saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE); true }, {})
+                saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE) }, {})
                 showWhatsNew = false
             },
             title = {
@@ -1086,7 +1086,7 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE); true }, {})
+                    saver.save({ setLastSeenVersionCode(context, BuildConfig.VERSION_CODE) }, {})
                     showWhatsNew = false
                 }) {
                     Text("Got it")

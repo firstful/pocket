@@ -308,15 +308,17 @@ suspend fun getLastSeenVersionCode(context: Context): Int {
     }
 }
 
-/** Persist the last-seen versionCode. Fail-soft: never crash callers. */
-suspend fun setLastSeenVersionCode(context: Context, versionCode: Int) {
-    try {
+/** Fail-soft like [saveInferenceConfig] (task 105): false + Log.w on write failure. */
+suspend fun setLastSeenVersionCode(context: Context, versionCode: Int): Boolean {
+    return try {
         context.dataStore.edit { prefs ->
             prefs[LAST_SEEN_VERSION_CODE_KEY] = versionCode
         }
+        true
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
         Log.w(TAG, "last_seen_version_code save failed; dialog may reappear", e)
+        false
     }
 }
