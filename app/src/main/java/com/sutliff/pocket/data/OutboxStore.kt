@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
+import com.sutliff.pocket.tools.StaleTempPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
@@ -41,6 +42,8 @@ class OutboxStore(context: Context) {
 
     @Synchronized
     private fun loadSync(): List<QueuedMessage> {
+        // Best-effort GC of AtomicFileWrite temps orphaned by process death (task 131).
+        StaleTempPolicy.pruneStaleTemps(file.parentFile)
         if (!file.exists()) return emptyList()
         return try {
             json.decodeFromString<List<QueuedMessage>>(BoundedFileRead.readTextBounded(file))

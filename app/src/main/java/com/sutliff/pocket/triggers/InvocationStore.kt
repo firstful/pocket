@@ -5,6 +5,7 @@ import android.util.Log
 import com.sutliff.pocket.data.CorruptQuarantinePolicy
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
+import com.sutliff.pocket.tools.StaleTempPolicy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -140,6 +141,8 @@ object InvocationStore {
     private fun file(context: Context): File = File(context.filesDir, FILE)
 
     private fun readUnlocked(f: File): List<InvocationRecord> {
+        // Best-effort GC of AtomicFileWrite temps orphaned by process death (task 131).
+        StaleTempPolicy.pruneStaleTemps(f.parentFile)
         if (!f.exists()) return emptyList()
         return try {
             json.decodeFromString<List<InvocationRecord>>(BoundedFileRead.readTextBounded(f))

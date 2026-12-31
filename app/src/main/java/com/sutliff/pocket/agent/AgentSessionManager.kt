@@ -15,6 +15,7 @@ import com.sutliff.pocket.tools.AndroidToolRegistry
 import com.sutliff.pocket.tools.AtomicFileWrite
 import com.sutliff.pocket.tools.BoundedFileRead
 import com.sutliff.pocket.tools.RemoteAgentTool
+import com.sutliff.pocket.tools.StaleTempPolicy
 import com.sutliff.pocket.tools.ToolContext
 import com.sutliff.pocket.tools.ToolRegistry
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,9 @@ class AgentSessionManager(private val context: Context) {
     // does not grow with the total number of retained sessions. Files
     // outside the window are never deleted and stay loadable by id.
     private suspend fun decodeListedSessions(): List<ChatSession> = withContext(Dispatchers.IO) {
+        // Best-effort GC of AtomicFileWrite temps orphaned by process death (task 131);
+        // stale (>1h) only, so concurrent-instance in-flight temps are never touched.
+        StaleTempPolicy.pruneStaleTemps(sessionsDir)
         SessionPolicy.selectNewestByMtime(sessionsDir.listFiles())
             .mapNotNull { f ->
                 try {
