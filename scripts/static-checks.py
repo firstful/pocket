@@ -2708,6 +2708,100 @@ def check_corrupt_quarantine_logging_retention(rpt, root):
                   f"README.md: missing corrupt-quarantine logging/retention needle {needle!r}")
 
 
+def check_stale_temp_prune(rpt, root):
+    """Task 131: orphaned AtomicFileWrite temps are pruned with a pure-JVM policy.
+
+    AtomicFileWrite.writeTextAtomic cleans its `<name>.tmp.<nano>` sibling in a
+    finally block -- in-process only. A crash/SIGKILL mid-write (our proot
+    first-launch OOM history) orphans temps forever (up to 4 MiB each in the
+    sessions dir). tools/StaleTempPolicy.kt must keep the anchored temp-name
+    shape (never `.corrupt.<ts>` or plain `.json`), the strict age cap
+    (MAX_TEMP_AGE_MS = 1 h so concurrent instances' in-flight temps are safe),
+    canonical direct-child confinement (re-checked before each delete), and be
+    wired best-effort at the four store load paths. Pin wiring, helper
+    structure, StaleTempPolicyTest cases, workflow watches, README docs.
+    """
+    rel = "app/src/main/java/com/sutliff/pocket/tools/StaleTempPolicy.kt"
+    text = read_text(root, rel)
+    if text is None:
+        rpt.fail(f"{rel} MISSING (stale-temp retention helper)")
+    else:
+        for needle, label in [
+            ("const val MAX_TEMP_AGE_MS: Long = 60L * 60L * 1000L\n", "MAX_TEMP_AGE_MS pinned at 1 hour (newline-delimited value, not a substring of a larger cap)"),
+            (r'Regex("^.+\\.tmp\\.\\d+$")', "anchored temp-name pattern `<base>.tmp.<digits>` (rejects .corrupt.<ts> and non-digit suffixes)"),
+            ("fun isStaleTempName(name: String): Boolean", "pure name-shape decision"),
+            ("fun isStaleTemp(", "pure staleness decision"),
+            ("return nowMs - lastModified > maxAgeMs", "staleness requires age STRICTLY over cap"),
+            ("fun planStaleTempDeletes(dir: File, nowMs: Long", "pure delete plan"),
+            ("if (!dir.isDirectory) return emptyList()", "missing/non-dir yields empty plan"),
+            ("fun pruneStaleTemps(dir: File?): Int", "best-effort prune entry point"),
+            ("if (!f.isFile || !isCanonicalDirectChild(f, canonicalDir)) continue", "confinement re-checked immediately before each delete"),
+            ("c.isAtOrUnder(canonicalDir) && c.parentFile?.path == canonicalDir.path", "canonical direct-child confinement"),
+        ]:
+            rpt.check(needle in text,
+                      f"{rel}: contains {label} ({needle!r})",
+                      f"{rel}: missing {label} needle {needle!r} -- stale-temp retention weakened")
+        rpt.check("import android" not in text,
+                  f"{rel}: pure JVM (no android imports) so host tests load it Android-free",
+                  f"{rel}: references android imports -- StaleTempPolicy must stay pure JVM")
+    wf = read_text(root, ".gitea/workflows/static-checks.yaml") or ""
+    rpt.check(rel in wf,
+              f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (stale-temp guard)",
+              f".gitea/workflows/static-checks.yaml: missing {rel} watch -- orphaned temps could be un-wired without CI noticing")
+    wiring = [
+        ("app/src/main/java/com/sutliff/pocket/agent/AgentSessionManager.kt",
+         "StaleTempPolicy.pruneStaleTemps(sessionsDir)"),
+        ("app/src/main/java/com/sutliff/pocket/data/OutboxStore.kt",
+         "StaleTempPolicy.pruneStaleTemps(file.parentFile)"),
+        ("app/src/main/java/com/sutliff/pocket/triggers/TriggerLog.kt",
+         "StaleTempPolicy.pruneStaleTemps(f.parentFile)"),
+        ("app/src/main/java/com/sutliff/pocket/triggers/InvocationStore.kt",
+         "StaleTempPolicy.pruneStaleTemps(f.parentFile)"),
+    ]
+    for store_rel, call in wiring:
+        store = read_text(root, store_rel)
+        if store is None:
+            rpt.fail(f"{store_rel} MISSING (stale-temp wiring guard)")
+            continue
+        rpt.check(call in store,
+                  f"{store_rel}: store load path calls {call}",
+                  f"{store_rel}: no {call!r} call -- orphaned AtomicFileWrite temps never pruned here")
+        rpt.check(store.count("StaleTempPolicy.pruneStaleTemps(") == 1,
+                  f"{store_rel}: exactly one pruneStaleTemps call site (load path only)",
+                  f"{store_rel}: pruneStaleTemps call count != 1 -- wiring duplicated or removed")
+        rpt.check("import com.sutliff.pocket.tools.StaleTempPolicy" in store or "package com.sutliff.pocket.tools" in store[:200],
+                  f"{store_rel}: imports StaleTempPolicy",
+                  f"{store_rel}: missing StaleTempPolicy import -- prune call cannot resolve")
+        rpt.check(store_rel in wf,
+                  f".gitea/workflows/static-checks.yaml: push trigger watches {store_rel} (stale-temp wiring guard)",
+                  f".gitea/workflows/static-checks.yaml: missing {store_rel} watch -- stale-temp wiring could regress unobserved")
+    test_rel = "app/src/test/java/com/sutliff/pocket/tools/StaleTempPolicyTest.kt"
+    test = read_text(root, test_rel)
+    if test is None:
+        rpt.fail(f"{test_rel} MISSING (stale-temp retention tests)")
+    else:
+        for needle, label in [
+            ("class StaleTempPolicyTest", "test class"),
+            ("fun capIsOneHour", "MAX_TEMP_AGE_MS cap-pin case"),
+            ("fun tempNameShapeMatchesOnlyAtomicWriteTemps", "name-shape non-match case (.corrupt./.tmp.abc/plain.json)"),
+            ("fun isStaleTempRequiresAgeStrictlyOverCap", "strict age-boundary case"),
+            ("fun planListsOnlyStaleRegularDirectChildren", "plan keeps fresh/nested/non-matching untouched"),
+            ("fun pruneStaleTempsDeletesOnlyStaleAndCounts", "filesystem prune + count case"),
+            ("fun pruneStaleTempsHandlesMissingAndNullDir", "missing/null dir case"),
+        ]:
+            rpt.check(needle in test,
+                      f"{test_rel}: contains {label} ({needle!r})",
+                      f"{test_rel}: missing {label} needle {needle!r} -- stale-temp cases not covered")
+        rpt.check("import android" not in test,
+                  f"{test_rel}: pure JVM (no android imports) -- runs under testDebugUnitTest without Robolectric",
+                  f"{test_rel}: references android imports -- StaleTempPolicyTest must stay pure JVM")
+    readme = read_text(root, "README.md") or ""
+    for needle in ("StaleTempPolicy.kt", "check_stale_temp_prune", "(131)"):
+        rpt.check(needle in readme,
+                  f"README.md: documents orphaned temp-file retention ({needle!r})",
+                  f"README.md: missing stale-temp retention needle {needle!r}")
+
+
 def check_atomic_store_writes(rpt, root):
     """On-disk JSON store writes must be atomic (tmp+rename via helper).
 
@@ -8826,6 +8920,7 @@ def main(argv=None):
     check_no_double_bang(rpt, root)
     check_atomic_store_writes(rpt, root)
     check_corrupt_quarantine_logging_retention(rpt, root)
+    check_stale_temp_prune(rpt, root)
     check_outbox_write_cap(rpt, root)
     check_session_write_cap(rpt, root)
     check_session_list_bound(rpt, root)
