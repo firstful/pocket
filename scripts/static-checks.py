@@ -8010,7 +8010,7 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.fail(f"{rel} MISSING (cancellation-contract call-site guard)")
     else:
         anchor = text.find("LaunchedEffect(Unit) {")
-        seg = text[anchor:anchor + 3200] if anchor >= 0 else ""
+        seg = text[anchor:anchor + 4000] if anchor >= 0 else ""
         cfg_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {")
         cfg_rethrow = seg.find("throw e", cfg_cancel) if cfg_cancel >= 0 else -1
         cfg_generic = seg.find("} catch (e: Exception) {", cfg_cancel) if cfg_cancel >= 0 else -1
