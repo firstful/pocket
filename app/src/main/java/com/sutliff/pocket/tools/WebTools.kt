@@ -590,7 +590,19 @@ object WebRenderManager {
         if (!ok && error == null) error = "Timed out waiting for page render (${timeoutMs}ms)"
         // On failure (main-frame load error, extraction exception, or timeout) dismiss the PiP so
         // it doesn't linger over the UI showing an error page; on success it intentionally stays.
-        if (error != null) activity.runOnUiThread { dismissPipOnUi() }
+        // Wait for the UI-thread dismiss so the stale postDelayed extract runnable is actually
+        // removed before we return (task 133) — a plain async post races the pending callback.
+        if (error != null) {
+            val dismissed = CountDownLatch(1)
+            activity.runOnUiThread {
+                try {
+                    dismissPipOnUi()
+                } finally {
+                    dismissed.countDown()
+                }
+            }
+            dismissed.await(2, TimeUnit.SECONDS)
+        }
         Log.d("WebRenderManager", "await ok=$ok error=$error html_len=${html?.length ?: 0}")
         // PiP intentionally left visible on success — the WebView stays alive with the page loaded.
 

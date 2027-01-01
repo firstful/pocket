@@ -820,9 +820,21 @@ def check_web_render_error_precedence(rpt, root):
     rpt.check("request?.isForMainFrame != true" in text,
               f"{rel}: onReceivedError only records main-frame failures",
               f"{rel}: main-frame filter (isForMainFrame) missing -- subresource errors would fail a good render")
-    rpt.check("if (error != null) activity.runOnUiThread { dismissPipOnUi() }" in text,
-              f"{rel}: PiP is dismissed whenever render() recorded an error",
-              f"{rel}: PiP dismiss-on-error missing -- failed renders would leave the PiP lingering")
+    # Dismiss must be synchronous (awaited) so the stale postDelayed extract
+    # callback is actually removed before render() returns (task 133) -- a
+    # plain async UI-thread post races the pending callback.
+    rpt.check(
+        "if (error != null)" in text
+        and "dismissPipOnUi()" in text
+        and "val dismissed = CountDownLatch(1)" in text
+        and "dismissed.countDown()" in text
+        and "dismissed.await(2, TimeUnit.SECONDS)" in text,
+        f"{rel}: PiP is dismissed synchronously whenever render() recorded an error (stale callback removed before return)",
+        f"{rel}: PiP dismiss-on-error must run and be awaited on UI thread -- async-only dismiss races the stale extract callback (task 133)")
+    rpt.check("pip.pendingExtract?.let { pip.webView.removeCallbacks(it) }" in text
+              and "pip.pendingExtract = null" in text,
+              f"{rel}: dismissPipOnUi() cancels the pending extract runnable (removeCallbacks) before destroying the PiP",
+              f"{rel}: dismissPipOnUi() must remove the pending postDelayed extract callback (task 133)")
     # The return must test error before html: on a main-frame failure the
     # WebView still fires onPageFinished for its error page, so EXTRACT_JS
     # returns that page's text and an html-first return masks the failure.
