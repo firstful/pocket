@@ -370,7 +370,8 @@ object WebRenderManager {
         val overlay: View,
         val exitButton: TextView,
         val closeButton: TextView,
-        var expanded: Boolean = false
+        var expanded: Boolean = false,
+        var pendingExtract: Runnable? = null
     )
 
     @Volatile
@@ -418,6 +419,8 @@ object WebRenderManager {
     // Must be called on the UI thread.
     private fun dismissPipOnUi() {
         val pip = activePip ?: return
+        pip.pendingExtract?.let { pip.webView.removeCallbacks(it) }
+        pip.pendingExtract = null
         pip.container.parent?.let { (it as? ViewGroup)?.removeView(pip.container) }
         try { pip.webView.destroy() } catch (e: Exception) { Log.w("WebRenderManager", "destroy threw", e) }
         activePip = null
@@ -474,11 +477,23 @@ object WebRenderManager {
                 val client = object : WebViewClient() {
                     override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                         Log.d("WebRenderManager", "onPageFinished url=$finishedUrl")
-                        view?.postDelayed({
+                        val pip = activePip
+                        val extractRunnable = Runnable {
+                            val current = activePip
+                            if (current == null || current !== pip) {
+                                // stale: pip dismissed/replaced before the delayed extract fired
+                                latch.countDown()
+                                return@Runnable
+                            }
+                            current.pendingExtract = null
                             try {
-                                view.evaluateJavascript(
+                                view?.evaluateJavascript(
                                     EXTRACT_JS
                                 ) { value ->
+                                    if (activePip !== current) {
+                                        latch.countDown()
+                                        return@evaluateJavascript
+                                    }
                                     Log.d("WebRenderManager", "evaluateJs callback value_len=${value?.length ?: 0}")
                                     val (capped, truncated) = BoundedProcessOutput.cap(decodeJsString(value), MAX_EXTRACTED_CHARS)
                                     if (truncated) Log.d("WebRenderManager", "extracted text truncated at $MAX_EXTRACTED_CHARS chars")
@@ -490,7 +505,12 @@ object WebRenderManager {
                                 if (error == null) error = e.message
                                 latch.countDown()
                             }
-                        }, 1500)
+                        }
+                        if (pip != null) {
+                            pip.pendingExtract?.let { view?.removeCallbacks(it) }
+                            pip.pendingExtract = extractRunnable
+                        }
+                        view?.postDelayed(extractRunnable, 1500)
                     }
 
                     // Main-frame errors only: this overload also fires for subresources
