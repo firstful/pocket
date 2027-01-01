@@ -7962,11 +7962,11 @@ def check_cancellation_contract_call_sites(rpt, root):
     user Stop (streamJob.cancel) does not show a spurious "Job was cancelled" error
     banner or log fake ChatScreen_send telemetry. Task 59: AgentBridgeService.runAgentSession
     rethrows on service-scope cancellation (onDestroy scope.cancel) so teardown is not
-    recorded as a session failure / telemetry error. Task 61: ChatScreen init
+    recorded as a session failure / telemetry error. Task 61/132: ChatScreen init
     LaunchedEffect (config + session resume incl. emergency-session fallback)
-    rethrows before both generic catches so leaving composition mid-init does not
-    log fake ChatScreen_config/ChatScreen_init telemetry or spuriously create
-    an emergency session on a cancelled effect. Task 112: ChatScreen.editMessage
+    rethrows before generic catches (config, nested whatsNew, init) so leaving
+    composition mid-init does not log fake ChatScreen_config/whatsNew/init telemetry
+    or spuriously create an emergency session on a cancelled effect. Task 112: ChatScreen.editMessage
     rethrows before its generic ignore catch around the now-suspend (task 110)
     loadSession/saveSession persist so leaving composition mid-edit does not
     fall through to fake message_edit telemetry / a spurious relaunch. Task 87: unnamed best-effort
@@ -8003,7 +8003,7 @@ def check_cancellation_contract_call_sites(rpt, root):
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract call-site guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract call-site guard would not run on relevant pushes")
 
-    # --- Task 61: ChatScreen init LaunchedEffect (config + session resume) ---
+    # --- Task 61/132: ChatScreen init LaunchedEffect (config + session resume + whatsNew) ---
     rel = "app/src/main/java/com/sutliff/pocket/ui/screens/ChatScreen.kt"
     text = read_text(root, rel)
     if text is None:
@@ -8015,7 +8015,11 @@ def check_cancellation_contract_call_sites(rpt, root):
         cfg_rethrow = seg.find("throw e", cfg_cancel) if cfg_cancel >= 0 else -1
         cfg_generic = seg.find("} catch (e: Exception) {", cfg_cancel) if cfg_cancel >= 0 else -1
         cfg_tel = seg.find('Telemetry.logError(context, "ChatScreen_config", e)')
-        init_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", cfg_tel) if cfg_tel >= 0 else -1
+        wn_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", cfg_tel) if cfg_tel >= 0 else -1
+        wn_rethrow = seg.find("throw e", wn_cancel) if wn_cancel >= 0 else -1
+        wn_generic = seg.find("} catch (e: Exception) {", wn_cancel) if wn_cancel >= 0 else -1
+        wn_tel = seg.find('Telemetry.logError(context, "ChatScreen_whatsNew", e)')
+        init_cancel = seg.find("} catch (e: kotlinx.coroutines.CancellationException) {", wn_tel) if wn_tel >= 0 else -1
         init_rethrow = seg.find("throw e", init_cancel) if init_cancel >= 0 else -1
         init_generic = seg.find("} catch (e: Exception) {", init_cancel) if init_cancel >= 0 else -1
         init_tel = seg.find('Telemetry.logError(context, "ChatScreen_init", e)')
@@ -8023,12 +8027,15 @@ def check_cancellation_contract_call_sites(rpt, root):
         rpt.check(anchor >= 0,
                   f"{rel}: init LaunchedEffect(Unit) present (cancellation-contract guard anchor)",
                   f"{rel}: init LaunchedEffect(Unit) missing -- cancellation-contract guard anchor not found")
-        rpt.check(0 <= cfg_cancel < cfg_rethrow < cfg_generic < cfg_tel < init_cancel < init_rethrow < init_generic < init_tel < emerg,
-                  f"{rel}: init effect rethrows CancellationException before generic config/init catches (telemetry + emergency fallback)",
-                  f"{rel}: init effect catches Exception without rethrowing CancellationException first -- leaving composition mid-init logs fake ChatScreen_config/init telemetry / creates spurious emergency session")
-        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 2,
-                  f"{rel}: init effect uses FQCN kotlinx.coroutines.CancellationException at both catches (no swallow)",
-                  f"{rel}: init effect missing FQCN CancellationException rethrow at both config/init catches")
+        rpt.check(
+            0 <= cfg_cancel < cfg_rethrow < cfg_generic < cfg_tel
+            < wn_cancel < wn_rethrow < wn_generic < wn_tel
+            < init_cancel < init_rethrow < init_generic < init_tel < emerg,
+            f"{rel}: init effect rethrows CancellationException before generic config/whatsNew/init catches (telemetry + emergency fallback)",
+            f"{rel}: init effect catches Exception without rethrowing CancellationException first -- leaving composition mid-init logs fake ChatScreen_config/whatsNew/init telemetry / creates spurious emergency session")
+        rpt.check(seg.count("kotlinx.coroutines.CancellationException") >= 3,
+                  f"{rel}: init effect uses FQCN kotlinx.coroutines.CancellationException at config/whatsNew/init catches (no swallow)",
+                  f"{rel}: init effect missing FQCN CancellationException rethrow at config/whatsNew/init catches (task-61 trap: nested whatsNew catch must rethrow)")
         rpt.check(rel in wf,
                   f".gitea/workflows/static-checks.yaml: push trigger watches {rel} (cancellation-contract init guard)",
                   f".gitea/workflows/static-checks.yaml: missing {rel} watch -- cancellation-contract init guard would not run on relevant pushes")

@@ -695,6 +695,8 @@ fun ChatScreen(onNavigateToSettings: () -> Unit) {
                         saver.save({ setLastSeenVersionCode(context, current) }, {})
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Telemetry.logError(context, "ChatScreen_whatsNew", e)
             }
